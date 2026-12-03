@@ -34,3 +34,4 @@
 - 2026-12-03: Bumped to v0.3.0 with 4 new workflows + GUI animation/polish features.
 - 2026-12-03: Implemented Asset Library/Tagger workflow (scan, metadata, tags, duplicates, manifests).
 - 2026-12-03: Implemented Podcast/Voiceover Studio workflow (script->narration, chapters, SRT, music bed).
+- 2026-12-03: Released v0.4.0 (Asset Library, Podcast/Voiceover, tile hover animation).
