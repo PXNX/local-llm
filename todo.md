@@ -36,4 +36,5 @@
 - 2026-12-03: Implemented Podcast/Voiceover Studio workflow (script->narration, chapters, SRT, music bed).
 - 2026-12-03: Implemented Social Export Pack workflow (preset exports, crop/pad, captions/title/brand).
 - 2026-12-03: Implemented Auto-Subtitle/Caption workflow (SRT/ASS, optional faster-whisper transcription, burn-in).
+- 2026-12-03: Released v0.5.0 (Social Export Pack, Auto-Subtitle/Caption).
 - 2026-12-03: Released v0.4.0 (Asset Library, Podcast/Voiceover, tile hover animation).
