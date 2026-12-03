@@ -103,6 +103,7 @@ icons!(
     TROPHY,
     VECTOR_CURVE,
     COMPARE,
+    VIEW_GRID,
     TRANSLATE,
     WAVEFORM,
     WEATHER_NIGHT,

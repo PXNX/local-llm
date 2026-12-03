@@ -116,6 +116,7 @@ Detailed docs are in [`docs/`](docs/README.md): [Getting started](docs/getting-s
 | `24-chapters.bat` | Detect scene changes/silences and generate chapter markers + YouTube chapters. |
 | `25-compare.bat` | Compare two videos side-by-side or stacked with labels and audio selection. |
 | `26-slideshow.bat` | Turn images/folders into a slideshow video with optional music, timing, and fit mode. |
+| `27-extract-frames.bat` | Extract frames from video by interval/fps/scene and optionally build a contact sheet. |
 | `11-animate-stickers.bat` | Stickers from Flow 2 -> animated Telegram video stickers (WebM VP9 with transparency, 512 px, max 3 s, max 256 KB). Drag & drop a sticker folder (`stickers\out\<image name>\`) or `.webp` files onto it, or double-click and pick a folder. Each character acts out its own pose (the raised paw waves, the hug squeezes tighter, the dancer dances ...) with Wan 2.2 in ComfyUI, roughly 5-15 min per sticker; `--mode loop` is a quick CPU-only fallback. Result: `<sticker>.webm` next to each sticker |
 
 ### Sticker options (`2-stickers.bat photo.jpg [options]`)

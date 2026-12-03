@@ -27,6 +27,7 @@
 ## New ideas backlog
 
 - [x] **Slideshow Maker** - images/folders + optional audio -> slideshow video.
+- [x] **Frame Extractor** - extract frames/contact sheet from video.
 
 - [x] **Contact Sheet / Gallery Export** - generate browsable HTML gallery for outputs/assets.
 - [x] **Video Compare / QA Diff** - side-by-side compare, waveform/loudness, frame diff.
@@ -57,4 +58,5 @@
 - 2026-12-04: Implemented Video Compare workflow (side-by-side/stacked).
 - 2026-12-04: Released v0.9.0 (Video Compare, completion glow/success status).
 - 2026-12-04: Implemented Slideshow Maker workflow (images to video slideshow).
+- 2026-12-04: Implemented Frame Extractor workflow (frames/contact sheet).
 - 2026-12-03: Released v0.4.0 (Asset Library, Podcast/Voiceover, tile hover animation).

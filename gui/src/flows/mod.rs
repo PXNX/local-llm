@@ -23,6 +23,7 @@ mod gallery;
 mod chapters;
 mod compare;
 mod slideshow;
+mod extract;
 pub mod widgets;
 
 use std::path::{Path, PathBuf};
@@ -226,6 +227,7 @@ pub enum FlowId {
     Chapters,
     Compare,
     Slideshow,
+    Extract,
 }
 
 impl FlowId {
@@ -258,10 +260,11 @@ impl FlowId {
             FlowId::Chapters => HISTORY,
             FlowId::Compare => COMPARE,
             FlowId::Slideshow => ANIMATION_PLAY,
+            FlowId::Extract => VIEW_GRID,
         }
     }
 
-    pub const ALL: [FlowId; 26] = [
+    pub const ALL: [FlowId; 27] = [
         FlowId::Stickers,
         FlowId::Animate,
         FlowId::Caricatures,
@@ -288,6 +291,7 @@ impl FlowId {
         FlowId::Chapters,
         FlowId::Compare,
         FlowId::Slideshow,
+        FlowId::Extract,
     ];
 }
 
@@ -321,6 +325,7 @@ pub struct Forms {
     chapters: chapters::Chapters,
     compare: compare::Compare,
     slideshow: slideshow::Slideshow,
+    extract: extract::Extract,
 }
 
 impl Default for Forms {
@@ -352,6 +357,7 @@ impl Default for Forms {
             chapters: Default::default(),
             compare: Default::default(),
             slideshow: Default::default(),
+            extract: Default::default(),
         }
     }
 }
@@ -385,6 +391,7 @@ impl Forms {
             FlowId::Chapters => &self.chapters,
             FlowId::Compare => &self.compare,
             FlowId::Slideshow => &self.slideshow,
+            FlowId::Extract => &self.extract,
         }
     }
 
@@ -417,6 +424,7 @@ impl Forms {
             FlowId::Chapters => serde_json::to_value(&self.chapters),
             FlowId::Compare => serde_json::to_value(&self.compare),
             FlowId::Slideshow => serde_json::to_value(&self.slideshow),
+            FlowId::Extract => serde_json::to_value(&self.extract),
         };
         v.unwrap_or_default()
     }
@@ -454,6 +462,7 @@ impl Forms {
             FlowId::Chapters => load(&mut self.chapters, v),
             FlowId::Compare => load(&mut self.compare, v),
             FlowId::Slideshow => load(&mut self.slideshow, v),
+            FlowId::Extract => load(&mut self.extract, v),
         }
     }
 
@@ -485,6 +494,7 @@ impl Forms {
             FlowId::Chapters => &mut self.chapters,
             FlowId::Compare => &mut self.compare,
             FlowId::Slideshow => &mut self.slideshow,
+            FlowId::Extract => &mut self.extract,
         }
     }
 }
