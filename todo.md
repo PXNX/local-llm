@@ -10,20 +10,21 @@
 - [x] 1. **Media QA / Delivery Check** - ffprobe/ffmpeg checks, JSON+Markdown report.
 - [x] 2. **Audio Mix / Ducking** - voiceover + music bed + SFX, ducking/fades/loudnorm.
 - [x] 3. **Thumbnail / Poster Generator** - branded thumbnail/poster variants with brand kit.
-- [ ] 4. **Podcast/Voiceover Studio** - script/text to narrated audio with chapters, music bed, loudness normalization, optional SRT.
-- [ ] 5. **Auto-Subtitle/Caption** - input video/audio -> local transcription -> SRT/VTT/burned captions.
-- [ ] 6. **Social Clip Pack** - long video -> highlight segments -> vertical/landscape clips with captions/title cards.
-- [ ] 7. **Storyboard/Shotlist** - script/topic -> storyboard JSON + frames/prompts + contact sheet.
+- [x] 4. **Storyboard / Shotlist** - script/topic -> storyboard JSON + contact sheet PNG.
+- [ ] 5. **Podcast/Voiceover Studio** - script/text to narrated audio with chapters, music bed, loudness normalization, optional SRT.
+- [ ] 6. **Auto-Subtitle/Caption** - input video/audio -> local transcription -> SRT/VTT/burned captions.
+- [ ] 7. **Social Clip Pack** - long video -> highlight segments -> vertical/landscape clips with captions/title cards.
 - [ ] 8. **Asset Library/Tagger** - scan outputs/assets, metadata/tags, duplicates, manifest.
 - [ ] 9. **Batch Pipeline Presets** - multi-step pipeline across flows, queued with shared context.
 - [ ] 10. **Localization Pack** - transcript/translation -> dubbed/subtitled variants + localized metadata.
 
 ## In progress
 
-- [ ] Pick next: Storyboard/Shotlist (JSON+contact sheet, local) or Asset Library/Tagger (scan outputs).
+- [ ] Pick next: Asset Library/Tagger (scan outputs, manifest) or Podcast/Voiceover Studio.
 
 ## Decision log
 
 - 2026-12-03: Started autonomous iteration. Implemented Media QA.
 - 2026-12-03: Implemented Audio Mix/Ducking.
 - 2026-12-03: Implemented Thumbnail/Poster Generator.
+- 2026-12-03: Implemented Storyboard/Shotlist.
