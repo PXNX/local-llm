@@ -49,4 +49,5 @@
 - 2026-12-03: Implemented Batch Pipeline Presets workflow (JSON pipeline runner + GUI flow).
 - 2026-12-03: Released v0.6.0 (Localization Pack, Batch Pipeline Presets, LLM task fix, GUI pulse).
 - 2026-12-03: Implemented Gallery Export workflow (HTML gallery + thumbnails).
+- 2026-12-03: Released v0.7.0 (Gallery Export, more GUI micro-interactions).
 - 2026-12-03: Released v0.4.0 (Asset Library, Podcast/Voiceover, tile hover animation).
