@@ -26,7 +26,7 @@ impl App {
         let title = self.cfg.forms.get(id).title();
         let mut close = false;
         let mut run = false;
-        let modal = egui::Modal::new(egui::Id::new("setup")).show(ctx, |ui| {
+        let modal = egui::Modal::new(egui::Id::unique("setup")).show(ctx, |ui| {
             ui.set_width(560.0);
             ui.heading(format!("Set up {title}"));
             if env.is_empty() && models.is_empty() {

@@ -74,7 +74,7 @@ impl App {
         }
 
         let job = self.jobs.get(&id).cloned();
-        egui::Panel::bottom(egui::Id::new(("run", id)))
+        egui::Panel::bottom(egui::Id::unique(("run", id)))
             .resizable(true)
             .default_size(280.0)
             .min_size(120.0)
@@ -302,7 +302,7 @@ impl App {
         let title = self.cfg.forms.get(id).title();
         let mut close = false;
         let mut cancel = false;
-        let modal = egui::Modal::new(egui::Id::new("confirm_cancel")).show(ctx, |ui| {
+        let modal = egui::Modal::new(egui::Id::unique("confirm_cancel")).show(ctx, |ui| {
             ui.set_width(320.0);
             ui.heading(format!("Cancel {title}?"));
             ui.label("Progress made so far is lost.");
