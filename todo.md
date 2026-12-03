@@ -20,7 +20,8 @@
 
 ## In progress
 
-- [ ] GUI/UX polish iteration: animations, physics feel, better feedback, micro-interactions.
+- [x] GUI/UX polish iteration (initial): confetti physics, progress shimmer, pulsing live dots, animated notices, home setup progress.
+- [ ] More GUI enhancements: animated flow cards, queue micro-interactions, richer run feedback.
 - [ ] Pick next workflow: Asset Library/Tagger or Podcast/Voiceover Studio.
 
 ## Decision log
@@ -30,3 +31,4 @@
 - 2026-12-03: Implemented Thumbnail/Poster Generator.
 - 2026-12-03: Implemented Storyboard/Shotlist.
 - 2026-12-03: Started 12h GUI/UX iteration. Added confetti/particles physics, progress shimmer, pulsing live dots, animated notices.
+- 2026-12-03: Bumped to v0.3.0 with 4 new workflows + GUI animation/polish features.
