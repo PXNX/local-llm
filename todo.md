@@ -51,4 +51,5 @@
 - 2026-12-03: Implemented Gallery Export workflow (HTML gallery + thumbnails).
 - 2026-12-03: Released v0.7.0 (Gallery Export, more GUI micro-interactions).
 - 2026-12-04: Implemented Auto-Chapters/Highlights workflow (scene/silence markers).
+- 2026-12-04: Released v0.8.0 (Auto-Chapters/Highlights, livelier GUI indicators).
 - 2026-12-03: Released v0.4.0 (Asset Library, Podcast/Voiceover, tile hover animation).
