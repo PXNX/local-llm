@@ -19,6 +19,7 @@ mod socialexport;
 mod captions;
 mod localize;
 mod pipeline;
+mod gallery;
 pub mod widgets;
 
 use std::path::{Path, PathBuf};
@@ -218,6 +219,7 @@ pub enum FlowId {
     Captions,
     Localize,
     Pipeline,
+    Gallery,
 }
 
 impl FlowId {
@@ -246,10 +248,11 @@ impl FlowId {
             FlowId::Captions => BOOKMARK_OUTLINE,
             FlowId::Localize => TRANSLATE,
             FlowId::Pipeline => PLAYLIST_PLAY,
+            FlowId::Gallery => FOLDER_OPEN,
         }
     }
 
-    pub const ALL: [FlowId; 22] = [
+    pub const ALL: [FlowId; 23] = [
         FlowId::Stickers,
         FlowId::Animate,
         FlowId::Caricatures,
@@ -272,6 +275,7 @@ impl FlowId {
         FlowId::Captions,
         FlowId::Localize,
         FlowId::Pipeline,
+        FlowId::Gallery,
     ];
 }
 
@@ -301,6 +305,7 @@ pub struct Forms {
     captions: captions::Captions,
     localize: localize::Localize,
     pipeline: pipeline::Pipeline,
+    gallery: gallery::Gallery,
 }
 
 impl Default for Forms {
@@ -328,6 +333,7 @@ impl Default for Forms {
             captions: Default::default(),
             localize: Default::default(),
             pipeline: Default::default(),
+            gallery: Default::default(),
         }
     }
 }
@@ -357,6 +363,7 @@ impl Forms {
             FlowId::Captions => &self.captions,
             FlowId::Localize => &self.localize,
             FlowId::Pipeline => &self.pipeline,
+            FlowId::Gallery => &self.gallery,
         }
     }
 
@@ -385,6 +392,7 @@ impl Forms {
             FlowId::Captions => serde_json::to_value(&self.captions),
             FlowId::Localize => serde_json::to_value(&self.localize),
             FlowId::Pipeline => serde_json::to_value(&self.pipeline),
+            FlowId::Gallery => serde_json::to_value(&self.gallery),
         };
         v.unwrap_or_default()
     }
@@ -418,6 +426,7 @@ impl Forms {
             FlowId::Captions => load(&mut self.captions, v),
             FlowId::Localize => load(&mut self.localize, v),
             FlowId::Pipeline => load(&mut self.pipeline, v),
+            FlowId::Gallery => load(&mut self.gallery, v),
         }
     }
 
@@ -445,6 +454,7 @@ impl Forms {
             FlowId::Captions => &mut self.captions,
             FlowId::Localize => &mut self.localize,
             FlowId::Pipeline => &mut self.pipeline,
+            FlowId::Gallery => &mut self.gallery,
         }
     }
 }
