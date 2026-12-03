@@ -14,7 +14,7 @@
 - [ ] 5. **Podcast/Voiceover Studio** - script/text to narrated audio with chapters, music bed, loudness normalization, optional SRT.
 - [ ] 6. **Auto-Subtitle/Caption** - input video/audio -> local transcription -> SRT/VTT/burned captions.
 - [ ] 7. **Social Clip Pack** - long video -> highlight segments -> vertical/landscape clips with captions/title cards.
-- [ ] 8. **Asset Library/Tagger** - scan outputs/assets, metadata/tags, duplicates, manifest.
+- [x] 8. **Asset Library/Tagger** - scan outputs/assets, metadata/tags, duplicates, manifest.
 - [ ] 9. **Batch Pipeline Presets** - multi-step pipeline across flows, queued with shared context.
 - [ ] 10. **Localization Pack** - transcript/translation -> dubbed/subtitled variants + localized metadata.
 
@@ -22,7 +22,7 @@
 
 - [x] GUI/UX polish iteration (initial): confetti physics, progress shimmer, pulsing live dots, animated notices, home setup progress.
 - [ ] More GUI enhancements: animated flow cards, queue micro-interactions, richer run feedback.
-- [ ] Pick next workflow: Asset Library/Tagger or Podcast/Voiceover Studio.
+- [ ] Pick next workflow: Podcast/Voiceover Studio or Auto-Subtitle/Caption.
 
 ## Decision log
 
@@ -32,3 +32,4 @@
 - 2026-12-03: Implemented Storyboard/Shotlist.
 - 2026-12-03: Started 12h GUI/UX iteration. Added confetti/particles physics, progress shimmer, pulsing live dots, animated notices.
 - 2026-12-03: Bumped to v0.3.0 with 4 new workflows + GUI animation/polish features.
+- 2026-12-03: Implemented Asset Library/Tagger workflow (scan, metadata, tags, duplicates, manifests).
