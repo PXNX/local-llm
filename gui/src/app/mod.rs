@@ -85,12 +85,14 @@ pub struct App {
     env_edit: HashMap<&'static str, String>,
     /// Keys whose value is shown un-masked in Settings (the eye button next to the field).
     revealed: HashSet<&'static str>,
-    /// MCP servers editor (.mcp.json in repo root).
+    /// MCP servers editor (multiple config targets).
     mcp_servers: Vec<(String, String, Vec<String>)>,
     mcp_name: String,
     mcp_command: String,
     mcp_args: String,
     mcp_loaded: bool,
+    mcp_target: String,
+    mcp_test_result: String,
     /// Answer of the last "Check key" on the OpenRouter card.
     key_check: Arc<Mutex<settings_page::KeyCheck>>,
     free_models: Arc<Mutex<FreeModels>>,
@@ -157,6 +159,8 @@ impl App {
             mcp_command: String::new(),
             mcp_args: String::new(),
             mcp_loaded: false,
+            mcp_target: "repo".to_string(),
+            mcp_test_result: String::new(),
             cfg,
         };
         console::init(cc.egui_ctx.clone());

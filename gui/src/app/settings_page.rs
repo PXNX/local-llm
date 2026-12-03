@@ -586,7 +586,15 @@ impl App {
     }
 
     fn mcp_config_path(&self) -> Option<std::path::PathBuf> {
-        self.repo.as_ref().map(|r| r.paths.root.join(".mcp.json"))
+        let home = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")).map(std::path::PathBuf::from);
+        let repo = self.repo.as_ref().map(|r| r.paths.root.clone());
+        match self.mcp_target.as_str() {
+            "repo" => repo.map(|r| r.join(".mcp.json")),
+            "repo-pi" => repo.map(|r| r.join(".pi").join("mcp.json")),
+            "user" => home.map(|h| h.join(".mcp.json")),
+            "opencode" => home.map(|h| h.join(".config").join("opencode").join("opencode.json")),
+            _ => repo.map(|r| r.join(".mcp.json")),
+        }
     }
 
     pub(super) fn load_mcp_servers(&mut self) {
@@ -595,12 +603,26 @@ impl App {
         let Some(path) = self.mcp_config_path() else { return; };
         let Ok(text) = std::fs::read_to_string(&path) else { return; };
         let Ok(v) = serde_json::from_str::<serde_json::Value>(&text) else { return; };
-        let Some(servers) = v.get("mcpServers").and_then(|x| x.as_object()) else { return; };
+        // Support multiple shapes: {mcpServers:{...}}, {mcp:{servers:{...}}}, OpenCode {mcp:{...}} or {mcpServers:{...}}
+        let servers_obj = v.get("mcpServers").and_then(|x| x.as_object())
+            .or_else(|| v.get("mcp").and_then(|m| m.get("servers")).and_then(|x| x.as_object()))
+            .or_else(|| v.get("mcp").and_then(|x| x.as_object()));
+        let Some(servers) = servers_obj else { return; };
         for (name, cfg) in servers {
-            let command = cfg.get("command").and_then(|x| x.as_str()).unwrap_or_default().to_string();
-            let args = cfg.get("args").and_then(|x| x.as_array())
-                .map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect())
-                .unwrap_or_default();
+            // OpenCode may have {type:"local", command:[...]} or {command:"cmd", args:[...]}
+            let (command, args) = if let Some(arr) = cfg.get("command").and_then(|x| x.as_array()) {
+                let mut parts: Vec<String> = arr.iter().filter_map(|x| x.as_str().map(str::to_string)).collect();
+                let cmd = parts.first().cloned().unwrap_or_default();
+                let args = if parts.len() > 1 { parts.split_off(1) } else { Vec::new() };
+                (cmd, args)
+            } else {
+                let command = cfg.get("command").and_then(|x| x.as_str()).unwrap_or_default().to_string();
+                let args = cfg.get("args").and_then(|x| x.as_array())
+                    .map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect())
+                    .unwrap_or_default();
+                (command, args)
+            };
+            if command.is_empty() { continue; }
             self.mcp_servers.push((name.clone(), command, args));
         }
         self.mcp_servers.sort_by(|a, b| a.0.cmp(&b.0));
@@ -608,55 +630,127 @@ impl App {
 
     fn save_mcp_servers(&mut self) {
         let Some(path) = self.mcp_config_path() else { return; };
+        if let Some(parent) = path.parent() { let _ = std::fs::create_dir_all(parent); }
         let mut servers = serde_json::Map::new();
         for (name, command, args) in &self.mcp_servers {
             let name = name.trim();
             let command = command.trim();
             if name.is_empty() || command.is_empty() { continue; }
             let mut obj = serde_json::Map::new();
-            obj.insert("command".into(), serde_json::Value::String(command.to_string()));
-            obj.insert("args".into(), serde_json::Value::Array(args.iter().map(|a| serde_json::Value::String(a.clone())).collect()));
+            if self.mcp_target == "opencode" {
+                let mut cmd = vec![serde_json::Value::String(command.to_string())];
+                cmd.extend(args.iter().map(|a| serde_json::Value::String(a.clone())));
+                obj.insert("type".into(), serde_json::Value::String("local".into()));
+                obj.insert("command".into(), serde_json::Value::Array(cmd));
+                obj.insert("enabled".into(), serde_json::Value::Bool(true));
+            } else {
+                obj.insert("command".into(), serde_json::Value::String(command.to_string()));
+                obj.insert("args".into(), serde_json::Value::Array(args.iter().map(|a| serde_json::Value::String(a.clone())).collect()));
+            }
             servers.insert(name.to_string(), serde_json::Value::Object(obj));
         }
-        let mut root = serde_json::Map::new();
-        root.insert("mcpServers".into(), serde_json::Value::Object(servers));
-        let text = serde_json::to_string_pretty(&serde_json::Value::Object(root)).unwrap_or_else(|_| "{}".into());
-        if let Err(e) = std::fs::write(&path, text + "\n") {
-            self.notify(format!("Could not save .mcp.json: {e}"), true);
+
+        let mut root_value = if path.exists() {
+            std::fs::read_to_string(&path).ok().and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok()).unwrap_or_else(|| serde_json::json!({}))
+        } else { serde_json::json!({}) };
+        if !root_value.is_object() { root_value = serde_json::json!({}); }
+        let root = root_value.as_object_mut().unwrap();
+        if self.mcp_target == "opencode" {
+            let mcp = root.entry("mcp").or_insert_with(|| serde_json::json!({}));
+            if !mcp.is_object() { *mcp = serde_json::json!({}); }
+            mcp.as_object_mut().unwrap().insert("servers".into(), serde_json::Value::Object(servers));
         } else {
-            self.notify("Saved .mcp.json MCP servers".to_string(), false);
+            root.insert("mcpServers".into(), serde_json::Value::Object(servers));
+        }
+        let text = serde_json::to_string_pretty(&root_value).unwrap_or_else(|_| "{}".into());
+        if let Err(e) = std::fs::write(&path, text + "\n") {
+            self.notify(format!("Could not save MCP config: {e}"), true);
+        } else {
+            self.notify(format!("Saved MCP config: {}", path.display()), false);
+        }
+    }
+
+    fn mcp_test_command(&mut self, command: &str, args: &[String]) {
+        let cmd = command.trim().to_string();
+        let args = args.to_vec();
+        if cmd.is_empty() { self.mcp_test_result = "No command to test".into(); return; }
+        let mut c = std::process::Command::new(&cmd);
+        c.args(&args).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::piped());
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            c.creation_flags(0x08000000); // CREATE_NO_WINDOW
+        }
+        match c.spawn() {
+            Ok(mut child) => {
+                let started = std::time::Instant::now();
+                loop {
+                    match child.try_wait() {
+                        Ok(Some(status)) => { self.mcp_test_result = format!("Command exited: {status} (may be normal for stdio MCP servers)"); break; }
+                        Ok(None) if started.elapsed() > std::time::Duration::from_secs(2) => {
+                            let _ = child.kill();
+                            let _ = child.wait();
+                            self.mcp_test_result = format!("Started successfully and stayed alive for 2s: {} {}", cmd, args.join(" "));
+                            break;
+                        }
+                        Ok(None) => std::thread::sleep(std::time::Duration::from_millis(100)),
+                        Err(e) => { self.mcp_test_result = format!("Wait failed: {e}"); break; }
+                    }
+                }
+            }
+            Err(e) => self.mcp_test_result = format!("Failed to start: {e}"),
         }
     }
 
     fn mcp_settings(&mut self, ui: &mut egui::Ui) {
-        ui::card_title(ui, icons::TOOLS, "MCP servers", Some("Model Context Protocol servers for T3 Code / Claude Code / Pi"));
-        ui.label(RichText::new("Configure MCP servers in the repo .mcp.json. Blender preset uses uvx blender-mcp (requires uv + Blender MCP addon running).").small().color(theme::muted()));
+        ui::card_title(ui, icons::TOOLS, "MCP servers", Some("Manage MCP configs for repo, Pi, user, and OpenCode"));
+        ui.label(RichText::new("Manage MCP servers across config targets. Supports import/export, templates, and quick command health checks.").small().color(theme::muted()));
         if !self.mcp_loaded { self.load_mcp_servers(); }
+
+        ui.horizontal_wrapped(|ui| {
+            ui.label("Target:");
+            for (id, label) in [("repo","Repo .mcp.json"),("repo-pi","Repo .pi/mcp.json"),("user","User ~/.mcp.json"),("opencode","OpenCode mcp.servers")] {
+                if ui.selectable_label(self.mcp_target == id, label).clicked() {
+                    self.mcp_target = id.to_string();
+                    self.mcp_loaded = false;
+                    self.load_mcp_servers();
+                }
+            }
+        });
+        if let Some(path) = self.mcp_config_path() {
+            ui.label(RichText::new(format!("Config: {}", path.display())).small().weak());
+        }
+
         let mut remove = None;
+        let mut test_idx = None;
         for (i, (name, command, args)) in self.mcp_servers.iter().cloned().enumerate() {
             ui.horizontal(|ui| {
                 ui.label(RichText::new(&name).strong());
                 ui.label(RichText::new(format!("{} {}", command, args.join(" "))).small().weak());
-                if ui::tool(ui, icons::DELETE_OUTLINE, "Remove MCP server").clicked() {
-                    remove = Some(i);
-                }
+                if ui.small_button("Test").on_hover_text("Test if command starts").clicked() { test_idx = Some(i); }
+                if ui::tool(ui, icons::DELETE_OUTLINE, "Remove MCP server").clicked() { remove = Some(i); }
             });
+        }
+        if let Some(i) = test_idx {
+            let (_, cmd, args) = self.mcp_servers[i].clone();
+            self.mcp_test_command(&cmd, &args);
         }
         if let Some(i) = remove {
             self.mcp_servers.remove(i);
             self.save_mcp_servers();
         }
+        if !self.mcp_test_result.is_empty() {
+            ui.label(RichText::new(&self.mcp_test_result).small());
+        }
+
         ui.add_space(6.0);
         ui.horizontal_wrapped(|ui| {
-            ui.label("Name");
-            ui.add(egui::TextEdit::singleline(&mut self.mcp_name).desired_width(120.0).hint_text("blender"));
-            ui.label("Command");
-            ui.add(egui::TextEdit::singleline(&mut self.mcp_command).desired_width(120.0).hint_text("uvx"));
-            ui.label("Args");
-            ui.add(egui::TextEdit::singleline(&mut self.mcp_args).desired_width(180.0).hint_text("blender-mcp"));
+            ui.label("Name"); ui.add(egui::TextEdit::singleline(&mut self.mcp_name).desired_width(110.0).hint_text("blender"));
+            ui.label("Command"); ui.add(egui::TextEdit::singleline(&mut self.mcp_command).desired_width(110.0).hint_text("uvx"));
+            ui.label("Args"); ui.add(egui::TextEdit::singleline(&mut self.mcp_args).desired_width(180.0).hint_text("blender-mcp"));
         });
         ui.horizontal_wrapped(|ui| {
-            if ui::button(ui, icons::PLUS, "Add MCP server").clicked() {
+            if ui::button(ui, icons::PLUS, "Add/Update").clicked() {
                 let name = self.mcp_name.trim().to_string();
                 let cmd = self.mcp_command.trim().to_string();
                 let args = self.mcp_args.split_whitespace().map(str::to_string).collect::<Vec<_>>();
@@ -670,18 +764,58 @@ impl App {
                     self.save_mcp_servers();
                 }
             }
-            if ui::button(ui, icons::WRENCH, "Blender preset").clicked() {
-                self.mcp_servers.retain(|(n, _, _)| n != "blender");
-                self.mcp_servers.push(("blender".into(), "uvx".into(), vec!["blender-mcp".into()]));
-                self.mcp_servers.sort_by(|a, b| a.0.cmp(&b.0));
-                self.save_mcp_servers();
-            }
-            if ui::button(ui, icons::REFRESH, "Reload").clicked() {
-                self.mcp_loaded = false;
-                self.load_mcp_servers();
-            }
+            if ui::button(ui, icons::REFRESH, "Reload").clicked() { self.mcp_loaded = false; self.load_mcp_servers(); }
             if let Some(path) = self.mcp_config_path()
-                && ui::button(ui, icons::FOLDER_OPEN, "Open .mcp.json").clicked() { sys::open(&path); }
+                && ui::button(ui, icons::FOLDER_OPEN, "Open config").clicked() { sys::open(&path); }
+            if ui.small_button("Export JSON").clicked()
+                && let Some(path) = rfd::FileDialog::new().set_file_name("mcp-export.json").save_file()
+            {
+                let mut servers = serde_json::Map::new();
+                for (name, command, args) in &self.mcp_servers {
+                    servers.insert(name.clone(), serde_json::json!({"command": command, "args": args}));
+                }
+                let out = serde_json::json!({"mcpServers": servers});
+                let _ = std::fs::write(&path, serde_json::to_string_pretty(&out).unwrap_or_default());
+                self.notify(format!("Exported MCP config to {}", path.display()), false);
+            }
+            if ui.small_button("Import JSON").clicked()
+                && let Some(path) = rfd::FileDialog::new().add_filter("JSON", &["json"]).pick_file()
+                && let Ok(text) = std::fs::read_to_string(&path)
+                && let Ok(v) = serde_json::from_str::<serde_json::Value>(&text)
+            {
+                let obj = v.get("mcpServers").and_then(|x| x.as_object()).or_else(|| v.as_object());
+                if let Some(servers) = obj {
+                    for (name, cfg) in servers {
+                        let command = cfg.get("command").and_then(|x| x.as_str()).unwrap_or_default().to_string();
+                        let args = cfg.get("args").and_then(|x| x.as_array()).map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect()).unwrap_or_default();
+                        if !command.is_empty() {
+                            self.mcp_servers.retain(|(n, _, _)| n != name);
+                            self.mcp_servers.push((name.clone(), command, args));
+                        }
+                    }
+                    self.mcp_servers.sort_by(|a, b| a.0.cmp(&b.0));
+                    self.save_mcp_servers();
+                    self.notify("Imported MCP servers".to_string(), false);
+                }
+            }
+        });
+        ui.horizontal_wrapped(|ui| {
+            ui.label(RichText::new("Templates:").small().weak());
+            let presets = [
+                ("Blender", "blender", "uvx", "blender-mcp"),
+                ("Filesystem", "filesystem", "npx", "-y @modelcontextprotocol/server-filesystem ."),
+                ("Browser", "browser", "npx", "-y @modelcontextprotocol/server-puppeteer"),
+                ("Git", "git", "uvx", "mcp-server-git --repository ."),
+                ("GitHub", "github", "npx", "-y @modelcontextprotocol/server-github"),
+            ];
+            for (label, name, cmd, args) in presets {
+                if ui.small_button(label).clicked() {
+                    self.mcp_servers.retain(|(n, _, _)| n != name);
+                    self.mcp_servers.push((name.into(), cmd.into(), args.split_whitespace().map(str::to_string).collect()));
+                    self.mcp_servers.sort_by(|a,b| a.0.cmp(&b.0));
+                    self.save_mcp_servers();
+                }
+            }
         });
     }
 
