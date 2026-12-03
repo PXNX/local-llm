@@ -65,6 +65,10 @@ pub struct Comedy {
     rig_json: String,
     #[serde(default)]
     rig_status: String,
+    #[serde(skip)]
+    timeline_script: Option<serde_json::Value>,
+    #[serde(skip)]
+    timeline_status: String,
 }
 
 impl Default for Comedy {
@@ -101,6 +105,8 @@ impl Default for Comedy {
             rig_name: String::new(),
             rig_json: String::new(),
             rig_status: String::new(),
+            timeline_script: None,
+            timeline_status: String::new(),
         }
     }
 }
@@ -241,7 +247,9 @@ impl Flow for Comedy {
             });
         });
         self.character_lab(ui, root);
+        self.timeline_panel(ui, root);
     }
+
 
     fn args(&self) -> Result<Vec<String>, String> {
         let d = Comedy::default();
@@ -377,6 +385,72 @@ impl Flow for Comedy {
 }
 
 impl Comedy {
+    fn timeline_panel(&mut self, ui: &mut egui::Ui, root: &Path) {
+        egui::CollapsingHeader::new(egui::RichText::new("Scene Timeline / Project").strong())
+            .default_open(false)
+            .show(ui, |ui| {
+                ui.label(egui::RichText::new("Inspect and lightly edit script scenes. Rendering reuses unchanged scene chunks by hash; use Force full rerender only when needed.").small().color(ui.visuals().weak_text_color()));
+                let script_path = if self.from_script && !self.script.trim().is_empty() { PathBuf::from(self.script.trim()) } else { root.join("comedy").join("out").join("script.json") };
+                ui.horizontal(|ui| {
+                    if ui.small_button("Load script").clicked() {
+                        match std::fs::read_to_string(&script_path).ok().and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok()) {
+                            Some(v) => { self.timeline_script = Some(v); self.timeline_status = format!("Loaded {}", script_path.display()); }
+                            None => { self.timeline_status = format!("Could not load {}", script_path.display()); }
+                        }
+                    }
+                    if ui.small_button("Save script").clicked()
+                        && let Some(v) = &self.timeline_script
+                    {
+                        if let Some(parent) = script_path.parent() { let _ = std::fs::create_dir_all(parent); }
+                        match std::fs::write(&script_path, serde_json::to_string_pretty(v).unwrap_or_default()) {
+                            Ok(_) => self.timeline_status = format!("Saved {}", script_path.display()),
+                            Err(e) => self.timeline_status = format!("Save failed: {e}"),
+                        }
+                    }
+                    if ui.small_button("Open folder").clicked()
+                        && let Some(p) = script_path.parent() { crate::jobs::open_dir(p); }
+                    ui.label(egui::RichText::new(script_path.display().to_string()).small().weak());
+                });
+                if !self.timeline_status.is_empty() { ui.label(egui::RichText::new(&self.timeline_status).small()); }
+                let mut move_up = None;
+                let mut move_down = None;
+                if let Some(script) = self.timeline_script.as_mut() {
+                    let scenes_len = script.get("scenes").and_then(|s| s.as_array()).map(|a| a.len()).unwrap_or(0);
+                    if scenes_len == 0 { ui.label(egui::RichText::new("No scenes in script.").weak()); }
+                    let scene_info: Vec<(String, String, String, usize)> = script.get("scenes").and_then(|s| s.as_array()).map(|arr| {
+                        arr.iter().map(|sc| {
+                            let kind = sc.get("kind").and_then(|v| v.as_str()).unwrap_or("?").to_string();
+                            let label = sc.get("label").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                            let mood = sc.get("mood").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                            let beats = sc.get("beats").and_then(|v| v.as_array()).map(|a| a.len()).unwrap_or(0);
+                            (kind, label, mood, beats)
+                        }).collect()
+                    }).unwrap_or_default();
+                    for (i, (kind, label, mood, beats)) in scene_info.iter().enumerate() {
+                        ui.group(|ui| {
+                            ui.horizontal(|ui| {
+                                ui.label(egui::RichText::new(format!("#{}", i+1)).strong());
+                                ui.label(format!("{kind}: {label}"));
+                                if !mood.is_empty() { ui.label(egui::RichText::new(mood).small().weak()); }
+                                ui.label(egui::RichText::new(format!("{beats} beats")).small().weak());
+                                if i>0 && ui.small_button("Up").clicked() { move_up = Some(i); }
+                                if i+1<scenes_len && ui.small_button("Down").clicked() { move_down = Some(i); }
+                            });
+                        });
+                    }
+                } else {
+                    ui.label(egui::RichText::new("Load a script.json to view scene timeline.").small().weak());
+                }
+                if let Some(i) = move_up
+                    && let Some(scenes) = self.timeline_script.as_mut().and_then(|s| s.get_mut("scenes")).and_then(|s| s.as_array_mut())
+                { scenes.swap(i, i-1); self.timeline_status = "Scene moved up (not saved yet).".into(); }
+                if let Some(i) = move_down
+                    && let Some(scenes) = self.timeline_script.as_mut().and_then(|s| s.get_mut("scenes")).and_then(|s| s.as_array_mut())
+                { scenes.swap(i, i+1); self.timeline_status = "Scene moved down (not saved yet).".into(); }
+            });
+    }
+
+
     fn character_lab(&mut self, ui: &mut egui::Ui, root: &Path) {
         egui::CollapsingHeader::new(egui::RichText::new("Character Lab · Mouth Test & Rig").strong())
             .default_open(false)
