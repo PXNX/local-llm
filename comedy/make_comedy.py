@@ -123,6 +123,7 @@ def main():
     ap.add_argument("--new-backgrounds", action="store_true", help="draw the backgrounds again instead of "
                     "reusing the saved ones of comedy/library/scenes (the new ones replace them)")
     ap.add_argument("--force-rerender", action="store_true", help="ignore cached scene renders and render every scene again")
+    ap.add_argument("--rerender-scenes", default="", help="comma-separated 1-based scene numbers to force rerender (selective segment render)")
     ap.add_argument("--voice-engine", choices=["auto", "kokoro", "sapi", "hf", "breeze"], default="auto",
                     help="auto = Kokoro for English/Spanish/French/Italian/Portuguese/Hindi/Japanese/Chinese, else the "
                          "Windows voices; hf = a Hugging Face TTS checkpoint on the GPU (--tts-model), breeze = "
@@ -285,7 +286,18 @@ def main():
     # ---- 6. render
     name = cast_mod.mc.slug(script["title"])[:60] + ("_preview" if args.preview else "")
     print(f"[render ] {args.workers} workers ...")
-    video = render.encode(plan, args.workers, preset, crf, tmp, folder / "_render" / quality, force=args.force_rerender)
+    rerender_scenes = set()
+    for part in str(getattr(args, "rerender_scenes", "") or "").replace(";", ",").split(","):
+        part = part.strip()
+        if not part: continue
+        if "-" in part:
+            a,b = part.split("-",1)
+            try: rerender_scenes.update(range(int(a)-1, int(b)))
+            except Exception: pass
+        else:
+            try: rerender_scenes.add(int(part)-1)
+            except Exception: pass
+    video = render.encode(plan, args.workers, preset, crf, tmp, folder / "_render" / quality, force=args.force_rerender, rerender_scenes=sorted(rerender_scenes))
     thumb = render.thumbnail(plan, folder / f"{name}_thumbnail.jpg")
     out = folder / f"{name}.mp4"
     render.top5.mux(video, out, cover=thumb, audio=wav)
