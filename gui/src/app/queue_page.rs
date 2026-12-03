@@ -43,7 +43,7 @@ impl App {
             entry(ui, |ui| {
                 ui.horizontal(|ui| {
                     self.job_link(ui, id, &h, open);
-                    run_status(ui, &h, self.cfg.step_times.get(&id), ui.available_width() - 340.0);
+                    run_status(ui, &h, self.cfg.step_times.get(&id), self.cfg.bench_speed_factor, ui.available_width() - 340.0);
                     let paused = h.job.lock().unwrap().paused;
                     let plabel = if paused { "Resume process" } else { "Pause process" };
                     let picon = if paused { icons::PLAY } else { icons::PAUSE };
@@ -189,7 +189,7 @@ impl App {
                 entry(ui, |ui| {
                     ui.horizontal(|ui| {
                         self.job_link(ui, *id, h, open);
-                        run_status(ui, h, self.cfg.step_times.get(id), 0.0);
+                        run_status(ui, h, self.cfg.step_times.get(id), self.cfg.bench_speed_factor, 0.0);
                         let failed = match &h.job.lock().unwrap().state { crate::jobs::State::Failed(_) => true, crate::jobs::State::Finished(code) => *code != 0, _ => false };
                         if failed && ui.small_button("Retry").on_hover_text("Queue this run again with the same settings").clicked() {
                             self.queue.push_back((*id, launch.clone()));
@@ -242,7 +242,7 @@ impl App {
                 if let Some((id, h)) = self.running_job() {
                     let title = h.job.lock().unwrap().title.clone();
                     ui.label(RichText::new(format!("Running: {title}")).strong());
-                    run_status(ui, h, self.cfg.step_times.get(&id), 260.0);
+                    run_status(ui, h, self.cfg.step_times.get(&id), self.cfg.bench_speed_factor, 260.0);
                 }
                 if !self.queue.is_empty() {
                     ui.label(format!("{} waiting{}", self.queue.len(), if self.held { " (on hold)" } else { "" }));
