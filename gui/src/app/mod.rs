@@ -462,7 +462,7 @@ impl App {
                 let up = self.servers.up(server);
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 5.0;
-                    ui::dot(ui, if up { green() } else { theme::faint() });
+                    if up { ui::dot_pulse(ui, green()); } else { ui::dot(ui, theme::faint()); }
                     ui.label(RichText::new(server.name()).color(if up { theme::text() } else { theme::muted() })).on_hover_text(if up {
                         "running"
                     } else {
