@@ -1,6 +1,6 @@
 # Local AI: images, video (ComfyUI) and coding LLM (Ollama + OpenCode/Pi in T3 Code)
 
-Hardware: RTX 2060 Laptop (6 GB VRAM), 16 GB RAM, i7-10750H.
+Hardware: RTX 2060 Laptop (6 GB VRAM), 16 GB RAM, i7-10750H. Hardware benchmarks and deployment guidance: https://llmdev.guide/
 
 ## Setup (fresh clone)
 Requires Windows 10/11, [Git for Windows](https://git-scm.com/download/win) and winget.

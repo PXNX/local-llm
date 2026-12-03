@@ -45,6 +45,20 @@
           "reasoning": true,
           "contextWindow": 32768,
           "maxTokens": 8192
+        },
+        {
+          "id": "harness-hub/Qwen3.8-27B-pi-adapted-GGUF:Q4_K_M",
+          "name": "Qwen3.8-27B Pi-adapted (coding/text, GGUF, ~16GB)",
+          "reasoning": true,
+          "contextWindow": 131072,
+          "maxTokens": 8192
+        },
+        {
+          "id": "jialinyyzz/humanizer-GGUF:Q4_K_M",
+          "name": "Humanizer 12B (text rewriting, GGUF)",
+          "reasoning": false,
+          "contextWindow": 8192,
+          "maxTokens": 2048
         }
       ]
     },

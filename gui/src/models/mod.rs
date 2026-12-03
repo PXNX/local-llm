@@ -42,6 +42,15 @@ pub struct ComfyModel {
     pub gated: bool,
     #[serde(default)]
     pub note: String,
+    /// Human-readable parameter count, e.g. "0.6B", "4.5M".
+    #[serde(default)]
+    pub params: String,
+    /// Estimated RAM use in GB (CPU/system memory), if known.
+    #[serde(default)]
+    pub ram_gb: Option<f32>,
+    /// Estimated VRAM use in GB (GPU memory), if known.
+    #[serde(default)]
+    pub vram_gb: Option<f32>,
 }
 
 impl ComfyModel {
@@ -61,6 +70,15 @@ pub struct OllamaModel {
     /// Recommended on the Coding page even before it is downloaded.
     #[serde(default)]
     pub suggested: bool,
+    /// Human-readable parameter count, e.g. "8B", "27B".
+    #[serde(default)]
+    pub params: String,
+    /// Estimated RAM use in GB (CPU/system memory), if known.
+    #[serde(default)]
+    pub ram_gb: Option<f32>,
+    /// Estimated VRAM use in GB (GPU memory), if known.
+    #[serde(default)]
+    pub vram_gb: Option<f32>,
 }
 
 /// A model file that is neither a ComfyUI weight nor an Ollama model - e.g. the comedy flow's
@@ -77,6 +95,17 @@ pub struct LocalModel {
     /// Repo-relative folder of older versions, still used until the file is moved.
     #[serde(default)]
     pub legacy_dir: Option<String>,
+    #[serde(default)]
+    pub note: String,
+    /// Human-readable parameter count, e.g. "82M", "0.6B".
+    #[serde(default)]
+    pub params: String,
+    /// Estimated RAM use in GB (CPU/system memory), if known.
+    #[serde(default)]
+    pub ram_gb: Option<f32>,
+    /// Estimated VRAM use in GB (GPU memory), if known.
+    #[serde(default)]
+    pub vram_gb: Option<f32>,
 }
 
 #[derive(Deserialize)]

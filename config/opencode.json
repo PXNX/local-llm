@@ -2,6 +2,17 @@
   "$schema": "https://opencode.ai/config.json",
   "model": "opencode/deepseek-v4.1-flash-free",
   "small_model": "opencode/mimo-v2.6-flash-free",
+  "mcp": {
+    "servers": {
+      "blender": {
+        "type": "local",
+        "command": [
+          "uvx",
+          "blender-mcp"
+        ]
+      }
+    }
+  },
   "provider": {
     "ollama": {
       "npm": "@ai-sdk/openai-compatible",
@@ -153,6 +164,20 @@
           "limit": {
             "context": 65536,
             "output": 16384
+          }
+        },
+        "harness-hub/Qwen3.8-27B-pi-adapted-GGUF:Q4_K_M": {
+          "name": "Qwen3.8-27B Pi-adapted (coding/text, GGUF, ~16GB)",
+          "limit": {
+            "context": 131072,
+            "output": 8192
+          }
+        },
+        "jialinyyzz/humanizer-GGUF:Q4_K_M": {
+          "name": "Humanizer 12B (text rewriting, GGUF)",
+          "limit": {
+            "context": 8192,
+            "output": 2048
           }
         }
       }
