@@ -687,7 +687,7 @@ impl App {
         self.mcp_servers.sort_by(|a, b| a.0.cmp(&b.0));
     }
 
-    fn save_mcp_servers(&mut self) {
+    pub(super) fn save_mcp_servers(&mut self) {
         let Some(path) = self.mcp_config_path() else { return; };
         if let Some(parent) = path.parent() { let _ = std::fs::create_dir_all(parent); }
         let mut servers = serde_json::Map::new();
