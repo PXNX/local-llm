@@ -85,10 +85,27 @@ impl App {
         let missing_bytes = r.models.missing_bytes(&missing);
         let gpu = self.health.latest().and_then(|s| s.gpu);
         let telegram_ok = r.env.is_set("TELEGRAM_API_ID") && r.env.is_set("TELEGRAM_API_HASH");
+        let (gpu_ok, gpu_text) = match &gpu {
+            Some(g) => match health::driver_ok(&g.driver) {
+                Some(true) => (true, format!("{} - driver {}", g.name, g.driver)),
+                _ => (
+                    false,
+                    format!("{} - driver {} is older than {} - ComfyUI needs a newer one", g.name, g.driver, health::MIN_DRIVER),
+                ),
+            },
+            None => (false, "no NVIDIA GPU detected - image and video flows need one".into()),
+        };
 
         let mut action = None;
+        let stray_bytes: u64 = r.models.move_plan().iter().map(|m| m.size).sum();
+        let required_ok = [python_ok, gpu_ok, llm_ok, missing.is_empty(), stray_bytes == 0].iter().filter(|v| **v).count();
+        let required_total = 5usize;
         ui::card(ui, |ui| {
             ui::card_title(ui, icons::WRENCH, "Setup", Some("one click fixes each"));
+            let frac = required_ok as f32 / required_total as f32;
+            let label = if required_ok == required_total { "All required setup complete!".to_string() } else { format!("{required_ok}/{required_total} required checks ready") };
+            ui::progress(ui, Some(frac), ui.available_width().min(420.0), &label, if required_ok == required_total { green() } else { amber() });
+            ui.add_space(6.0);
             let row = |ui: &mut egui::Ui, ok: bool, optional: bool, title: &str, detail: String, button: Option<&str>| -> bool {
                 let mut clicked = false;
                 ui.horizontal(|ui| {
@@ -123,17 +140,7 @@ impl App {
             ) {
                 action = Some(0);
             }
-            let (gpu_ok, gpu_text) = match &gpu {
-                Some(g) => match health::driver_ok(&g.driver) {
-                    Some(true) => (true, format!("{} · driver {}", g.name, g.driver)),
-                    _ => (
-                        false,
-                        format!("{} · driver {} is older than {} - ComfyUI needs a newer one", g.name, g.driver, health::MIN_DRIVER),
-                    ),
-                },
-                None => (false, "no NVIDIA GPU detected - image and video flows need one".into()),
-            };
-            if row(ui, gpu_ok, false, "NVIDIA graphics driver", gpu_text, Some("Get driver")) {
+            if row(ui, gpu_ok, false, "NVIDIA graphics driver", gpu_text.clone(), Some("Get driver")) {
                 action = Some(1);
             }
             let llm_text = match llm.provider {
@@ -162,7 +169,7 @@ impl App {
             if row(ui, missing.is_empty(), false, "Models", models_text, Some("Download all")) {
                 action = Some(3);
             }
-            let stray: u64 = r.models.move_plan().iter().map(|m| m.size).sum();
+            let stray = stray_bytes;
             let folder = self.models_dir();
             let folder_text = if stray == 0 {
                 format!("every model is in {}", folder.display())
