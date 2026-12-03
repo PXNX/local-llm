@@ -280,6 +280,31 @@ def main():
     out = folder / f"{name}.mp4"
     render.top5.mux(video, out, cover=thumb, audio=wav)
     shutil.rmtree(tmp, ignore_errors=True)
+    project = {
+        "version": 1,
+        "title": script.get("title"),
+        "script": str(folder / "script.json"),
+        "output": str(out),
+        "thumbnail": str(thumb),
+        "quality": quality,
+        "force_rerender": bool(args.force_rerender),
+        "render_changed_only": not bool(args.force_rerender),
+        "created_at": time.time(),
+        "cast": script.get("cast", []),
+        "scenes": [
+            {
+                "i": i,
+                "kind": sc.get("kind"),
+                "label": sc.get("label"),
+                "mood": sc.get("mood"),
+                "t0": sc.get("t0"),
+                "t1": sc.get("t1"),
+                "beats": len(sc.get("beats", [])),
+            }
+            for i, sc in enumerate(script.get("scenes", []))
+        ],
+    }
+    (folder / "project.json").write_text(json.dumps(project, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"[done   ] {out}  ({plan['total']:.0f} s video in {(time.time() - started) / 60:.1f} min)")
     if args.preview:
         print(f"[done   ] happy with it? Edit {folder / 'script.json'} if needed, then render it in 1080p 60 fps:\n"
