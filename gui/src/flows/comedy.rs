@@ -333,6 +333,31 @@ impl Flow for Comedy {
             self.from_script = true;
         }
     }
+
+    fn profiles(&self) -> &'static [(&'static str, &'static str)] {
+        &[
+            ("Fast / Low VRAM", "Shorter sketch, 720p, lower overhead"),
+            ("Balanced", "Default sketch settings"),
+            ("Quality", "1080p, longer sketch"),
+        ]
+    }
+
+    fn apply_profile(&mut self, name: &str) -> bool {
+        match name {
+            "Fast / Low VRAM" => { self.seconds = 30; self.preview = true; true }
+            "Balanced" => { self.seconds = 45; self.preview = true; true }
+            "Quality" => { self.seconds = 60; self.preview = false; true }
+            _ => false,
+        }
+    }
+
+    fn preflight(&self, llm: &Llm, models: &crate::models::Models) -> Vec<String> {
+        let mut w = super::model_preflight(&self.needs(llm), models);
+        if !self.preview {
+            w.push("Final 1080p/60fps render can take significantly longer and use more disk.".into());
+        }
+        w
+    }
 }
 
 impl Comedy {

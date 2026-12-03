@@ -274,4 +274,30 @@ impl Flow for Top5 {
     fn console(&self, root: &Path) -> bool {
         self.console || !logged_in(root)
     }
+
+    fn profiles(&self) -> &'static [(&'static str, &'static str)] {
+        &[
+            ("Fast / Low VRAM", "Fewer candidates, cached-only friendly"),
+            ("Balanced", "Default scan and clip length"),
+            ("Quality", "More candidates, longer scan"),
+        ]
+    }
+
+    fn apply_profile(&mut self, name: &str) -> bool {
+        let d = Top5::default();
+        match name {
+            "Fast / Low VRAM" => { self.max_candidates = 12; self.scan_limit = 60; self.clip_seconds = 8.0; self.card_seconds = 1.0; self.cached_only = false; true }
+            "Balanced" => { self.max_candidates = d.max_candidates; self.scan_limit = d.scan_limit; self.clip_seconds = d.clip_seconds; self.card_seconds = d.card_seconds; true }
+            "Quality" => { self.max_candidates = 40; self.scan_limit = 200; self.clip_seconds = 10.0; self.card_seconds = 1.5; true }
+            _ => false,
+        }
+    }
+
+    fn preflight(&self, llm: &Llm, models: &crate::models::Models) -> Vec<String> {
+        let mut w = super::model_preflight(&self.needs(llm), models);
+        if self.scan_limit > 120 {
+            w.push("Large scan limit can take a long time and use more Telegram/API requests.".into());
+        }
+        w
+    }
 }

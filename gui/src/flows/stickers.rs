@@ -187,4 +187,29 @@ impl Flow for Stickers {
             self.image = f.display().to_string();
         }
     }
+
+    fn profiles(&self) -> &'static [(&'static str, &'static str)] {
+        &[
+            ("Fast / Low VRAM", "Flux, 1 sticker, no style strength tweaks"),
+            ("Balanced", "Flux, 3 stickers"),
+            ("Quality", "PhotoMaker/SDXL stylize, 3 stickers"),
+        ]
+    }
+
+    fn apply_profile(&mut self, name: &str) -> bool {
+        match name {
+            "Fast / Low VRAM" => { self.engine = "flux".into(); self.count = 1; self.stylize = true; true }
+            "Balanced" => { self.engine = "flux".into(); self.count = 3; self.stylize = true; true }
+            "Quality" => { self.engine = "photomaker".into(); self.count = 3; self.stylize = true; self.strength = 0.5; true }
+            _ => false,
+        }
+    }
+
+    fn preflight(&self, llm: &Llm, models: &crate::models::Models) -> Vec<String> {
+        let mut w = super::model_preflight(&self.needs(llm), models);
+        if self.stylize && matches!(self.engine.as_str(), "sdxl" | "photomaker") {
+            w.push("SDXL/PhotoMaker stylize can use significant VRAM; close other GPU-heavy apps if needed.".into());
+        }
+        w
+    }
 }

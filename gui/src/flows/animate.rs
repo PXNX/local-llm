@@ -141,6 +141,31 @@ impl Flow for Animate {
         self.inputs.retain(|s| !s.trim().is_empty());
         self.inputs.extend(files.into_iter().map(|f| f.display().to_string()));
     }
+
+    fn profiles(&self) -> &'static [(&'static str, &'static str)] {
+        &[
+            ("Fast / Low VRAM", "Classic zoompan, 24 fps"),
+            ("Balanced", "Classic zoompan, 30 fps"),
+            ("Quality AI", "AI motion, 20 steps"),
+        ]
+    }
+
+    fn apply_profile(&mut self, name: &str) -> bool {
+        match name {
+            "Fast / Low VRAM" => { self.mode = "classic".into(); self.seconds = 2.0; true }
+            "Balanced" => { self.mode = "classic".into(); self.seconds = 3.0; true }
+            "Quality AI" => { self.mode = "ai".into(); self.seconds = 3.0; self.steps = 20; true }
+            _ => false,
+        }
+    }
+
+    fn preflight(&self, llm: &Llm, models: &crate::models::Models) -> Vec<String> {
+        let mut w = super::model_preflight(&self.needs(llm), models);
+        if self.mode == "ai" {
+            w.push("AI animation uses Wan 2.2 5B and can take several minutes per clip on 6 GB VRAM.".into());
+        }
+        w
+    }
 }
 
 fn latest_dir(dir: &Path) -> Option<PathBuf> {
