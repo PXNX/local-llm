@@ -81,6 +81,69 @@ impl App {
                 models.rescan();
             }
         });
+        ui.add_space(4.0);
+        ui.horizontal_wrapped(|ui| {
+            ui.label("Download only what this flow needs:");
+            let pick_title = self.cfg.forms.get(self.models_flow_pick).title().to_owned();
+            egui::ComboBox::from_id_salt("models-flow-pick").selected_text(&pick_title).show_ui(ui, |ui| {
+                for id in FlowId::ALL {
+                    let t = self.cfg.forms.get(id).title();
+                    ui.selectable_value(&mut self.models_flow_pick, id, t);
+                }
+            });
+            let flow_needed: Vec<String> = self.needs(self.models_flow_pick).models.into_iter().collect();
+            let flow_missing: Vec<String> = flow_needed.iter().filter(|m| !models.status(m).usable()).cloned().collect();
+            let bytes = models.missing_bytes(&flow_missing);
+            if ui::button_enabled(ui, !flow_missing.is_empty(), icons::DOWNLOAD, &format!("Download for {} ({}, {} missing)", pick_title, sys::human(bytes), flow_missing.len())).clicked() {
+                for m in &flow_missing { models.enqueue(m, Task::Download); }
+            }
+            if flow_missing.is_empty() && !flow_needed.is_empty() {
+                ui.label(RichText::new("All required models present").small().color(green()));
+            }
+        });
+
+        // Unused models cleanup
+        let all_needed: std::collections::BTreeSet<String> = FlowId::ALL.iter().flat_map(|id| self.needs(*id).models).collect();
+        let mut unused: Vec<(String, String, u64, bool)> = Vec::new();
+        for m in models.comfy.iter() {
+            let st = models.status(&m.id);
+            if st.usable() && !all_needed.contains(&m.id) {
+                let sz = match &st { Status::Present(p) | Status::SizeDiffers { path: p, .. } => std::fs::metadata(p).ok().map(|x| x.len()).unwrap_or(0), _ => 0 };
+                unused.push((m.id.clone(), m.file.clone(), sz, true));
+            }
+        }
+        for m in models.ollama.iter() {
+            let id = ollama_id(&m.model);
+            let st = models.status(&id);
+            if st.usable() && !all_needed.contains(&id) {
+                unused.push((id, m.model.clone(), m.size.unwrap_or(0), false));
+            }
+        }
+        for m in models.local.iter() {
+            let st = models.status(&m.id);
+            if st.usable() && !all_needed.contains(&m.id) {
+                let sz = match &st { Status::Present(p) | Status::SizeDiffers { path: p, .. } => std::fs::metadata(p).ok().map(|x| x.len()).unwrap_or(0), _ => 0 };
+                unused.push((m.id.clone(), m.file.clone(), sz, true));
+            }
+        }
+        if !unused.is_empty() {
+            let total: u64 = unused.iter().map(|(_,_,s,_)| *s).sum();
+            egui::CollapsingHeader::new(RichText::new(format!("Unused models cleanup ({} files, {})", unused.len(), sys::human(total))).color(amber()))
+                .default_open(false)
+                .show(ui, |ui| {
+                    ui.label(RichText::new("Installed models not required by any current flow setting. Review before deleting - you may use them manually.").small().weak());
+                    for (id, name, sz, _local) in &unused {
+                        ui.horizontal(|ui| {
+                            ui.label(name);
+                            ui.label(RichText::new(sys::human(*sz)).small().weak());
+                            if ui.small_button("Delete").clicked() {
+                                self.confirm_delete_model = Some(id.clone());
+                            }
+                        });
+                    }
+                });
+        }
+
         self.move_panel(ui, &models);
         ui.add_space(6.0);
 
@@ -193,7 +256,15 @@ impl App {
                             for r in cap_rows.into_iter().filter(|r| matches(&[&r.name, r.capability, &r.detail, r.note, r.params, r.source])) {
                                 let tip = if r.note.is_empty() { format!("{}\nsource: {}", r.detail, r.source) } else { format!("{}\nsource: {}\n{}", r.detail, r.source, r.note) };
                                 ui.label(&r.name).on_hover_text(tip);
-                                ui.label(r.size.map(|s| if r.source == "Ollama" { format!("~{}", sys::human(s)) } else { sys::human(s) }).unwrap_or_else(|| "?".into()));
+                                let st = models.status(&r.id);
+                                let disk = match &st { Status::Present(p) | Status::SizeDiffers { path: p, .. } => std::fs::metadata(p).ok().map(|m| m.len()), _ => None };
+                                let size_text = match (disk, r.size) {
+                                    (Some(d), Some(c)) => format!("{} on disk / {} dl", sys::human(d), if r.source=="Ollama" { format!("~{}", sys::human(c)) } else { sys::human(c) }),
+                                    (Some(d), None) => format!("{} on disk", sys::human(d)),
+                                    (None, Some(c)) => if r.source=="Ollama" { format!("~{} dl", sys::human(c)) } else { format!("{} dl", sys::human(c)) },
+                                    (None, None) => "?".into(),
+                                };
+                                ui.label(size_text).on_hover_text("On-disk size / downloadable catalog size");
                                 ui.label(model_resources(r.params, r.ram_gb, r.vram_gb)).on_hover_text("Parameters and estimated memory use");
                                 if let Some(id) = row_status(ui, &models, &r.id, r.note) {
                                     self.confirm_delete_model = Some(id);
@@ -267,6 +338,32 @@ impl App {
                 });
             } else if !st.scanning {
                 ui.label(RichText::new("No storage data yet - click Scan storage.").small().weak());
+            }
+
+            // Simple duplicate finder: same size entries
+            let mut by_size: std::collections::BTreeMap<u64, Vec<&crate::models::StorageEntry>> = std::collections::BTreeMap::new();
+            for e in &st.entries {
+                if e.bytes >= 1024 * 1024 { by_size.entry(e.bytes).or_default().push(e); }
+            }
+            let dups: Vec<_> = by_size.into_iter().filter(|(_, v)| v.len() > 1).collect();
+            if !dups.is_empty() {
+                ui.add_space(4.0);
+                egui::CollapsingHeader::new(RichText::new(format!("Possible duplicates (same size): {} groups", dups.len())).small().color(amber()))
+                    .default_open(false)
+                    .show(ui, |ui| {
+                        ui.label(RichText::new("Heuristic: entries with identical size. Verify before deleting.").small().weak());
+                        for (sz, group) in dups.iter().take(20) {
+                            ui.label(RichText::new(format!("{} - {} entries", sys::human(*sz), group.len())).small().strong());
+                            for e in group {
+                                ui.horizontal(|ui| {
+                                    ui.label(RichText::new(e.path.display().to_string()).small());
+                                    if e.managed && ui.small_button("Delete").clicked() {
+                                        self.confirm_delete_storage = Some(e.path.clone());
+                                    }
+                                });
+                            }
+                        }
+                    });
             }
         });
     }
@@ -438,6 +535,13 @@ fn row_status(ui: &mut egui::Ui, models: &Models, id: &str, note: &str) -> Optio
                             .clicked()
                     {
                         models.enqueue(id, Task::Share);
+                    }
+                    if models.comfy_model(id).is_some_and(|m| m.sha256.is_some())
+                        && ui::button(ui, icons::CHECK_CIRCLE, "Verify")
+                            .on_hover_text("verify file integrity against sha256 from models.json")
+                            .clicked()
+                    {
+                        models.enqueue(id, Task::Verify);
                     }
                     if let Status::SizeDiffers { .. } = status {
                         if ui::button(ui, icons::DOWNLOAD, "Resume").on_hover_text("continue it as an unfinished download").clicked() {

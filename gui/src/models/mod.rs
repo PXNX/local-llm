@@ -164,6 +164,8 @@ pub enum Task {
     Replace,
     /// Verify a duplicate's sha256 and hard-link it to the other tool's copy.
     Share,
+    /// Verify a model file's sha256 against models.json.
+    Verify,
 }
 
 /// A file of an old store and its place in the models folder.
@@ -680,6 +682,7 @@ impl Models {
             };
             let result = match task {
                 Task::Share => self.share_copies(&id, &stop),
+                Task::Verify => self.verify_model(&id, &stop),
                 _ => self.fetch(&id, task == Task::Replace, &stop),
             };
             {
@@ -814,6 +817,33 @@ impl Models {
             return Err("the ComfyUI file differs from the published one - kept both".into());
         }
         store::link_over(&blob, &path)
+    }
+
+    /// Verify a model file's sha256 against the catalog.
+    fn verify_model(&self, id: &str, stop: &AtomicBool) -> Result<(), String> {
+        let (path, expected) = if let Some(model) = self.comfy_model(id).cloned() {
+            let sha = model.sha256.clone().ok_or("no sha256 in models.json for this model")?;
+            let Status::Present(path) = self.status(id) else { return Err("model file not on disk".into()) };
+            (path, sha)
+        } else {
+            return Err("hash verification is currently supported for ComfyUI models with sha256".into());
+        };
+        let done = AtomicU64::new(0);
+        let total = fs::metadata(&path).map_or(0, |m| m.len());
+        let progress = self.progress(id, "verifying");
+        let hash = std::thread::scope(|s| {
+            let h = s.spawn(|| store::sha256_file(&path, &done, stop));
+            while !h.is_finished() {
+                progress(done.load(Ordering::Relaxed), Some(total), 0.0);
+                std::thread::sleep(Duration::from_millis(250));
+            }
+            h.join().unwrap_or_else(|_| Err("hash thread died".into()))
+        })?;
+        if hash != expected {
+            return Err(format!("hash mismatch: expected {expected}, got {hash}"));
+        }
+        mark_done(&path);
+        Ok(())
     }
 }
 
