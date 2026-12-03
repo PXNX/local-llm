@@ -3,7 +3,7 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
-use eframe::egui::{self, RichText};
+use eframe::egui::{self, Color32, RichText};
 
 use super::{App, mmss};
 use crate::config::Page;
@@ -24,7 +24,19 @@ impl App {
         };
         ui.horizontal(|ui| {
             let (rect, _) = ui.allocate_exact_size(egui::vec2(30.0, 30.0), egui::Sense::hover());
-            ui.painter().circle_filled(rect.center(), 15.0, theme::accent_soft());
+            let t = ui.input(|i| i.time) as f32;
+            let running = self.running == Some(id);
+            let speed = if running { 3.0 } else { 1.6 };
+            let breath = (t * speed).sin() * 0.5 + 0.5;
+            let r = 15.0 + breath * if running { 1.6 } else { 0.8 };
+            ui.painter().circle_filled(rect.center(), r, theme::accent_soft());
+            if running {
+                let c = ui::accent();
+                ui.painter().circle_stroke(rect.center(), r + 2.0, egui::Stroke::new(1.5, Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), (60.0 + breath * 80.0) as u8)));
+                ui.ctx().request_repaint_after(std::time::Duration::from_millis(50));
+            } else {
+                ui.ctx().request_repaint_after(std::time::Duration::from_millis(120));
+            }
             id.icon().image(19.0, ui::accent()).paint_at(ui, egui::Rect::from_center_size(rect.center(), egui::vec2(19.0, 19.0)));
             ui.add_space(2.0);
             ui.label(RichText::new(title).size(21.0).color(theme::text()));
