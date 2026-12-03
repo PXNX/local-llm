@@ -17,6 +17,7 @@ Flows are Python scripts with GUI forms and `.bat` wrappers. Most heavy flows ru
 | Media QA | `qa/check_media.py` | JSON + Markdown QA/delivery report |
 | Audio Mix / Ducking | `audio/mix_audio.py` | Mixed audio with ducking/fades/loudnorm |
 | Thumbnail / Poster | `thumbnail/make_thumbnail.py` | Branded thumbnail/poster variants |
+| Storyboard / Shotlist | `storyboard/make_storyboard.py` | Storyboard JSON + contact sheet PNG |
 | Brand Kit | `video/brand_kit.py` | `brand_kit.json` CI defaults |
 | Video Producer | `video/produce.py` | Template-driven branded videos |
 
