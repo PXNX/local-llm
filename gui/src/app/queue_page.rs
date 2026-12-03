@@ -35,7 +35,11 @@ impl App {
 
     fn running_card(&mut self, ui: &mut egui::Ui, open: &mut Option<FlowId>) {
         ui::card(ui, |ui| {
-            ui::card_title(ui, icons::PLAY, "Running now", None);
+            ui.horizontal(|ui| {
+                ui::dot_pulse(ui, ui::green());
+                ui.label(RichText::new("Running now").strong());
+            });
+            ui.add_space(4.0);
             let Some((id, h)) = self.running_job().map(|(id, h)| (id, h.clone())) else {
                 ui.label(RichText::new("Nothing is running.").weak());
                 return;

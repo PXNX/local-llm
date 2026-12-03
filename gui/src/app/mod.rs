@@ -113,6 +113,7 @@ pub struct App {
     last_tick: Instant,
     saved_json: String,
     ollama_was_up: bool,
+    anim: crate::anim::AnimState,
 }
 
 #[derive(Default)]
@@ -171,6 +172,7 @@ impl App {
             last_tick: Instant::now(),
             saved_json,
             ollama_was_up: false,
+            anim: crate::anim::AnimState::default(),
             mcp_servers: Vec::new(),
             mcp_name: String::new(),
             mcp_command: String::new(),
@@ -335,6 +337,9 @@ impl App {
                     self.cfg.run_history.truncate(100);
                     if matches!(state, State::Finished(0)) {
                         self.notify(format!("{title} finished. Output: {}", out_dir.display()), false);
+                        let origin = self.ctx.content_rect().center_top() + eframe::egui::vec2(0.0, 80.0);
+                        let count = if self.queue.is_empty() { 120 } else { 60 };
+                        self.anim.burst_confetti(origin, count);
                     }
                     if let Some(cue) = cue.filter(|_| self.cfg.sounds) {
                         sound::play(cue);
@@ -828,22 +833,28 @@ fn copy_dir_all(src: &std::path::Path, dst: &std::path::Path) -> std::io::Result
     }
 
     fn notice_ui(&mut self, ctx: &egui::Context) {
-        let Some((text, error, at)) = &self.notice else { return };
-        if at.elapsed() > Duration::from_secs(8) {
+        let Some((text, error, at)) = self.notice.clone() else { return };
+        let age = at.elapsed().as_secs_f32();
+        if age > 8.0 {
             self.notice = None;
             return;
         }
-        ctx.request_repaint_after(Duration::from_millis(250));
-        let (icon, color) = if *error { (icons::ALERT_CIRCLE, red()) } else { (icons::CHECK_CIRCLE, green()) };
+        ctx.request_repaint_after(Duration::from_millis(32));
+        let slide = (1.0 - (age / 0.28).min(1.0)).powf(2.0) * 40.0;
+        let fade = if age > 7.2 { ((8.0 - age) / 0.8).clamp(0.0, 1.0) } else { 1.0 };
+        let (icon, base) = if error { (icons::ALERT_CIRCLE, red()) } else { (icons::CHECK_CIRCLE, green()) };
+        let alpha = (fade * 255.0) as u8;
+        let color = Color32::from_rgba_unmultiplied(base.r(), base.g(), base.b(), alpha);
         egui::Area::new(egui::Id::unique("notice"))
-            .anchor(egui::Align2::RIGHT_BOTTOM, egui::vec2(-18.0, -18.0))
+            .anchor(egui::Align2::RIGHT_BOTTOM, egui::vec2(-18.0 + slide, -18.0))
             .order(egui::Order::Foreground)
             .show(ctx, |ui| {
+                ui.set_opacity(fade);
                 let shadow = egui::epaint::Shadow {
                     offset: [0, 4],
                     blur: 14,
                     spread: 0,
-                    color: Color32::from_black_alpha(90),
+                    color: Color32::from_black_alpha((90.0 * fade) as u8),
                 };
                 egui::Frame::new()
                     .fill(theme::surface_high())
@@ -856,6 +867,9 @@ fn copy_dir_all(src: &std::path::Path, dst: &std::path::Path) -> std::io::Result
                         ui.horizontal(|ui| {
                             ui::icon(ui, icon, color);
                             ui.label(text.as_str());
+                            if ui.small_button("×").on_hover_text("Dismiss").clicked() {
+                                self.notice = None;
+                            }
                         });
                     });
             });
@@ -897,6 +911,7 @@ impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         self.tick();
         self.pump_queue();
+        self.anim.tick_and_paint(ui.ctx());
         self.taskbar.set(self.taskbar_progress());
         self.tray.set_tip(self.llama_tip());
         self.tray.set_router(&self.llama_config().0);
