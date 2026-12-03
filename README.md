@@ -80,6 +80,10 @@ window, e.g. for other tools. `LLM_LOCAL_FALLBACK=1` falls back to the local Oll
   `WRAP_MODEL`, `OPENCODE_PORT` (4100), `OPENCODE_BASE` + `OPENCODE_PASSWORD` for an existing `opencode serve`,
   `WRAP_OCO_TIMEOUT_MS`.
 
+## Documentation
+
+Detailed docs are in [`docs/`](docs/README.md): [Getting started](docs/getting-started.md), [GUI](docs/gui.md), [Flows](docs/flows.md), [Models & storage](docs/models-and-storage.md), [Development](docs/development.md). Release notes: [`CHANGELOG.md`](CHANGELOG.md).
+
 ## Quick start - one .bat per flow
 | File | What it does |
 |---|---|
