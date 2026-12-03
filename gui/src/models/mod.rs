@@ -9,7 +9,7 @@
 //! are offered to be moved into it.
 
 mod download;
-mod store;
+pub(crate) mod store;
 
 use std::collections::{HashMap, VecDeque};
 use std::fs::{self, File};
@@ -155,6 +155,24 @@ pub struct Moving {
     pub finished: bool,
 }
 
+/// One row in the storage overview: a folder or file category under the models directory.
+#[derive(Clone, Debug)]
+pub struct StorageEntry {
+    pub label: String,
+    pub path: PathBuf,
+    pub bytes: u64,
+    /// Whether this entry is inside the configured models folder (can be deleted from the GUI).
+    pub managed: bool,
+}
+
+#[derive(Clone, Default)]
+pub struct StorageOverview {
+    pub entries: Vec<StorageEntry>,
+    pub total_bytes: u64,
+    pub free_bytes: Option<u64>,
+    pub scanning: bool,
+}
+
 #[derive(Default)]
 struct Shared {
     status: HashMap<String, Status>,
@@ -169,6 +187,7 @@ struct Shared {
     scan_again: bool,
     scanning: bool,
     moving: Option<Moving>,
+    storage: StorageOverview,
 }
 
 struct Queue {
@@ -446,6 +465,174 @@ impl Models {
 
     pub fn clear_move(&self) {
         self.shared.lock().unwrap().moving = None;
+    }
+
+    // ------------------------------------------------------------ storage overview / deletion
+    pub fn storage(&self) -> StorageOverview {
+        self.shared.lock().unwrap().storage.clone()
+    }
+
+    pub fn scan_storage(&self) {
+        {
+            let mut s = self.shared.lock().unwrap();
+            if s.storage.scanning {
+                return;
+            }
+            s.storage.scanning = true;
+        }
+        let m = self.clone();
+        std::thread::spawn(move || {
+            let (roots, _local_dir, old) = {
+                let s = m.shared.lock().unwrap();
+                (s.roots.clone(), s.local_dir.clone(), s.old.clone())
+            };
+            let primary = roots.first().cloned();
+            let mut entries = Vec::new();
+            let mut total = 0u64;
+            if let Some(dir) = &primary {
+                if dir.is_dir() {
+                    if let Ok(rd) = fs::read_dir(dir) {
+                        let mut children: Vec<PathBuf> = rd.flatten().map(|e| e.path()).collect();
+                        children.sort();
+                        for p in children {
+                            let name = p.file_name().unwrap_or_default().to_string_lossy().into_owned();
+                            let bytes = if p.is_dir() { store::dir_size(&p) } else { fs::metadata(&p).map_or(0, |m| m.len()) };
+                            total += bytes;
+                            entries.push(StorageEntry { label: name, path: p, bytes, managed: true });
+                        }
+                    }
+                }
+                // also include old stores that are outside the models dir
+                for s in &old {
+                    if s.from.is_dir() && !entries.iter().any(|e| e.path == s.from) {
+                        let bytes = store::dir_size(&s.from);
+                        entries.push(StorageEntry {
+                            label: format!("{} (old)", s.label),
+                            path: s.from.clone(),
+                            bytes,
+                            managed: false,
+                        });
+                    }
+                }
+            }
+            // sort by size desc, but keep managed first
+            entries.sort_by(|a, b| b.managed.cmp(&a.managed).then(b.bytes.cmp(&a.bytes)));
+            let free = primary.as_deref().and_then(crate::sys::free_space);
+            let mut s = m.shared.lock().unwrap();
+            s.storage = StorageOverview { entries, total_bytes: total, free_bytes: free, scanning: false };
+            m.ctx.request_repaint();
+        });
+    }
+
+    /// Deletes a model's files on disk (ComfyUI/local file + markers, or Ollama manifest via CLI/API).
+    /// Returns an error message on failure; on success the caller should rescan.
+    pub fn delete_model(&self, id: &str) -> Result<(), String> {
+        if let Some(name) = id.strip_prefix("ollama:") {
+            return self.delete_ollama(name);
+        }
+        if let Some(model) = self.local_model(id).cloned() {
+            let dir = self.shared.lock().unwrap().local_dir.join(&model.dir);
+            let path = dir.join(&model.file);
+            let legacy = model.legacy_dir.as_ref().map(|d| self.repo.join(d).join(&model.file));
+            let mut errs = Vec::new();
+            let mut removed = false;
+            for p in [Some(path), legacy].into_iter().flatten() {
+                let has_any = p.exists() || store::done_marker_path(&p).exists() || store::part_marker_path(&p).exists();
+                if has_any {
+                    removed = true;
+                    if let Err(e) = store::remove_file_and_markers(&p) { errs.push(e); }
+                }
+            }
+            if !removed && errs.is_empty() { return Err("file not found on disk".into()); }
+            if errs.is_empty() { Ok(()) } else { Err(errs.join("; ")) }
+        } else if let Some(model) = self.comfy_model(id).cloned() {
+            let roots = self.shared.lock().unwrap().roots.clone();
+            let mut removed = false;
+            let mut errs = Vec::new();
+            for root in &roots {
+                let path = root.join(&model.dir).join(&model.file);
+                let has_any = path.exists() || store::done_marker_path(&path).exists() || store::part_marker_path(&path).exists();
+                if has_any {
+                    removed = true;
+                    if let Err(e) = store::remove_file_and_markers(&path) { errs.push(e); }
+                }
+            }
+            if !removed && errs.is_empty() {
+                return Err("file not found on disk".into());
+            }
+            if errs.is_empty() { Ok(()) } else { Err(errs.join("; ")) }
+        } else {
+            Err("unknown model".into())
+        }
+    }
+
+    fn delete_ollama(&self, name: &str) -> Result<(), String> {
+        // Prefer `ollama rm` so Ollama updates its own state; fall back to deleting manifest.
+        if crate::servers::is_up(crate::servers::Server::Ollama) {
+            let mut cmd = std::process::Command::new("ollama");
+            cmd.args(["rm", name]).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::piped());
+            crate::sys::hide_window(&mut cmd);
+            match cmd.output() {
+                Ok(out) if out.status.success() => return Ok(()),
+                Ok(out) => {
+                    let err = String::from_utf8_lossy(&out.stderr).trim().to_owned();
+                    // fall through to manifest removal
+                    if !err.is_empty() {
+                        // try manifest removal as fallback
+                        let _ = err;
+                    }
+                }
+                Err(_) => {}
+            }
+        }
+        // Fallback: remove manifest file(s) matching the model name. Blobs may remain (shared) - safe.
+        let odir = self.shared.lock().unwrap().ollama_dir.clone();
+        let manifests = odir.join("manifests");
+        let mut removed = false;
+        let mut stack = vec![manifests.clone()];
+        while let Some(d) = stack.pop() {
+            let Ok(entries) = fs::read_dir(&d) else { continue };
+            for e in entries.flatten() {
+                let p = e.path();
+                if p.is_dir() { stack.push(p); continue; }
+                let Ok(rel) = p.strip_prefix(&manifests) else { continue };
+                let parts: Vec<String> = rel.components().map(|c| c.as_os_str().to_string_lossy().into_owned()).collect();
+                // model_name logic from store: last is tag
+                let tag = parts.last().cloned().unwrap_or_default();
+                let rest = &parts[..parts.len().saturating_sub(1)];
+                let model_name = match rest {
+                    [registry, ns, model] if registry == "registry.ollama.ai" && ns == "library" => model.clone(),
+                    [registry, rest @ ..] if registry == "registry.ollama.ai" => rest.join("/"),
+                    all => all.join("/"),
+                };
+                let full = format!("{model_name}:{tag}");
+                if full == name || (name.split(':').count() == 1 && model_name == name) {
+                    fs::remove_file(&p).map_err(|e| e.to_string())?;
+                    removed = true;
+                }
+            }
+        }
+        if removed { Ok(()) } else { Err(format!("Ollama model '{name}' not found in manifests")) }
+    }
+
+    /// Delete an arbitrary path inside the models folder (file or directory). Used by storage overview.
+    pub fn delete_path(&self, path: &Path) -> Result<(), String> {
+        let primary = self.target_root().ok_or("no models folder")?;
+        let canon_primary = primary.canonicalize().unwrap_or(primary.clone());
+        let canon_path = path.canonicalize().unwrap_or(path.to_path_buf());
+        if !canon_path.starts_with(&canon_primary) {
+            return Err("can only delete files inside the models folder".into());
+        }
+        if canon_path == canon_primary {
+            return Err("refusing to delete the models folder itself".into());
+        }
+        if path.is_dir() {
+            fs::remove_dir_all(path).map_err(|e| e.to_string())
+        } else if path.exists() {
+            fs::remove_file(path).map_err(|e| e.to_string())
+        } else {
+            Err("not found".into())
+        }
     }
 
     // ------------------------------------------------------------ worker
