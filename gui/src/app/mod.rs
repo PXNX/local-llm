@@ -83,6 +83,12 @@ pub struct App {
     env_edit: HashMap<&'static str, String>,
     /// Keys whose value is shown un-masked in Settings (the eye button next to the field).
     revealed: HashSet<&'static str>,
+    /// MCP servers editor (.mcp.json in repo root).
+    mcp_servers: Vec<(String, String, Vec<String>)>,
+    mcp_name: String,
+    mcp_command: String,
+    mcp_args: String,
+    mcp_loaded: bool,
     /// Answer of the last "Check key" on the OpenRouter card.
     key_check: Arc<Mutex<settings_page::KeyCheck>>,
     free_models: Arc<Mutex<FreeModels>>,
@@ -143,6 +149,11 @@ impl App {
             last_tick: Instant::now(),
             saved_json,
             ollama_was_up: false,
+            mcp_servers: Vec::new(),
+            mcp_name: String::new(),
+            mcp_command: String::new(),
+            mcp_args: String::new(),
+            mcp_loaded: false,
             cfg,
         };
         console::init(cc.egui_ctx.clone());
@@ -162,6 +173,7 @@ impl App {
         self.migrate_model_folders();
         self.configure_models();
         self.env_edit.clear();
+        self.load_mcp_servers();
     }
 
     /// Older versions kept separate ComfyUI/Ollama folders in the GUI config: the ComfyUI one becomes
@@ -663,7 +675,7 @@ impl App {
     fn confirm_delete_storage_dialog(&mut self, ctx: &egui::Context) {
         let Some(path) = self.confirm_delete_storage.clone() else { return };
         let Some(r) = &self.repo else { self.confirm_delete_storage = None; return };
-        let name = path.file_name().unwrap_or_default().to_string_lossy().to_owned();
+        let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
         let size = if path.is_dir() { crate::models::store::dir_size(&path) } else { std::fs::metadata(&path).map_or(0, |m| m.len()) };
         let mut close = false;
         let mut delete = false;

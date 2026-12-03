@@ -232,7 +232,7 @@ impl App {
                     ui.label(RichText::new("").strong());
                     ui.end_row();
                     for e in &st.entries {
-                        let name = if e.managed { e.label.clone() } else { e.label.clone() };
+                        let name = e.label.clone();
                         ui.label(&name);
                         ui.label(sys::human(e.bytes));
                         let path_str = e.path.display().to_string();

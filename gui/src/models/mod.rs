@@ -519,8 +519,8 @@ impl Models {
             let mut entries = Vec::new();
             let mut total = 0u64;
             if let Some(dir) = &primary {
-                if dir.is_dir() {
-                    if let Ok(rd) = fs::read_dir(dir) {
+                if dir.is_dir()
+                    && let Ok(rd) = fs::read_dir(dir) {
                         let mut children: Vec<PathBuf> = rd.flatten().map(|e| e.path()).collect();
                         children.sort();
                         for p in children {
@@ -530,7 +530,6 @@ impl Models {
                             entries.push(StorageEntry { label: name, path: p, bytes, managed: true });
                         }
                     }
-                }
                 // also include old stores that are outside the models dir
                 for s in &old {
                     if s.from.is_dir() && !entries.iter().any(|e| e.path == s.from) {

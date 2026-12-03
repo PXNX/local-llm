@@ -45,6 +45,8 @@ impl App {
             ui.add_space(8.0);
             ui::card(ui, |ui| self.huggingface_settings(ui));
             ui.add_space(8.0);
+            ui::card(ui, |ui| self.mcp_settings(ui));
+            ui.add_space(8.0);
             ui::card(ui, |ui| self.queue_settings(ui));
             ui.add_space(8.0);
             ui::card(ui, |ui| self.storage_settings(ui));
@@ -581,6 +583,107 @@ impl App {
             .small()
             .weak(),
         );
+    }
+
+    fn mcp_config_path(&self) -> Option<std::path::PathBuf> {
+        self.repo.as_ref().map(|r| r.paths.root.join(".mcp.json"))
+    }
+
+    pub(super) fn load_mcp_servers(&mut self) {
+        self.mcp_loaded = true;
+        self.mcp_servers.clear();
+        let Some(path) = self.mcp_config_path() else { return; };
+        let Ok(text) = std::fs::read_to_string(&path) else { return; };
+        let Ok(v) = serde_json::from_str::<serde_json::Value>(&text) else { return; };
+        let Some(servers) = v.get("mcpServers").and_then(|x| x.as_object()) else { return; };
+        for (name, cfg) in servers {
+            let command = cfg.get("command").and_then(|x| x.as_str()).unwrap_or_default().to_string();
+            let args = cfg.get("args").and_then(|x| x.as_array())
+                .map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect())
+                .unwrap_or_default();
+            self.mcp_servers.push((name.clone(), command, args));
+        }
+        self.mcp_servers.sort_by(|a, b| a.0.cmp(&b.0));
+    }
+
+    fn save_mcp_servers(&mut self) {
+        let Some(path) = self.mcp_config_path() else { return; };
+        let mut servers = serde_json::Map::new();
+        for (name, command, args) in &self.mcp_servers {
+            let name = name.trim();
+            let command = command.trim();
+            if name.is_empty() || command.is_empty() { continue; }
+            let mut obj = serde_json::Map::new();
+            obj.insert("command".into(), serde_json::Value::String(command.to_string()));
+            obj.insert("args".into(), serde_json::Value::Array(args.iter().map(|a| serde_json::Value::String(a.clone())).collect()));
+            servers.insert(name.to_string(), serde_json::Value::Object(obj));
+        }
+        let mut root = serde_json::Map::new();
+        root.insert("mcpServers".into(), serde_json::Value::Object(servers));
+        let text = serde_json::to_string_pretty(&serde_json::Value::Object(root)).unwrap_or_else(|_| "{}".into());
+        if let Err(e) = std::fs::write(&path, text + "\n") {
+            self.notify(format!("Could not save .mcp.json: {e}"), true);
+        } else {
+            self.notify("Saved .mcp.json MCP servers".to_string(), false);
+        }
+    }
+
+    fn mcp_settings(&mut self, ui: &mut egui::Ui) {
+        ui::card_title(ui, icons::TOOLS, "MCP servers", Some("Model Context Protocol servers for T3 Code / Claude Code / Pi"));
+        ui.label(RichText::new("Configure MCP servers in the repo .mcp.json. Blender preset uses uvx blender-mcp (requires uv + Blender MCP addon running).").small().color(theme::muted()));
+        if !self.mcp_loaded { self.load_mcp_servers(); }
+        let mut remove = None;
+        for i in 0..self.mcp_servers.len() {
+            let (name, command, args) = self.mcp_servers[i].clone();
+            ui.horizontal(|ui| {
+                ui.label(RichText::new(&name).strong());
+                ui.label(RichText::new(format!("{} {}", command, args.join(" "))).small().weak());
+                if ui::tool(ui, icons::DELETE_OUTLINE, "Remove MCP server").clicked() {
+                    remove = Some(i);
+                }
+            });
+        }
+        if let Some(i) = remove {
+            self.mcp_servers.remove(i);
+            self.save_mcp_servers();
+        }
+        ui.add_space(6.0);
+        ui.horizontal_wrapped(|ui| {
+            ui.label("Name");
+            ui.add(egui::TextEdit::singleline(&mut self.mcp_name).desired_width(120.0).hint_text("blender"));
+            ui.label("Command");
+            ui.add(egui::TextEdit::singleline(&mut self.mcp_command).desired_width(120.0).hint_text("uvx"));
+            ui.label("Args");
+            ui.add(egui::TextEdit::singleline(&mut self.mcp_args).desired_width(180.0).hint_text("blender-mcp"));
+        });
+        ui.horizontal_wrapped(|ui| {
+            if ui::button(ui, icons::PLUS, "Add MCP server").clicked() {
+                let name = self.mcp_name.trim().to_string();
+                let cmd = self.mcp_command.trim().to_string();
+                let args = self.mcp_args.split_whitespace().map(str::to_string).collect::<Vec<_>>();
+                if name.is_empty() || cmd.is_empty() {
+                    self.notify("MCP server name and command are required".to_string(), true);
+                } else {
+                    self.mcp_servers.retain(|(n, _, _)| n != &name);
+                    self.mcp_servers.push((name, cmd, args));
+                    self.mcp_servers.sort_by(|a, b| a.0.cmp(&b.0));
+                    self.mcp_name.clear(); self.mcp_command.clear(); self.mcp_args.clear();
+                    self.save_mcp_servers();
+                }
+            }
+            if ui::button(ui, icons::WRENCH, "Blender preset").clicked() {
+                self.mcp_servers.retain(|(n, _, _)| n != "blender");
+                self.mcp_servers.push(("blender".into(), "uvx".into(), vec!["blender-mcp".into()]));
+                self.mcp_servers.sort_by(|a, b| a.0.cmp(&b.0));
+                self.save_mcp_servers();
+            }
+            if ui::button(ui, icons::REFRESH, "Reload").clicked() {
+                self.mcp_loaded = false;
+                self.load_mcp_servers();
+            }
+            if let Some(path) = self.mcp_config_path()
+                && ui::button(ui, icons::FOLDER_OPEN, "Open .mcp.json").clicked() { sys::open(&path); }
+        });
     }
 
     pub(super) fn run_setup_bat(&mut self) {
