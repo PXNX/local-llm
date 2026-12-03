@@ -400,6 +400,16 @@ impl Comedy {
                     if ui::button(ui, icons::CONTENT_SAVE_OUTLINE, "Save rig to library").clicked() {
                         self.save_rig_to_library();
                     }
+                    if ui.small_button("Export library").on_hover_text("Save the character library JSON").clicked()
+                        && let Some(p) = self.library.export_to()
+                    {
+                        self.rig_status = format!("Exported library to {}", p.display());
+                    }
+                    if ui.small_button("Import library").on_hover_text("Merge characters from a library JSON").clicked()
+                        && let Some(n) = self.library.import_from()
+                    {
+                        self.rig_status = format!("Imported/merged {n} new characters into library.");
+                    }
                 });
                 if !self.rig_status.is_empty() {
                     ui.label(egui::RichText::new(&self.rig_status).small());
@@ -531,6 +541,9 @@ impl Comedy {
                             }
                         }
                         let tip = "save this character (picture, personality) for later sketches";
+                        if !name.trim().is_empty() && self.library.get_rig(name.trim()).is_some() {
+                            ui.label(egui::RichText::new("rig").small().color(crate::ui::green())).on_hover_text("Saved mouth/face rig in character library");
+                        }
                         if !name.trim().is_empty() && ui::tool(ui, icons::CONTENT_SAVE_OUTLINE, tip).clicked() {
                             keep = Some(i);
                         }
@@ -660,6 +673,35 @@ impl Library {
             self.entries.remove(i);
             self.write();
         }
+    }
+
+    fn export_to(&self) -> Option<PathBuf> {
+        let path = rfd::FileDialog::new().set_title("Export character library").add_filter("JSON", &["json"]).set_file_name("characters.json").save_file()?;
+        let json = serde_json::json!({ "characters": self.entries, "version": 1 });
+        std::fs::write(&path, serde_json::to_string_pretty(&json).ok()?).ok()?;
+        Some(path)
+    }
+
+    fn import_from(&mut self) -> Option<usize> {
+        let path = rfd::FileDialog::new().set_title("Import character library").add_filter("JSON", &["json"]).pick_file()?;
+        let text = std::fs::read_to_string(path).ok()?;
+        let entries = parse(&text);
+        let mut added = 0usize;
+        for e in entries {
+            let Some(name) = e.get("name").and_then(|v| v.as_str()).map(str::to_owned) else { continue; };
+            if let Some(i) = self.position(&name) {
+                // merge: keep existing, fill missing fields
+                for (k, v) in e {
+                    if k == "name" { continue; }
+                    self.entries[i].entry(k).or_insert(v);
+                }
+            } else {
+                self.entries.push(e);
+                added += 1;
+            }
+        }
+        if added > 0 || !self.entries.is_empty() { self.write(); }
+        Some(added)
     }
 
     /// Atomic (temp file + rename): a crash never leaves half a library.
