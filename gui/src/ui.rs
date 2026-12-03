@@ -38,7 +38,13 @@ pub fn primary(ui: &mut egui::Ui, enabled: bool, icon: Icon, text: &str) -> Resp
 /// Icon-only button with a tooltip.
 pub fn tool(ui: &mut egui::Ui, icon: Icon, tip: &str) -> Response {
     let color = ui.visuals().text_color();
-    ui.add(egui::Button::image(icon.image(14.0, color)).frame(false)).on_hover_text(tip)
+    let resp = ui.add(egui::Button::image(icon.image(14.0, color)).frame(false)).on_hover_text(tip);
+    let t = ui.ctx().animate_bool(resp.id.with("tool_hover"), resp.hovered());
+    if t > 0.01 {
+        let c = accent();
+        ui.painter().rect_filled(resp.rect.shrink(1.0), 6.0, Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), (18.0 * t) as u8));
+    }
+    resp
 }
 
 pub fn status(ui: &mut egui::Ui, icon: Icon, color: Color32, text: impl Into<String>) -> Response {
@@ -93,8 +99,12 @@ pub fn card_title(ui: &mut egui::Ui, icon: Icon, title: &str, hint: Option<&str>
 pub fn page_header(ui: &mut egui::Ui, icon: Icon, title: &str, subtitle: &str) {
     ui.horizontal(|ui| {
         let (rect, _) = ui.allocate_exact_size(egui::vec2(30.0, 30.0), egui::Sense::hover());
-        ui.painter().circle_filled(rect.center(), 15.0, theme::accent_soft());
+        let t = ui.input(|i| i.time) as f32;
+        let breath = (t * 1.6).sin() * 0.5 + 0.5;
+        let r = 15.0 + breath * 0.8;
+        ui.painter().circle_filled(rect.center(), r, theme::accent_soft());
         icon.image(19.0, accent()).paint_at(ui, egui::Rect::from_center_size(rect.center(), egui::vec2(19.0, 19.0)));
+        ui.ctx().request_repaint_after(std::time::Duration::from_millis(120));
         ui.add_space(2.0);
         ui.label(RichText::new(title).size(21.0).color(text()));
     });
@@ -112,8 +122,12 @@ pub fn pill(ui: &mut egui::Ui, text: impl Into<String>, color: Color32) -> Respo
     let size = galley.size() + padding * 2.0;
     let (rect, response) = ui.allocate_exact_size(size, egui::Sense::hover());
     if ui.is_rect_visible(rect) {
-        ui.painter().rect_filled(rect, size.y / 2.0, color.gamma_multiply(0.18));
+        let t = ui.input(|i| i.time) as f32;
+        let breath = (t * 1.8).sin() * 0.5 + 0.5;
+        let bg = color.gamma_multiply(0.16 + breath * 0.05);
+        ui.painter().rect_filled(rect, size.y / 2.0, bg);
         ui.painter().galley(rect.min + padding, galley, color);
+        ui.ctx().request_repaint_after(std::time::Duration::from_millis(120));
     }
     response
 }
