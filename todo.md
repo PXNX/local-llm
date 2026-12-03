@@ -24,6 +24,14 @@
 - [ ] More GUI enhancements: animated flow cards, queue micro-interactions, richer run feedback.
 - [ ] Add new high-value workflows/enhancements; keep iterating on GUI polish and reliability.
 
+## New ideas backlog
+
+- [ ] **Contact Sheet / Gallery Export** - generate browsable HTML gallery for outputs/assets.
+- [ ] **Video Compare / QA Diff** - side-by-side compare, waveform/loudness, frame diff.
+- [ ] **Prompt Library / Preset Manager** - reusable prompt/preset packs across flows.
+- [ ] **Auto-chapter Highlights** - detect scene/audio changes and emit chapter markers.
+- [ ] **GUI physics polish** - springy list reorder, animated card entrance, completion pulse.
+
 ## Decision log
 
 - 2026-12-03: Started autonomous iteration. Implemented Media QA.
@@ -39,4 +47,5 @@
 - 2026-12-03: Released v0.5.0 (Social Export Pack, Auto-Subtitle/Caption).
 - 2026-12-03: Implemented Localization Pack workflow (LLM-translated SRT + manifest).
 - 2026-12-03: Implemented Batch Pipeline Presets workflow (JSON pipeline runner + GUI flow).
+- 2026-12-03: Released v0.6.0 (Localization Pack, Batch Pipeline Presets, LLM task fix, GUI pulse).
 - 2026-12-03: Released v0.4.0 (Asset Library, Podcast/Voiceover, tile hover animation).
