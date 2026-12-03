@@ -19,6 +19,7 @@ Flows are Python scripts with GUI forms and `.bat` wrappers. Most heavy flows ru
 | Thumbnail / Poster | `thumbnail/make_thumbnail.py` | Branded thumbnail/poster variants |
 | Storyboard / Shotlist | `storyboard/make_storyboard.py` | Storyboard JSON + contact sheet PNG |
 | Asset Library / Tagger | `assets/scan_assets.py` | Asset manifest JSON/CSV/Markdown + duplicate report |
+| Podcast / Voiceover | `podcast/make_podcast.py` | Narrated audio + SRT + chapters |
 | Brand Kit | `video/brand_kit.py` | `brand_kit.json` CI defaults |
 | Video Producer | `video/produce.py` | Template-driven branded videos |
 
