@@ -601,7 +601,7 @@ impl App {
     fn confirm_quit_dialog(&mut self, ctx: &egui::Context) {
         let mut close = false;
         let mut quit = false;
-        let modal = egui::Modal::new(egui::Id::new("confirm_quit")).show(ctx, |ui| {
+        let modal = egui::Modal::new(egui::Id::unique("confirm_quit")).show(ctx, |ui| {
             ui.set_width(320.0);
             ui.heading("Quit local-llm?");
             ui.label("A flow is still running - quitting stops it and loses its progress.");
@@ -636,7 +636,7 @@ impl App {
             .unwrap_or_else(|| id.clone());
         let mut close = false;
         let mut delete = false;
-        let modal = egui::Modal::new(egui::Id::new("confirm_delete_model")).show(ctx, |ui| {
+        let modal = egui::Modal::new(egui::Id::unique("confirm_delete_model")).show(ctx, |ui| {
             ui.set_width(360.0);
             ui.heading("Delete model file?");
             ui.label(format!("This removes {name} from disk. You can download it again later."));
@@ -679,7 +679,7 @@ impl App {
         let size = if path.is_dir() { crate::models::store::dir_size(&path) } else { std::fs::metadata(&path).map_or(0, |m| m.len()) };
         let mut close = false;
         let mut delete = false;
-        let modal = egui::Modal::new(egui::Id::new("confirm_delete_storage")).show(ctx, |ui| {
+        let modal = egui::Modal::new(egui::Id::unique("confirm_delete_storage")).show(ctx, |ui| {
             ui.set_width(380.0);
             ui.heading("Delete from models folder?");
             ui.label(format!("Delete {name} ({})? This cannot be undone.", crate::sys::human(size)));
@@ -720,7 +720,7 @@ impl App {
         }
         ctx.request_repaint_after(Duration::from_millis(250));
         let (icon, color) = if *error { (icons::ALERT_CIRCLE, red()) } else { (icons::CHECK_CIRCLE, green()) };
-        egui::Area::new(egui::Id::new("notice"))
+        egui::Area::new(egui::Id::unique("notice"))
             .anchor(egui::Align2::RIGHT_BOTTOM, egui::vec2(-18.0, -18.0))
             .order(egui::Order::Foreground)
             .show(ctx, |ui| {
