@@ -75,6 +75,10 @@ impl App {
             Provider::LlamaCpp => {
                 matches!(self.coding.lock().unwrap().llama.status.as_ref(), Some(Ok(router)) if router.running)
             }
+            Provider::LocalAI => {
+                let llama_ok = matches!(self.coding.lock().unwrap().llama.status.as_ref(), Some(Ok(router)) if router.running);
+                llama_ok || r.models.status(&crate::models::ollama_id(&llm.ollama_model)).usable()
+            }
         };
         let needed: Vec<String> = FlowId::ALL.iter().flat_map(|id| self.needs(*id).models).collect::<BTreeSet<_>>().into_iter().collect();
         let missing: Vec<String> = needed.iter().filter(|m| !r.models.status(m).usable()).cloned().collect();
@@ -144,6 +148,8 @@ impl App {
                     crate::llamacpp::model_id(&r.env.get(crate::llamacpp::MODEL_KEY))
                 ),
                 Provider::LlamaCpp => "llama.cpp router is not running - start it on the Coding page".into(),
+                Provider::LocalAI if llm_ok => "Local AI mode - using Ollama/llama.cpp on this machine".into(),
+                Provider::LocalAI => "Local AI selected - start llama.cpp router on Coding page or download the Ollama model".into(),
             };
             if row(ui, llm_ok, false, "Vision AI (captions, ratings, prompts)", llm_text, Some("Set up")) {
                 action = Some(2);

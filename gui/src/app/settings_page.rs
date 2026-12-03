@@ -183,11 +183,13 @@ impl App {
         let llm = self.llm();
         let mut provider = llm.provider;
         ui.horizontal_wrapped(|ui| {
-            ui.radio_value(&mut provider, Provider::OpenRouter, "OpenRouter - free cloud models, no GPU memory used");
-            ui.radio_value(&mut provider, Provider::OpenCode, "OpenCode Zen - free cloud models, no key");
+            ui.radio_value(&mut provider, Provider::OpenRouter, "OpenRouter - cloud models");
+            ui.radio_value(&mut provider, Provider::LocalAI, "Local AI - use Ollama/llama.cpp on this machine");
             ui.radio_value(&mut provider, Provider::Ollama, "Ollama - local and offline");
             ui.radio_value(&mut provider, Provider::LlamaCpp, "llama.cpp - the GGUF router from the Coding page");
+            ui.radio_value(&mut provider, Provider::OpenCode, "OpenCode Zen - free cloud models, no key");
         });
+        ui.label(RichText::new("Mode toggle: OpenRouter = cloud, Local AI = local (Ollama/llama.cpp).").small().color(theme::muted()));
         if provider != llm.provider {
             self.save_env(&[("LLM_PROVIDER", provider.env_value().into())]);
         }
@@ -255,6 +257,12 @@ impl App {
                     "1",
                     "1 = use the local Ollama model when the router is not running or the model fails, 0 = give up",
                 );
+            }
+            if provider == Provider::LocalAI {
+                ui.label(RichText::new("Local AI mode uses your local models: llama.cpp router if running, otherwise Ollama. Configure Ollama/llama.cpp below or on the Coding page.").small().color(theme::muted()));
+                ui.end_row();
+                ui.label("");
+                ui.end_row();
             }
             self.text_field(ui, "OLLAMA_MODEL", "Ollama model", "qwen3-vl:4b", "local vision model (downloaded under Models)");
         });

@@ -1,9 +1,10 @@
 """Vision-LLM calls shared by all flows: OpenRouter (free cloud models), OpenCode Zen (free cloud
-models via opencode-wrap, no key), the llama.cpp router the GUI starts (Coding page) or a local
+models via opencode-wrap, no key), the llama.cpp router the GUI starts (Coding page), or a local
 Ollama model.
 
 Configured in the repo's .env (real environment variables win):
-  LLM_PROVIDER        openrouter (default when OPENROUTER_API_KEY is set), opencode, llamacpp or ollama
+  LLM_PROVIDER        openrouter (default when OPENROUTER_API_KEY is set), opencode, llamacpp, localai/local or ollama
+                      localai/local = Local AI mode: llama.cpp router if running, otherwise Ollama
   OPENROUTER_API_KEY  https://openrouter.ai/keys
   OPENROUTER_MODEL    a vision-capable model, default nvidia/nemotron-3.5-super-vl:free
   OPENROUTER_FALLBACKS up to 3 more models (comma separated), tried in order when one fails
@@ -69,6 +70,9 @@ def provider():
     p = _ENV.get("LLM_PROVIDER", "").strip().lower()
     if p in ("llamacpp", "llama-cpp", "llama.cpp"):
         return "llamacpp"
+    if p in ("localai", "local-ai", "local_ai", "local"):
+        # "LocalAI mode" means use local models: prefer llama.cpp router if up, else Ollama.
+        return "llamacpp" if _llamacpp_up() else "ollama"
     if p in ("openrouter", "opencode", "ollama"):
         return p
     return "openrouter" if _ENV.get("OPENROUTER_API_KEY") else "ollama"
@@ -182,6 +186,7 @@ def _llamacpp_up():
         return True
     except Exception:
         return False
+
 
 
 def available():
@@ -335,6 +340,7 @@ def _llamacpp(prompt, b64, temperature):
     if "error" in res:
         raise RuntimeError(f"llama.cpp: {_error_text(res['error'])}")
     return _parse_json(res["choices"][0]["message"].get("content"))
+
 
 
 class ModelGone(RuntimeError):
