@@ -22,8 +22,11 @@ Result: img2video/out/<image or text>_<seed>.mp4
 import argparse
 import io
 import json
+import os
 import random
 import re
+import shutil
+import subprocess
 import sys
 import time
 import urllib.parse
@@ -158,6 +161,120 @@ def animate(img, prompt, seed, size, frames, steps, cfg):
         return r.read()
 
 
+# ---------------------------------------------------------------- blender backend
+def _blender_exe():
+    exe = os.environ.get("BLENDER_EXE") or os.environ.get("BLENDER_PATH")
+    if exe and Path(exe).is_file():
+        return exe
+    return shutil.which("blender")
+
+
+def render_blender(img, prompt, seed, size, frames, fps, out_mp4):
+    """Render a simple Blender scene to MP4. Creates a temp .py script and runs Blender CLI."""
+    exe = _blender_exe()
+    script = out_mp4.with_suffix(".blender.py")
+    w, h = size
+    img_path = ""
+    if img is not None:
+        img_file = out_mp4.with_suffix(".input.png")
+        img.convert("RGB").save(img_file)
+        img_path = str(img_file).replace("\\", "/")
+    prompt_txt = json.dumps(prompt)
+    out_stem = str(out_mp4.with_suffix("")).replace("\\", "/")
+    script.write_text(
+        f"""import bpy, math
+bpy.ops.wm.read_factory_settings(use_empty=True)
+scene = bpy.context.scene
+scene.render.engine = 'BLENDER_EEVEE_NEXT' if bpy.app.version >= (4,2,0) else 'BLENDER_EEVEE'
+scene.render.resolution_x = {w}
+scene.render.resolution_y = {h}
+scene.render.fps = {fps}
+scene.frame_start = 1
+scene.frame_end = {frames}
+scene.render.image_settings.file_format = 'FFMPEG'
+scene.render.ffmpeg.format = 'MPEG4'
+scene.render.ffmpeg.codec = 'H264'
+scene.render.ffmpeg.constant_rate_factor = 'MEDIUM'
+scene.render.filepath = {json.dumps(out_stem)}
+# camera
+cam_data = bpy.data.cameras.new('Camera')
+cam = bpy.data.objects.new('Camera', cam_data)
+bpy.context.collection.objects.link(cam)
+scene.camera = cam
+cam.location = (0, -4.5, 1.2)
+cam.rotation_euler = (math.radians(80), 0, 0)
+cam.keyframe_insert(data_path='location', frame=1)
+cam.location = (0, -3.8, 1.25)
+cam.keyframe_insert(data_path='location', frame={frames})
+# light
+light_data = bpy.data.lights.new('Light', type='SUN')
+light_data.energy = 3.0
+light = bpy.data.objects.new('Light', light_data)
+bpy.context.collection.objects.link(light)
+light.location = (2, -2, 5)
+light.rotation_euler = (math.radians(45), 0, math.radians(30))
+# subject
+img_path = {json.dumps(img_path)}
+prompt = {prompt_txt}
+if img_path:
+    bpy.ops.mesh.primitive_plane_add(size=3.2, location=(0, 0, 1.2))
+    plane = bpy.context.active_object
+    mat = bpy.data.materials.new(name='ImgMat')
+    mat.use_nodes = True
+    nodes = mat.node_tree.nodes
+    links = mat.node_tree.links
+    nodes.clear()
+    out_node = nodes.new('ShaderNodeOutputMaterial')
+    bsdf = nodes.new('ShaderNodeBsdfPrincipled')
+    tex = nodes.new('ShaderNodeTexImage')
+    try:
+        tex.image = bpy.data.images.load(img_path)
+    except Exception:
+        pass
+    links.new(tex.outputs.get('Color'), bsdf.inputs.get('Base Color'))
+    links.new(bsdf.outputs.get('BSDF'), out_node.inputs.get('Surface'))
+    plane.data.materials.append(mat)
+    plane.rotation_euler.x = math.radians(90)
+else:
+    bpy.ops.object.text_add(location=(-1.8, 0, 1.2))
+    txt = bpy.context.active_object
+    txt.data.body = prompt[:180]
+    txt.data.size = 0.25
+    txt.rotation_euler.x = math.radians(90)
+# background
+world = scene.world or bpy.data.worlds.new('World')
+scene.world = world
+world.use_nodes = True
+bg = world.node_tree.nodes.get('Background')
+if bg:
+    bg.inputs[0].default_value = (0.03, 0.04, 0.07, 1)
+bpy.ops.render.render(animation=True)
+""",
+        encoding="utf-8",
+    )
+    if not exe:
+        raise RuntimeError(
+            f"Blender not found. Install Blender and set BLENDER_EXE, or add blender to PATH. Generated script: {script}"
+        )
+    cmd = [exe, "-b", "-P", str(script)]
+    print(f"[blender] {' '.join(cmd)}")
+    subprocess.run(cmd, check=True)
+    # Blender may write .mp4 or container extension; find output
+    candidates = [out_mp4, Path(out_stem + ".mp4"), Path(out_stem + "0001-{:04d}.mp4".format(frames))]
+    for c in candidates:
+        if c.is_file() and c.stat().st_size > 0:
+            if c != out_mp4:
+                shutil.move(str(c), str(out_mp4))
+            return out_mp4.read_bytes()
+    # sometimes blender writes to filepath exactly or with extension appended
+    for p in out_mp4.parent.glob(out_mp4.stem + "*"):
+        if p.is_file() and p.suffix.lower() in {".mp4", ".avi", ".mov", ".mkv"} and p.stat().st_size > 0:
+            if p != out_mp4:
+                shutil.move(str(p), str(out_mp4))
+            return out_mp4.read_bytes()
+    raise RuntimeError(f"Blender finished but no output video found near {out_mp4}")
+
+
 # ---------------------------------------------------------------- main
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -176,6 +293,7 @@ def main():
     ap.add_argument("--steps", type=int, default=20, help="sampling steps (default 20; 12-15 is faster but blurrier)")
     ap.add_argument("--cfg", type=float, default=5.0, help="prompt strength (default 5)")
     ap.add_argument("--seed", type=int, default=None)
+    ap.add_argument("--backend", choices=["wan", "blender"], default="wan", help="wan = ComfyUI diffusion (default), blender = generate/render a simple 3D scene via Blender CLI")
     ap.add_argument("--out", type=Path, default=HERE / "out")
     args = ap.parse_args()
 
@@ -183,8 +301,10 @@ def main():
         ap.error("give a start image or --text \"...\" (one of them)")
     if args.image and not args.image.is_file():
         ap.error(f"image not found: {args.image}")
-    if not reachable(COMFY_URL):
+    if args.backend != "blender" and not reachable(COMFY_URL):
         sys.exit("ComfyUI is not running (start-comfyui.bat)")
+    if args.backend == "blender" and not _blender_exe():
+        print("[blender] Blender executable not found on PATH/BLENDER_EXE - a .blender.py script will be generated, but rendering will fail until Blender is installed.")
 
     count = max(args.count, len(args.prompt))
     prompts = list(args.prompt)
@@ -212,9 +332,14 @@ def main():
     prompts = (prompts * count)[:count]
 
     target = RESOLUTIONS.get(args.res)
-    size = short_side_size(shape, min(target, NATIVE_MAX)) if target else video_size(shape, args.size)
-    factor = target / NATIVE_MAX if target and target > NATIVE_MAX else None
-    frames = max(1, round(args.seconds * FPS / 4)) * 4 + 1  # Wan needs 4n+1 frames
+    if args.backend == "blender":
+        size = short_side_size(shape, target) if target else video_size(shape, args.size)
+        factor = None
+        frames = max(1, round(args.seconds * FPS))
+    else:
+        size = short_side_size(shape, min(target, NATIVE_MAX)) if target else video_size(shape, args.size)
+        factor = target / NATIVE_MAX if target and target > NATIVE_MAX else None
+        frames = max(1, round(args.seconds * FPS / 4)) * 4 + 1  # Wan needs 4n+1 frames
     seed = args.seed if args.seed is not None else random.randint(0, 2**31)
     args.out.mkdir(parents=True, exist_ok=True)
     for i, prompt in enumerate(prompts):
@@ -222,14 +347,17 @@ def main():
         print(f"[animate] clip {i + 1}/{count}: {size[0]}x{size[1]}, {frames} frames, seed {s}")
         print(f"[prompt ] {prompt}")
         mp4 = args.out / f"{name}_{s}.mp4"
-        clip = animate(img, prompt, s, size, frames, args.steps, args.cfg)
+        if args.backend == "blender":
+            clip = render_blender(img, prompt, s, size, frames, FPS, mp4)
+        else:
+            clip = animate(img, prompt, s, size, frames, args.steps, args.cfg)
         if factor:
             raw = mp4.with_name(mp4.stem + "_720p.mp4")
             raw.write_bytes(clip)
             print(f"[upscale] {args.res}: x{factor:g} (lanczos)")
             upscale(raw, mp4, factor)
             raw.unlink()
-        else:
+        elif args.backend != "blender":
             mp4.write_bytes(clip)
         mp4.with_suffix(".txt").write_text(f"{prompt}\n", encoding="utf-8")
         print(f"[done   ] {mp4}")
