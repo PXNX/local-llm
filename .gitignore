@@ -71,3 +71,5 @@ target/
 .claude/settings.local.json
 Thumbs.db
 desktop.ini
+
+tools/target/
