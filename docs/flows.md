@@ -23,6 +23,7 @@ Flows are Python scripts with GUI forms and `.bat` wrappers. Most heavy flows ru
 | Social Export Pack | `social/export_social.py` | Social preset video exports with captions/title/brand |
 | Auto-Subtitle / Caption | `captions/make_captions.py` | SRT/ASS captions, optional transcription, optional burn-in |
 | Localization Pack | `localize/localize_pack.py` | Translated SRT files + localization manifest |
+| Batch Pipeline Presets | `pipeline/run_pipeline.py` | Sequential scripted pipeline run + report |
 | Brand Kit | `video/brand_kit.py` | `brand_kit.json` CI defaults |
 | Video Producer | `video/produce.py` | Template-driven branded videos |
 
