@@ -12,7 +12,7 @@
 - [x] 3. **Thumbnail / Poster Generator** - branded thumbnail/poster variants with brand kit.
 - [x] 4. **Storyboard / Shotlist** - script/topic -> storyboard JSON + contact sheet PNG.
 - [x] 5. **Podcast/Voiceover Studio** - script/text to narrated audio with chapters, music bed, loudness normalization, optional SRT.
-- [ ] 6. **Auto-Subtitle/Caption** - input video/audio -> local transcription -> SRT/VTT/burned captions.
+- [x] 6. **Auto-Subtitle/Caption** - input video/audio -> local transcription -> SRT/VTT/burned captions.
 - [x] 7. **Social Export Pack** - one video -> vertical/square/landscape/portrait exports with captions/title/brand kit.
 - [x] 8. **Asset Library/Tagger** - scan outputs/assets, metadata/tags, duplicates, manifest.
 - [ ] 9. **Batch Pipeline Presets** - multi-step pipeline across flows, queued with shared context.
@@ -22,7 +22,7 @@
 
 - [x] GUI/UX polish iteration (initial): confetti physics, progress shimmer, pulsing live dots, animated notices, home setup progress.
 - [ ] More GUI enhancements: animated flow cards, queue micro-interactions, richer run feedback.
-- [ ] Pick next workflow: Auto-Subtitle/Caption or Batch Pipeline Presets.
+- [ ] Pick next workflow: Batch Pipeline Presets or Localization Pack.
 
 ## Decision log
 
@@ -35,4 +35,5 @@
 - 2026-12-03: Implemented Asset Library/Tagger workflow (scan, metadata, tags, duplicates, manifests).
 - 2026-12-03: Implemented Podcast/Voiceover Studio workflow (script->narration, chapters, SRT, music bed).
 - 2026-12-03: Implemented Social Export Pack workflow (preset exports, crop/pad, captions/title/brand).
+- 2026-12-03: Implemented Auto-Subtitle/Caption workflow (SRT/ASS, optional faster-whisper transcription, burn-in).
 - 2026-12-03: Released v0.4.0 (Asset Library, Podcast/Voiceover, tile hover animation).
