@@ -117,15 +117,16 @@ pub fn tile(ui: &mut egui::Ui, width: f32, icon: Icon, title: &str, blurb: &str,
         return response.clicked();
     }
     let hovered = response.hovered() || selected;
-    let fill = if hovered { theme::surface_high() } else { theme::surface() };
-    let stroke = if selected {
-        egui::Stroke::new(1.5, accent())
-    } else if response.hovered() {
-        egui::Stroke::new(1.0, theme::accent_dim())
-    } else {
-        egui::Stroke::new(1.0, theme::border())
-    };
+    let t = ui.ctx().animate_bool(response.id.with("hover"), hovered);
+    let fill = if selected { theme::surface_high() } else { theme::surface().lerp_to_gamma(theme::surface_high(), t) };
+    let border = if selected { accent() } else { theme::border().lerp_to_gamma(theme::accent_dim(), t) };
+    let stroke_w = if selected { 1.5 } else { 1.0 + t * 0.2 };
+    let stroke = egui::Stroke::new(stroke_w, border);
     let painter = ui.painter();
+    if t > 0.01 {
+        let glow = Color32::from_rgba_unmultiplied(accent().r(), accent().g(), accent().b(), (18.0 * t) as u8);
+        painter.rect(rect.expand(1.5 * t), theme::RADIUS as f32 + 2.0, glow, egui::Stroke::NONE, egui::StrokeKind::Inside);
+    }
     painter.rect(rect, theme::RADIUS, fill, stroke, egui::StrokeKind::Inside);
     let icon_rect = egui::Rect::from_min_size(rect.min + egui::vec2(16.0, 18.0), egui::vec2(26.0, 26.0));
     icon.image(24.0, if hovered { accent() } else { muted() }).paint_at(ui, icon_rect);
