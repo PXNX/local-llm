@@ -17,6 +17,7 @@ mod assetlibrary;
 mod podcast;
 mod socialexport;
 mod captions;
+mod localize;
 pub mod widgets;
 
 use std::path::{Path, PathBuf};
@@ -214,6 +215,7 @@ pub enum FlowId {
     Podcast,
     SocialExport,
     Captions,
+    Localize,
 }
 
 impl FlowId {
@@ -240,10 +242,11 @@ impl FlowId {
             FlowId::Podcast => WAVEFORM,
             FlowId::SocialExport => SHARE_VARIANT,
             FlowId::Captions => BOOKMARK_OUTLINE,
+            FlowId::Localize => TRANSLATE,
         }
     }
 
-    pub const ALL: [FlowId; 20] = [
+    pub const ALL: [FlowId; 21] = [
         FlowId::Stickers,
         FlowId::Animate,
         FlowId::Caricatures,
@@ -264,6 +267,7 @@ impl FlowId {
         FlowId::Podcast,
         FlowId::SocialExport,
         FlowId::Captions,
+        FlowId::Localize,
     ];
 }
 
@@ -291,6 +295,7 @@ pub struct Forms {
     podcast: podcast::Podcast,
     socialexport: socialexport::SocialExport,
     captions: captions::Captions,
+    localize: localize::Localize,
 }
 
 impl Default for Forms {
@@ -316,6 +321,7 @@ impl Default for Forms {
             podcast: Default::default(),
             socialexport: Default::default(),
             captions: Default::default(),
+            localize: Default::default(),
         }
     }
 }
@@ -343,6 +349,7 @@ impl Forms {
             FlowId::Podcast => &self.podcast,
             FlowId::SocialExport => &self.socialexport,
             FlowId::Captions => &self.captions,
+            FlowId::Localize => &self.localize,
         }
     }
 
@@ -369,6 +376,7 @@ impl Forms {
             FlowId::Podcast => serde_json::to_value(&self.podcast),
             FlowId::SocialExport => serde_json::to_value(&self.socialexport),
             FlowId::Captions => serde_json::to_value(&self.captions),
+            FlowId::Localize => serde_json::to_value(&self.localize),
         };
         v.unwrap_or_default()
     }
@@ -400,6 +408,7 @@ impl Forms {
             FlowId::Podcast => load(&mut self.podcast, v),
             FlowId::SocialExport => load(&mut self.socialexport, v),
             FlowId::Captions => load(&mut self.captions, v),
+            FlowId::Localize => load(&mut self.localize, v),
         }
     }
 
@@ -425,6 +434,7 @@ impl Forms {
             FlowId::Podcast => &mut self.podcast,
             FlowId::SocialExport => &mut self.socialexport,
             FlowId::Captions => &mut self.captions,
+            FlowId::Localize => &mut self.localize,
         }
     }
 }
