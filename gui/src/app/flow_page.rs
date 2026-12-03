@@ -460,15 +460,23 @@ pub(super) fn run_status(ui: &mut egui::Ui, h: &JobHandle, history: Option<&Hash
         State::Running => {
             let frac = j.progress.fraction();
             let eta = j.eta(history);
-            let what = match (j.progress.item, j.progress.step) {
-                (Some((i, n)), Some((s, m))) => format!("{} {i}/{n} · step {s}/{m}", j.progress.label),
-                (Some((i, n)), None) => format!("{} {i}/{n}", j.progress.label),
-                (None, Some((s, m))) => format!("step {s}/{m}"),
-                (None, None) if j.console => "in the console window".into(),
-                (None, None) => j.current_step.clone().unwrap_or_else(|| "working".into()),
+            let what = if j.paused {
+                "paused".to_string()
+            } else {
+                match (j.progress.item, j.progress.step) {
+                    (Some((i, n)), Some((s, m))) => format!("{} {i}/{n} - step {s}/{m}", j.progress.label),
+                    (Some((i, n)), None) => format!("{} {i}/{n}", j.progress.label),
+                    (None, Some((s, m))) => format!("step {s}/{m}"),
+                    (None, None) if j.console => "in the console window".into(),
+                    (None, None) => j.current_step.clone().unwrap_or_else(|| "working".into()),
+                }
             };
-            let text = format!("{what} · {time}{}", eta.map(|e| format!(" · about {} left", mmss(e))).unwrap_or_default());
-            ui::progress(ui, frac, width.max(160.0), &text, ui::accent());
+            let text = if j.paused {
+                format!("paused - {time}")
+            } else {
+                format!("{what} - {time}{}", eta.map(|e| format!(" - about {} left", mmss(e))).unwrap_or_default())
+            };
+            ui::progress(ui, frac, width.max(160.0), &text, if j.paused { amber() } else { ui::accent() });
             ui.ctx().request_repaint_after(Duration::from_secs(1));
         }
         State::Finished(0) => {

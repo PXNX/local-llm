@@ -119,6 +119,8 @@ pub struct Job {
     step_started: Instant,
     /// Set by the app once `steps` has been folded into the saved history, so it isn't merged twice.
     pub history_merged: bool,
+    pub pid: Option<u32>,
+    pub paused: bool,
 }
 
 impl Job {
@@ -216,6 +218,38 @@ impl JobHandle {
     pub fn cancel(&self) {
         self.cancel.store(true, Ordering::Relaxed);
     }
+
+    pub fn set_paused(&self, paused: bool) -> Result<(), String> {
+        let pid = self.job.lock().unwrap().pid.ok_or("No process id")?;
+        os_set_process_suspended(pid, paused)?;
+        self.job.lock().unwrap().paused = paused;
+        Ok(())
+    }
+}
+
+#[cfg(windows)]
+fn os_set_process_suspended(pid: u32, paused: bool) -> Result<(), String> {
+    use windows_sys::Win32::Foundation::CloseHandle;
+    use windows_sys::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
+    use windows_sys::Win32::System::Threading::{OpenProcess, PROCESS_SUSPEND_RESUME, PROCESS_QUERY_LIMITED_INFORMATION};
+    unsafe {
+        let handle = OpenProcess(PROCESS_SUSPEND_RESUME | PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+        if handle.is_null() { return Err("OpenProcess failed".into()); }
+        let ntdll = GetModuleHandleW(windows_sys::w!("ntdll.dll"));
+        if ntdll.is_null() { CloseHandle(handle); return Err("ntdll not found".into()); }
+        let name = if paused { c"NtSuspendProcess".as_ptr() as *const u8 } else { c"NtResumeProcess".as_ptr() as *const u8 };
+        let proc = GetProcAddress(ntdll, name);
+        if proc.is_none() { CloseHandle(handle); return Err("NtSuspendProcess/NtResumeProcess not found".into()); }
+        let f: unsafe extern "system" fn(windows_sys::Win32::Foundation::HANDLE) -> i32 = std::mem::transmute(proc);
+        let status = f(handle);
+        CloseHandle(handle);
+        if status < 0 { Err(format!("NtSuspend/Resume failed: {status}")) } else { Ok(()) }
+    }
+}
+
+#[cfg(not(windows))]
+fn os_set_process_suspended(_pid: u32, _paused: bool) -> Result<(), String> {
+    Err("Process pause/resume not supported on this platform".into())
 }
 
 pub fn start(ctx: &egui::Context, l: Launch) -> JobHandle {
@@ -238,6 +272,8 @@ pub fn start(ctx: &egui::Context, l: Launch) -> JobHandle {
         current_step: None,
         step_started: Instant::now(),
         history_merged: false,
+        pid: None,
+        paused: false,
     }));
     let handle = JobHandle { job, cancel: Arc::default() };
     let h = handle.clone();
@@ -311,6 +347,7 @@ fn run(ctx: &egui::Context, h: &JobHandle, l: Launch) -> State {
         Ok(c) => c,
         Err(e) => return State::Failed(format!("could not start python: {e}")),
     };
+    h.job.lock().unwrap().pid = Some(child.id());
     let ended = Arc::new(AtomicBool::new(false));
     if l.servers.contains(&Server::Comfy) {
         let (job, ctx, ended) = (h.job.clone(), ctx.clone(), ended.clone());
@@ -331,6 +368,7 @@ fn run(ctx: &egui::Context, h: &JobHandle, l: Launch) -> State {
 
     let state = loop {
         if h.cancel.load(Ordering::Relaxed) {
+            let _ = h.set_paused(false);
             let _ = child.kill();
             let _ = child.wait();
             break State::Cancelled;
