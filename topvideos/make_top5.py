@@ -20,6 +20,10 @@ Usage (via 9-top5-videos.bat, which uses ComfyUI's embedded Python):
   9-top5-videos.bat [--topic funny|cute|auto] [--subject animals] [--hours 24] [options]
 """
 import argparse
+try:
+    from common.brand_overlay import apply_brand_to_video
+except Exception:
+    apply_brand_to_video = None
 import datetime as dt
 import io
 import json
@@ -1032,6 +1036,11 @@ def render_video(top, topic, args, now, W, H, suffix=""):
         music = soundtrack.soundtrack(work / "music.wav", total, events, topic, seed, args.music_style)
         print(f"[audio] own soundtrack, {args.music_style} style ({total:.1f}s, loops with the video)")
     mux(joined, out, thumb, music)
+    if getattr(args, "brand_kit", None) and apply_brand_to_video:
+        try:
+            apply_brand_to_video(out, args.brand_kit)
+        except Exception as e:
+            print(f"[brand] overlay failed: {e}")
     credits = [f"#{c['rank']}: {c['channel']} ({c['link']})" for c in top]
     out.with_suffix(".txt").write_text(f"{headline} - {stamp}\n\n" + "\n".join(credits) + "\n", encoding="utf-8")
     if not args.keep_work:
@@ -1056,6 +1065,7 @@ def main():
     ap.add_argument("--min-duration", type=float, default=3)
     ap.add_argument("--max-duration", type=float, default=180, help="skip longer videos (default 180 s)")
     ap.add_argument("--max-mb", type=float, default=150, help="skip larger files (default 150 MB)")
+    ap.add_argument("--brand-kit", type=Path, default=None, help="optional brand_kit.json for logo/handle overlay")
     ap.add_argument("--clip-seconds", type=float, default=10,
                     help="max length per clip, the liveliest part is used (default 10 s: 5 places stay under 60 s)")
     ap.add_argument("--card-seconds", type=float, default=1.2)

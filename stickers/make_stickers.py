@@ -39,6 +39,10 @@ Stylize engines (--engine):
                 Both the node and the quantization are days old and experimental; expect rough edges.
 """
 import argparse
+try:
+    from common.brand_overlay import apply_brand_to_image
+except Exception:
+    apply_brand_to_image = None
 import io
 import json
 import random
@@ -362,6 +366,7 @@ def main():
     ap.add_argument("--strength", type=float, default=0.55, help="img2img denoise 0.3 (close to photo) .. 0.8 (free); sdxl/photomaker only")
     ap.add_argument("--no-stylize", action="store_true", help="skip ComfyUI, only cut out the original")
     ap.add_argument("--seed", type=int, default=None)
+    ap.add_argument("--brand-kit", type=Path, default=None, help="optional brand_kit.json for logo/handle overlay")
     ap.add_argument("--out", type=Path, default=HERE / "out", help="output folder, gets one subfolder per input image")
     args = ap.parse_args()
 
@@ -416,6 +421,9 @@ def main():
         sticker, char, text_layer = compose(cut, text, TEXT_STYLES[seed % len(TEXT_STYLES)])
         path = out_dir / f"{stem}_sticker_{i + 1}.webp"
         size, q = save_webp(sticker, path)
+        if getattr(args, "brand_kit", None) and apply_brand_to_image:
+            try: apply_brand_to_image(path, args.brand_kit)
+            except Exception as e: print(f"[brand  ] overlay failed: {e}")
         print(f"[done   ] {path}  \"{text}\"  ({size // 1024} KB, q={q})")
         (out_dir / "layers").mkdir(exist_ok=True)
         char.save(out_dir / "layers" / f"{path.stem}_character.png")

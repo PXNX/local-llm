@@ -16,6 +16,8 @@ pub struct Animate {
     prompt: String,
     steps: u32,
     seed: i64,
+    #[serde(default)]
+    brand_kit: String,
     out: String,
 }
 
@@ -29,6 +31,7 @@ impl Default for Animate {
             prompt: String::new(),
             steps: 20,
             seed: 0,
+            brand_kit: String::new(),
             out: String::new(),
         }
     }
@@ -91,6 +94,9 @@ impl Flow for Animate {
                 ui.end_row();
             }
 
+            w::label(ui, "Brand kit", "optional brand_kit.json for logo/handle overlay");
+            w::file(ui, &mut self.brand_kit, ("JSON", &["json"]), "brand_kit.json");
+            ui.end_row();
             w::label(ui, "Output folder", "");
             w::folder(ui, &mut self.out, "default: next to the stickers");
             ui.end_row();
@@ -116,6 +122,7 @@ impl Flow for Animate {
             num(&mut a, "--steps", self.steps, 20);
             num(&mut a, "--seed", self.seed, 0);
         }
+        opt(&mut a, "--brand-kit", &self.brand_kit);
         opt(&mut a, "--out", &self.out);
         Ok(a)
     }

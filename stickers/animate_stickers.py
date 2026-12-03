@@ -18,6 +18,10 @@ Usage (via 11-animate-stickers.bat, which uses ComfyUI's embedded Python):
   11-animate-stickers.bat sticker_1.webp --mode loop [--motion sway]
 """
 import argparse
+try:
+    from common.brand_overlay import apply_brand_to_video
+except Exception:
+    apply_brand_to_video = None
 import io
 import json
 import math
@@ -268,6 +272,7 @@ def main():
                     help="ai mode: the action, e.g. 'the cat waves its raised paw' (default: derived from the pose)")
     ap.add_argument("--steps", type=int, default=20, help="ai mode: sampling steps (default 20)")
     ap.add_argument("--seed", type=int, default=0, help="ai mode: seed (default 0)")
+    ap.add_argument("--brand-kit", type=Path, default=None, help="optional brand_kit.json for logo/handle overlay")
     ap.add_argument("--out", type=Path, default=None,
                     help="output folder for the .webm files (default: next to each sticker)")
     args = ap.parse_args()
@@ -316,6 +321,9 @@ def main():
             args.out.mkdir(parents=True, exist_ok=True)
             out = args.out / out.name
         size, crf = encode_webm(frames, fps, out)
+        if getattr(args, "brand_kit", None) and apply_brand_to_video:
+            try: apply_brand_to_video(out, args.brand_kit)
+            except Exception as e: print(f"[brand  ] overlay failed: {e}")
         print(f"[done   ] {out}  ({size // 1024} KB, crf {crf})")
         if size > MAX_BYTES:
             log.warn("done   ", f"{out} still over 256 KB, try --seconds 1.5")

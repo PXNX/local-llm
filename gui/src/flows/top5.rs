@@ -38,6 +38,8 @@ pub struct Top5 {
     cached_only: bool,
     login: String,
     console: bool,
+    #[serde(default)]
+    brand_kit: String,
     out: String,
 }
 
@@ -73,6 +75,7 @@ impl Default for Top5 {
             cached_only: false,
             login: "qr".into(),
             console: false,
+            brand_kit: String::new(),
             out: String::new(),
         }
     }
@@ -257,6 +260,7 @@ impl Flow for Top5 {
         flag(&mut a, "--keep-work", self.keep_work);
         flag(&mut a, "--cached-only", self.cached_only);
         opt(&mut a, "--login", &self.login);
+        opt(&mut a, "--brand-kit", &self.brand_kit);
         opt(&mut a, "--out", &self.out);
         Ok(a)
     }

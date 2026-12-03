@@ -25,6 +25,8 @@ pub struct Img2Video {
     cfg: f32,
     seed: Option<i64>,
     backend: String,
+    #[serde(default)]
+    brand_kit: String,
     out: String,
 }
 
@@ -45,6 +47,7 @@ impl Default for Img2Video {
             cfg: 5.0,
             seed: None,
             backend: "wan".into(),
+            brand_kit: String::new(),
             out: String::new(),
         }
     }
@@ -135,6 +138,9 @@ impl Flow for Img2Video {
             w::label(ui, "Seed", "");
             w::seed(ui, &mut self.seed);
             ui.end_row();
+            w::label(ui, "Brand kit", "optional brand_kit.json for logo/handle overlay");
+            w::file(ui, &mut self.brand_kit, ("JSON", &["json"]), "brand_kit.json");
+            ui.end_row();
             w::label(ui, "Output folder", "");
             w::folder(ui, &mut self.out, "default: img2video/out");
             ui.end_row();
@@ -173,6 +179,7 @@ impl Flow for Img2Video {
         if let Some(s) = self.seed {
             a.extend(["--seed".into(), s.to_string()]);
         }
+        opt(&mut a, "--brand-kit", &self.brand_kit);
         opt(&mut a, "--out", &self.out);
         Ok(a)
     }

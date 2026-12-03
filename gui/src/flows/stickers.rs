@@ -34,6 +34,8 @@ pub struct Stickers {
     strength: f32,
     stylize: bool,
     seed: Option<i64>,
+    #[serde(default)]
+    brand_kit: String,
     out: String,
 }
 
@@ -49,6 +51,7 @@ impl Default for Stickers {
             strength: 0.55,
             stylize: true,
             seed: None,
+            brand_kit: String::new(),
             out: String::new(),
         }
     }
@@ -126,6 +129,9 @@ impl Flow for Stickers {
             w::seed(ui, &mut self.seed);
             ui.end_row();
 
+            w::label(ui, "Brand kit", "optional brand_kit.json for logo/handle overlay");
+            w::file(ui, &mut self.brand_kit, ("JSON", &["json"]), "brand_kit.json");
+            ui.end_row();
             w::label(ui, "Output folder", "gets one subfolder per photo");
             w::folder(ui, &mut self.out, "default: stickers/out");
             ui.end_row();
@@ -161,6 +167,7 @@ impl Flow for Stickers {
         if let Some(s) = self.seed {
             a.extend(["--seed".into(), s.to_string()]);
         }
+        opt(&mut a, "--brand-kit", &self.brand_kit);
         opt(&mut a, "--out", &self.out);
         Ok(a)
     }
