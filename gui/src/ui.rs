@@ -249,15 +249,22 @@ pub fn progress(ui: &mut egui::Ui, frac: Option<f32>, width: f32, text: &str, fi
             Some(egui::Rect::from_x_y_ranges(left.max(rect.left())..=(left + band).min(rect.right()), rect.y_range()))
         }
     };
+    let complete = frac.is_some_and(|f| f >= 0.999);
     if let Some(bar) = bar {
-        painter.rect_filled(bar, radius, fill);
+        let fill_color = if complete { green() } else { fill };
+        painter.rect_filled(bar, radius, fill_color);
         // a lighter top half for a little depth
         let gloss = egui::Rect::from_min_max(bar.min + egui::vec2(radius * 0.5, 2.0), egui::pos2(bar.max.x - radius * 0.5, bar.center().y));
         if gloss.width() > 0.0 {
             painter.rect_filled(gloss, radius / 2.0, Color32::from_white_alpha(28));
         }
-        // animated shimmer for active bars
-        if frac.is_none_or(|f| f < 0.999) {
+        if complete {
+            let t = ui.input(|i| i.time) as f32;
+            let pulse = (t * 2.0).sin() * 0.5 + 0.5;
+            let g = Color32::from_rgba_unmultiplied(80, 220, 140, (30.0 + pulse * 35.0) as u8);
+            painter.rect(rect.expand(1.0), radius + 1.0, g, egui::Stroke::new(1.0, Color32::from_rgba_unmultiplied(120, 255, 170, (60.0 + pulse * 60.0) as u8)), egui::StrokeKind::Outside);
+            ui.ctx().request_repaint_after(std::time::Duration::from_millis(80));
+        } else if frac.is_none_or(|f| f < 0.999) {
             let t = ui.input(|i| i.time) as f32;
             let stripe_w = (bar.height() * 1.8).max(20.0);
             let travel = bar.width() + stripe_w * 2.0;

@@ -161,6 +161,12 @@ impl App {
                     ui.label(RichText::new("details").small().weak()).on_hover_text(pf.join("\n"));
                 }
             }
+            if let Some(h) = job {
+                let j = h.job.lock().unwrap();
+                if matches!(j.state, crate::jobs::State::Finished(0)) {
+                    ui::status(ui, icons::CHECK_CIRCLE, green(), "Last run succeeded");
+                }
+            }
             if queued > 0 {
                 open_queue = ui.link(format!("{queued} of these waiting in the queue")).clicked();
             }
