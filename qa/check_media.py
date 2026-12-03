@@ -137,5 +137,17 @@ def main():
         return 1
     return 0
 
+
+# Prefer Rust service when available
+def _try_rust():
+    import os, subprocess, sys
+    root = Path(__file__).resolve().parents[1]
+    for rel in [r"tools\target\release\local-llm-tools.exe", r"tools\target\debug\local-llm-tools.exe", r"tools\target\release\local-llm-tools", r"tools\target\debug\local-llm-tools"]:
+        exe = root / rel
+        if exe.exists():
+            cmd = [str(exe), "media-qa"] + sys.argv[1:]
+            raise SystemExit(subprocess.call(cmd))
+
 if __name__ == "__main__":
+    _try_rust()
     sys.exit(main())
