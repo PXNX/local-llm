@@ -247,18 +247,18 @@ def _parse_json(text):
         return json.loads(m.group(0))
 
 
-def vision_json(prompt, jpeg, temperature=0.2, keep_alive=0, ollama_options=None):
+def vision_json(prompt, jpeg, temperature=0.2, keep_alive=0, ollama_options=None, task="caption"):
     """Ask the vision model about one JPEG image, return its JSON reply as a dict."""
-    return _ask(prompt, base64.b64encode(jpeg).decode(), temperature, keep_alive, ollama_options)
+    return _ask(prompt, base64.b64encode(jpeg).decode(), temperature, keep_alive, ollama_options, task=task)
 
 
-def text_json(prompt, temperature=0.8, keep_alive=0, ollama_options=None):
+def text_json(prompt, temperature=0.8, keep_alive=0, ollama_options=None, task="prompt"):
     """Text-only prompt (no image), return the JSON reply as a dict. Locally OLLAMA_TEXT_MODEL
     (e.g. qwen3:8b) is used when set, else the vision model."""
-    return _ask(prompt, None, temperature, keep_alive, ollama_options)
+    return _ask(prompt, None, temperature, keep_alive, ollama_options, task=task)
 
 
-def _ask(prompt, b64, temperature, keep_alive, ollama_options):
+def _ask(prompt, b64, temperature, keep_alive, ollama_options, task="auto"):
     if provider() == "llamacpp":
         try:
             return _llamacpp(prompt, b64, temperature, task=task)
