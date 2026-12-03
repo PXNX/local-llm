@@ -182,6 +182,18 @@ pub fn dot(ui: &mut egui::Ui, color: Color32) {
     ui.painter().circle_filled(rect.center(), 4.0, color);
 }
 
+/// Pulsing dot for live/running states.
+pub fn dot_pulse(ui: &mut egui::Ui, color: Color32) {
+    let (rect, _) = ui.allocate_exact_size(egui::vec2(14.0, 14.0), egui::Sense::hover());
+    let t = ui.input(|i| i.time) as f32;
+    let pulse = (t * 2.4).sin() * 0.5 + 0.5;
+    let r = 4.0 + pulse * 1.5;
+    let glow = Color32::from_rgba_unmultiplied(color.r(), color.g(), color.b(), (35.0 + pulse * 45.0) as u8);
+    ui.painter().circle_filled(rect.center(), r + 3.0, glow);
+    ui.painter().circle_filled(rect.center(), r, color);
+    ui.ctx().request_repaint_after(std::time::Duration::from_millis(50));
+}
+
 /// Rounded progress bar: eases towards `frac`, or with `None` (progress unknown) a band sweeps
 /// across. The text is drawn on the bar, white over the filled part, with the percentage at the end.
 pub fn progress(ui: &mut egui::Ui, frac: Option<f32>, width: f32, text: &str, fill: Color32) -> Response {
@@ -216,6 +228,26 @@ pub fn progress(ui: &mut egui::Ui, frac: Option<f32>, width: f32, text: &str, fi
         let gloss = egui::Rect::from_min_max(bar.min + egui::vec2(radius * 0.5, 2.0), egui::pos2(bar.max.x - radius * 0.5, bar.center().y));
         if gloss.width() > 0.0 {
             painter.rect_filled(gloss, radius / 2.0, Color32::from_white_alpha(28));
+        }
+        // animated shimmer for active bars
+        if frac.is_none_or(|f| f < 0.999) {
+            let t = ui.input(|i| i.time) as f32;
+            let stripe_w = (bar.height() * 1.8).max(20.0);
+            let travel = bar.width() + stripe_w * 2.0;
+            let x = bar.left() - stripe_w + (t * 65.0 % travel.max(1.0));
+            let clip = painter.with_clip_rect(bar.intersect(painter.clip_rect()));
+            let hi = Color32::from_white_alpha(34);
+            clip.add(egui::Shape::convex_polygon(
+                vec![
+                    egui::pos2(x, bar.bottom()),
+                    egui::pos2(x + stripe_w * 0.45, bar.bottom()),
+                    egui::pos2(x + stripe_w, bar.top()),
+                    egui::pos2(x + stripe_w * 0.55, bar.top()),
+                ],
+                hi,
+                egui::Stroke::NONE,
+            ));
+            ui.ctx().request_repaint_after(std::time::Duration::from_millis(32));
         }
     }
 

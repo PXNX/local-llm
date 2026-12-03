@@ -20,7 +20,8 @@
 
 ## In progress
 
-- [ ] Pick next: Asset Library/Tagger (scan outputs, manifest) or Podcast/Voiceover Studio.
+- [ ] GUI/UX polish iteration: animations, physics feel, better feedback, micro-interactions.
+- [ ] Pick next workflow: Asset Library/Tagger or Podcast/Voiceover Studio.
 
 ## Decision log
 
@@ -28,3 +29,4 @@
 - 2026-12-03: Implemented Audio Mix/Ducking.
 - 2026-12-03: Implemented Thumbnail/Poster Generator.
 - 2026-12-03: Implemented Storyboard/Shotlist.
+- 2026-12-03: Started 12h GUI/UX iteration. Added confetti/particles physics, progress shimmer, pulsing live dots, animated notices.
