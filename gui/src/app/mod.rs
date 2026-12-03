@@ -75,6 +75,8 @@ pub struct App {
     confirm_delete_model: Option<String>,
     /// Filter text on the Models page.
     models_filter: String,
+    /// Selected flow for "download only what this flow needs".
+    models_flow_pick: FlowId,
     /// Storage path whose "delete this?" dialog is open.
     confirm_delete_storage: Option<std::path::PathBuf>,
     /// Set right before re-sending the close command, so that close isn't intercepted a second time.
@@ -139,6 +141,7 @@ impl App {
             confirm_quit: false,
             confirm_delete_model: None,
             models_filter: String::new(),
+            models_flow_pick: FlowId::Img2Video,
             confirm_delete_storage: None,
             allow_close: false,
             env_edit: HashMap::new(),
