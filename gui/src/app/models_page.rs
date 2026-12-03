@@ -87,7 +87,7 @@ impl App {
         let active = models.busy();
         ui.horizontal(|ui| {
             ui.label("Filter:");
-            ui.add(egui::TextEdit::singleline(&mut self.models_filter).desired_width(220.0).hint_text("name, group, used by..."));
+            ui.add(egui::TextEdit::singleline(&mut self.models_filter).desired_width(220.0).hint_text("name, capability, used by..."));
             if !self.models_filter.is_empty() && ui::tool(ui, icons::CLOSE, "Clear filter").clicked() {
                 self.models_filter.clear();
             }
@@ -96,99 +96,112 @@ impl App {
         let matches = |hay: &[&str]| q.is_empty() || hay.iter().any(|h| h.to_lowercase().contains(&q));
         ui.add_space(4.0);
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            let mut groups: Vec<&str> = Vec::new();
+            struct Row<'a> {
+                id: String,
+                name: String,
+                detail: String,
+                size: Option<u64>,
+                params: &'a str,
+                ram_gb: Option<f32>,
+                vram_gb: Option<f32>,
+                note: &'a str,
+                capability: &'static str,
+                source: &'static str,
+            }
+            fn capability(group: &str, used_by: &str, note: &str, name: &str) -> &'static str {
+                let g = group.to_lowercase();
+                let u = used_by.to_lowercase();
+                let n = note.to_lowercase();
+                let nm = name.to_lowercase();
+                let hay = format!("{g} {u} {n} {nm}");
+                if hay.contains("audio input") || hay.contains("speech-to-text") || hay.contains("asr") || hay.contains("transcri") || hay.contains("whisper") {
+                    return "Audio input / ASR";
+                }
+                if hay.contains("tts") || hay.contains("text-to-speech") || hay.contains("voice") || hay.contains("kokoro") || hay.contains("breeze-tts") || hay.contains("audio8-tts") || hay.contains("voca") {
+                    return "Text-to-speech";
+                }
+                if hay.contains("video") || hay.contains("wan") || hay.contains("img2video") || hay.contains("animate") {
+                    return "Video generation";
+                }
+                if hay.contains("image") || hay.contains("flux") || hay.contains("sdxl") || hay.contains("qwen-image") || hay.contains("sticker") || hay.contains("caricature") || hay.contains("character") || hay.contains("vector") {
+                    return "Image generation";
+                }
+                if hay.contains("vision") || hay.contains("multimodal") || hay.contains("vl") || hay.contains("caption") || hay.contains("clip rating") {
+                    return "Vision / multimodal";
+                }
+                if hay.contains("coding") || hay.contains("llm") || hay.contains("text model") || hay.contains("qwen3") || hay.contains("ollama") || hay.contains("gguf") {
+                    return "Text generation / coding";
+                }
+                "Other"
+            }
+            let mut rows: Vec<Row<'_>> = Vec::new();
             for m in models.comfy.iter() {
-                if !groups.contains(&m.group.as_str()) {
-                    groups.push(&m.group);
-                }
-            }
-            for group in groups {
-                let group_has = q.is_empty() || models.comfy.iter().any(|m| m.group == group && matches(&[&m.file, &m.dir, &m.group, &m.used_by, &m.note, &m.params]));
-                if !group_has { continue; }
-                egui::CollapsingHeader::new(RichText::new(format!("ComfyUI · {group}")).strong())
-                    .default_open(!group.starts_with("Extra") || !q.is_empty())
-                    .show(ui, |ui| {
-                        egui::Grid::new(("g", group)).num_columns(5).striped(true).spacing([12.0, 4.0]).min_col_width(70.0).show(
-                            ui,
-                            |ui| {
-                                for m in models.comfy.iter().filter(|m| m.group == group && matches(&[&m.file, &m.dir, &m.group, &m.used_by, &m.note, &m.params])) {
-                                    ui.label(&m.file).on_hover_text(format!(
-                                        "{}/{}\nused by: {}{}",
-                                        m.dir,
-                                        m.file,
-                                        m.used_by,
-                                        if m.note.is_empty() { String::new() } else { format!("\n{}", m.note) }
-                                    ));
-                                    ui.label(m.size.map(sys::human).unwrap_or_else(|| "?".into()));
-                                    ui.label(model_resources(&m.params, m.ram_gb, m.vram_gb))
-                                        .on_hover_text("Parameters and estimated memory use");
-                                    if let Some(id) = row_status(ui, &models, &m.id, &m.note) {
-                                        self.confirm_delete_model = Some(id);
-                                    }
-                                    ui.end_row();
-                                }
-                            },
-                        );
-                    });
-            }
-            let mut ollama_groups: Vec<&str> = Vec::new();
-            for m in models.ollama.iter() {
-                if !ollama_groups.contains(&m.group.as_str()) {
-                    ollama_groups.push(&m.group);
-                }
-            }
-            for group in ollama_groups {
-                let group_has = q.is_empty() || models.ollama.iter().any(|m| m.group == group && matches(&[&m.model, &m.group, &m.used_by, &m.params]));
-                if !group_has { continue; }
-                egui::CollapsingHeader::new(RichText::new(format!("Ollama · {group}")).strong())
-                    .default_open(!group.starts_with("Coding") || !q.is_empty())
-                    .show(ui, |ui| {
-                        egui::Grid::new(("o", group)).num_columns(5).striped(true).spacing([12.0, 4.0]).min_col_width(70.0).show(
-                            ui,
-                            |ui| {
-                                for m in models.ollama.iter().filter(|m| m.group == group && matches(&[&m.model, &m.group, &m.used_by, &m.params])) {
-                                    ui.label(&m.model).on_hover_text(format!("used by: {}", m.used_by));
-                                    ui.label(m.size.map(|s| format!("~{}", sys::human(s))).unwrap_or_else(|| "?".into()));
-                                    ui.label(model_resources(&m.params, m.ram_gb, m.vram_gb))
-                                        .on_hover_text("Parameters and estimated memory use");
-                                    if let Some(id) = row_status(ui, &models, &ollama_id(&m.model), "") {
-                                        self.confirm_delete_model = Some(id);
-                                    }
-                                    ui.end_row();
-                                }
-                            },
-                        );
-                    });
-            }
-            let mut local_groups: Vec<&str> = Vec::new();
-            for m in models.local.iter() {
-                if !local_groups.contains(&m.group.as_str()) {
-                    local_groups.push(&m.group);
-                }
-            }
-            for group in local_groups {
-                let group_has = q.is_empty() || models.local.iter().any(|m| m.group == group && matches(&[&m.file, &m.dir, &m.group, &m.used_by, &m.note, &m.params]));
-                if !group_has { continue; }
-                egui::CollapsingHeader::new(RichText::new(group).strong()).default_open(true).show(ui, |ui| {
-                    egui::Grid::new(("l", group)).num_columns(5).striped(true).spacing([12.0, 4.0]).min_col_width(70.0).show(ui, |ui| {
-                        for m in models.local.iter().filter(|m| m.group == group && matches(&[&m.file, &m.dir, &m.group, &m.used_by, &m.note, &m.params])) {
-                            ui.label(&m.file).on_hover_text(format!(
-                                "{}/{}\nused by: {}{}",
-                                m.dir,
-                                m.file,
-                                m.used_by,
-                                if m.note.is_empty() { String::new() } else { format!("\n{}", m.note) }
-                            ));
-                            ui.label(m.size.map(sys::human).unwrap_or_else(|| "?".into()));
-                            ui.label(model_resources(&m.params, m.ram_gb, m.vram_gb))
-                                .on_hover_text("Parameters and estimated memory use");
-                            if let Some(id) = row_status(ui, &models, &m.id, &m.note) {
-                                self.confirm_delete_model = Some(id);
-                            }
-                            ui.end_row();
-                        }
-                    });
+                let cap = capability(&m.group, &m.used_by, &m.note, &m.file);
+                rows.push(Row {
+                    id: m.id.clone(),
+                    name: m.file.clone(),
+                    detail: format!("ComfyUI · {}/{}", m.dir, m.file),
+                    size: m.size,
+                    params: &m.params,
+                    ram_gb: m.ram_gb,
+                    vram_gb: m.vram_gb,
+                    note: &m.note,
+                    capability: cap,
+                    source: "ComfyUI",
                 });
+            }
+            for m in models.ollama.iter() {
+                let cap = capability(&m.group, &m.used_by, "", &m.model);
+                rows.push(Row {
+                    id: ollama_id(&m.model),
+                    name: m.model.clone(),
+                    detail: format!("Ollama · {}", m.group),
+                    size: m.size,
+                    params: &m.params,
+                    ram_gb: m.ram_gb,
+                    vram_gb: m.vram_gb,
+                    note: "",
+                    capability: cap,
+                    source: "Ollama",
+                });
+            }
+            for m in models.local.iter() {
+                let cap = capability(&m.group, &m.used_by, &m.note, &m.file);
+                rows.push(Row {
+                    id: m.id.clone(),
+                    name: m.file.clone(),
+                    detail: format!("Local · {}/{}", m.dir, m.file),
+                    size: m.size,
+                    params: &m.params,
+                    ram_gb: m.ram_gb,
+                    vram_gb: m.vram_gb,
+                    note: &m.note,
+                    capability: cap,
+                    source: "Local",
+                });
+            }
+            let order = ["Audio input / ASR", "Text-to-speech", "Text generation / coding", "Vision / multimodal", "Image generation", "Video generation", "Other"];
+            for cap in order {
+                let mut cap_rows: Vec<&Row<'_>> = rows.iter().filter(|r| r.capability == cap).collect();
+                cap_rows.sort_by_key(|r| r.size.unwrap_or(u64::MAX));
+                let has = q.is_empty() || cap_rows.iter().any(|r| matches(&[&r.name, r.capability, &r.detail, r.note, r.params, r.source]));
+                if !has { continue; }
+                egui::CollapsingHeader::new(RichText::new(format!("{cap} ({})", cap_rows.len())).strong())
+                    .default_open(cap != "Other" || !q.is_empty())
+                    .show(ui, |ui| {
+                        egui::Grid::new(("cap", cap)).num_columns(5).striped(true).spacing([12.0, 4.0]).min_col_width(70.0).show(ui, |ui| {
+                            for r in cap_rows.into_iter().filter(|r| matches(&[&r.name, r.capability, &r.detail, r.note, r.params, r.source])) {
+                                let tip = if r.note.is_empty() { format!("{}\nsource: {}", r.detail, r.source) } else { format!("{}\nsource: {}\n{}", r.detail, r.source, r.note) };
+                                ui.label(&r.name).on_hover_text(tip);
+                                ui.label(r.size.map(|s| if r.source == "Ollama" { format!("~{}", sys::human(s)) } else { sys::human(s) }).unwrap_or_else(|| "?".into()));
+                                ui.label(model_resources(r.params, r.ram_gb, r.vram_gb)).on_hover_text("Parameters and estimated memory use");
+                                if let Some(id) = row_status(ui, &models, &r.id, r.note) {
+                                    self.confirm_delete_model = Some(id);
+                                }
+                                ui.end_row();
+                            }
+                        });
+                    });
             }
         });
         if active {
