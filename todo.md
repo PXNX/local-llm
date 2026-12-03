@@ -29,7 +29,7 @@
 - [x] **Contact Sheet / Gallery Export** - generate browsable HTML gallery for outputs/assets.
 - [ ] **Video Compare / QA Diff** - side-by-side compare, waveform/loudness, frame diff.
 - [ ] **Prompt Library / Preset Manager** - reusable prompt/preset packs across flows.
-- [ ] **Auto-chapter Highlights** - detect scene/audio changes and emit chapter markers.
+- [x] **Auto-chapter Highlights** - detect scene/audio changes and emit chapter markers.
 - [ ] **GUI physics polish** - springy list reorder, animated card entrance, completion pulse.
 
 ## Decision log
@@ -50,4 +50,5 @@
 - 2026-12-03: Released v0.6.0 (Localization Pack, Batch Pipeline Presets, LLM task fix, GUI pulse).
 - 2026-12-03: Implemented Gallery Export workflow (HTML gallery + thumbnails).
 - 2026-12-03: Released v0.7.0 (Gallery Export, more GUI micro-interactions).
+- 2026-12-04: Implemented Auto-Chapters/Highlights workflow (scene/silence markers).
 - 2026-12-03: Released v0.4.0 (Asset Library, Podcast/Voiceover, tile hover animation).
