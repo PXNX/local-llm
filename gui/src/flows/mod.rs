@@ -10,6 +10,7 @@ mod top5;
 mod vectorize;
 mod videoprod;
 mod mediaqa;
+mod audiomix;
 pub mod widgets;
 
 use std::path::{Path, PathBuf};
@@ -200,6 +201,7 @@ pub enum FlowId {
     BrandKit,
     VideoProd,
     MediaQa,
+    AudioMix,
 }
 
 impl FlowId {
@@ -219,10 +221,11 @@ impl FlowId {
             FlowId::BrandKit => PALETTE,
             FlowId::VideoProd => MOVIE_OPEN_PLAY,
             FlowId::MediaQa => FILE_SEARCH_OUTLINE,
+            FlowId::AudioMix => PLAYLIST_PLAY,
         }
     }
 
-    pub const ALL: [FlowId; 13] = [
+    pub const ALL: [FlowId; 14] = [
         FlowId::Stickers,
         FlowId::Animate,
         FlowId::Caricatures,
@@ -236,6 +239,7 @@ impl FlowId {
         FlowId::BrandKit,
         FlowId::VideoProd,
         FlowId::MediaQa,
+        FlowId::AudioMix,
     ];
 }
 
@@ -256,6 +260,7 @@ pub struct Forms {
     brandkit: brandkit::BrandKit,
     videoprod: videoprod::VideoProd,
     mediaqa: mediaqa::MediaQa,
+    audiomix: audiomix::AudioMix,
 }
 
 impl Default for Forms {
@@ -274,6 +279,7 @@ impl Default for Forms {
             brandkit: Default::default(),
             videoprod: Default::default(),
             mediaqa: Default::default(),
+            audiomix: Default::default(),
         }
     }
 }
@@ -294,6 +300,7 @@ impl Forms {
             FlowId::BrandKit => &self.brandkit,
             FlowId::VideoProd => &self.videoprod,
             FlowId::MediaQa => &self.mediaqa,
+            FlowId::AudioMix => &self.audiomix,
         }
     }
 
@@ -313,6 +320,7 @@ impl Forms {
             FlowId::BrandKit => serde_json::to_value(&self.brandkit),
             FlowId::VideoProd => serde_json::to_value(&self.videoprod),
             FlowId::MediaQa => serde_json::to_value(&self.mediaqa),
+            FlowId::AudioMix => serde_json::to_value(&self.audiomix),
         };
         v.unwrap_or_default()
     }
@@ -337,6 +345,7 @@ impl Forms {
             FlowId::BrandKit => load(&mut self.brandkit, v),
             FlowId::VideoProd => load(&mut self.videoprod, v),
             FlowId::MediaQa => load(&mut self.mediaqa, v),
+            FlowId::AudioMix => load(&mut self.audiomix, v),
         }
     }
 
@@ -355,6 +364,7 @@ impl Forms {
             FlowId::BrandKit => &mut self.brandkit,
             FlowId::VideoProd => &mut self.videoprod,
             FlowId::MediaQa => &mut self.mediaqa,
+            FlowId::AudioMix => &mut self.audiomix,
         }
     }
 }

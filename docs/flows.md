@@ -15,6 +15,7 @@ Flows are Python scripts with GUI forms and `.bat` wrappers. Most heavy flows ru
 | Top 5 videos | `topvideos/make_top5.py` | Ranked compilation video |
 | Sound FX | `soundfx/make_soundfx.py` | Generated audio/effects |
 | Media QA | `qa/check_media.py` | JSON + Markdown QA/delivery report |
+| Audio Mix / Ducking | `audio/mix_audio.py` | Mixed audio with ducking/fades/loudnorm |
 | Brand Kit | `video/brand_kit.py` | `brand_kit.json` CI defaults |
 | Video Producer | `video/produce.py` | Template-driven branded videos |
 
