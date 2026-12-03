@@ -53,4 +53,5 @@
 - 2026-12-04: Implemented Auto-Chapters/Highlights workflow (scene/silence markers).
 - 2026-12-04: Released v0.8.0 (Auto-Chapters/Highlights, livelier GUI indicators).
 - 2026-12-04: Implemented Video Compare workflow (side-by-side/stacked).
+- 2026-12-04: Released v0.9.0 (Video Compare, completion glow/success status).
 - 2026-12-03: Released v0.4.0 (Asset Library, Podcast/Voiceover, tile hover animation).
