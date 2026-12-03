@@ -47,8 +47,35 @@ impl App {
             );
         });
         ui.add_space(6.0);
+        self.model_process_manager(ui);
+        ui.add_space(6.0);
         self.storage_overview(ui, &models, &dir);
         ui.add_space(6.0);
+        if !self.trash.is_empty() {
+            ui::card(ui, |ui| {
+                ui::card_title(ui, icons::DELETE_OUTLINE, "Trash / Undo", Some("recently deleted items (30 min window)"));
+                let mut restore = None;
+                let mut clear = false;
+                for (i, t) in self.trash.iter().enumerate().rev().take(10) {
+                    ui.horizontal(|ui| {
+                        ui.label(&t.label);
+                        ui.label(RichText::new(t.original.display().to_string()).small().weak());
+                        if ui.small_button("Restore").clicked() { restore = Some(i); }
+                    });
+                }
+                ui.horizontal(|ui| {
+                    if ui.small_button("Clear trash list").clicked() { clear = true; }
+                });
+                if let Some(i) = restore {
+                    match self.restore_trash(i) {
+                        Ok(()) => { self.notify("Restored from trash".to_string(), false); models.rescan(); models.scan_storage(); }
+                        Err(e) => self.notify(format!("Restore failed: {e}"), true),
+                    }
+                }
+                if clear { self.trash.clear(); }
+            });
+            ui.add_space(6.0);
+        }
 
         // everything the flows need with the current settings
         let needed: Vec<String> = FlowId::ALL.iter().flat_map(|id| self.needs(*id).models).collect::<BTreeSet<_>>().into_iter().collect();
@@ -280,6 +307,77 @@ impl App {
         }
     }
 
+    fn model_process_manager(&mut self, ui: &mut egui::Ui) {
+        ui::card(ui, |ui| {
+            ui::card_title(ui, icons::DESKTOP_TOWER, "Model process manager", Some("start/stop/unload model servers and routers"));
+            let root = self.repo.as_ref().map(|r| r.paths.root.clone());
+            ui.horizontal_wrapped(|ui| {
+                let ollama_up = self.servers.up(crate::servers::Server::Ollama);
+                let ollama_starting = crate::servers::starting(crate::servers::Server::Ollama);
+                ui.label(RichText::new(format!("Ollama: {}", if ollama_up { "running" } else if ollama_starting { "starting" } else { "stopped" }))
+                    .color(if ollama_up { green() } else if ollama_starting { amber() } else { ui.visuals().weak_text_color() }));
+                if !ollama_up && !ollama_starting && ui.small_button("Start").clicked()
+                    && let Some(root) = &root { let _ = crate::servers::start(crate::servers::Server::Ollama, root); }
+                if ollama_up && ui.small_button("Stop").clicked() {
+                    crate::servers::stop_ollama();
+                    self.notify("Stopping Ollama...".to_string(), false);
+                }
+                if ui.small_button("Log").clicked() { crate::sys::open(&crate::servers::ollama_log()); }
+
+                ui.separator();
+                let comfy_up = self.servers.up(crate::servers::Server::Comfy);
+                let comfy_starting = crate::servers::starting(crate::servers::Server::Comfy);
+                ui.label(RichText::new(format!("ComfyUI: {}", if comfy_up { "running" } else if comfy_starting { "starting" } else { "stopped" }))
+                    .color(if comfy_up { green() } else if comfy_starting { amber() } else { ui.visuals().weak_text_color() }));
+                if !comfy_up && !comfy_starting && ui.small_button("Start").clicked()
+                    && let Some(root) = &root { let _ = crate::servers::start(crate::servers::Server::Comfy, root); }
+            });
+
+            ui.add_space(6.0);
+            let (url, model, _exe) = self.llama_config();
+            let llama = self.coding.lock().unwrap().llama.status.clone();
+            let busy = self.coding.lock().unwrap().llama.busy;
+            ui.horizontal_wrapped(|ui| {
+                let (label, color) = match &llama {
+                    Some(Ok(r)) if r.loaded(&model) => (format!("llama.cpp: {} loaded", crate::llamacpp::display_name(&model)), green()),
+                    Some(Ok(r)) if r.loaded_names().is_empty() => ("llama.cpp: router up, no model loaded".to_string(), amber()),
+                    Some(Ok(r)) => (format!("llama.cpp: {} model(s) loaded", r.loaded_names().len()), green()),
+                    Some(Err(_)) => ("llama.cpp: router not answering".to_string(), ui.visuals().weak_text_color()),
+                    None => ("llama.cpp: status unknown".to_string(), ui.visuals().weak_text_color()),
+                };
+                ui.label(RichText::new(label).color(color));
+                if let Some(b) = busy { ui.label(RichText::new(format!("({b})")).small().weak()); }
+            });
+            ui.horizontal_wrapped(|ui| {
+                if ui.small_button("Refresh status").clicked() { self.poll_llama_router(); }
+                if ui.add_enabled(busy.is_none(), egui::Button::new("Start router")).clicked() {
+                    let ctx = self.llama_ctx();
+                    let presets = self.repo.as_ref().map(|r| r.paths.root.join("config/llama-models.ini"));
+                    let console = self.console.clone();
+                    self.llama_job("starting router", move |url, model, exe| {
+                        crate::llamacpp::start(&url, &exe, ctx, presets.as_deref(), &console)?;
+                        crate::llamacpp::wait_until_up(&url, std::time::Duration::from_secs(30))?;
+                        crate::llamacpp::ensure_loaded(&url, &model, std::time::Duration::from_secs(300))?;
+                        Ok(format!("router ready with {}", crate::llamacpp::display_name(&model)))
+                    });
+                }
+                if ui.add_enabled(busy.is_none(), egui::Button::new("Load model")).clicked() {
+                    self.llama_job("loading model", |url, model, _| {
+                        crate::llamacpp::ensure_loaded(&url, &model, std::time::Duration::from_secs(300))?;
+                        Ok(format!("loaded {}", crate::llamacpp::display_name(&model)))
+                    });
+                }
+                if ui.add_enabled(busy.is_none(), egui::Button::new("Unload all")).clicked() {
+                    self.llama_job("unloading llama models", |url, _, _| crate::llamacpp::unload_all(&url));
+                }
+                if ui.add_enabled(busy.is_none(), egui::Button::new("Stop router")).clicked() {
+                    self.llama_job("stopping router", |url, _, _| crate::llamacpp::stop(&url));
+                }
+            });
+            ui.label(RichText::new(format!("Router: {url}  A�  Model: {}", crate::llamacpp::display_name(&model))).small().weak());
+        });
+    }
+
     fn storage_overview(&mut self, ui: &mut egui::Ui, models: &Models, dir: &std::path::Path) {
         let st = models.storage();
         ui::card(ui, |ui| {
@@ -430,6 +528,12 @@ impl App {
                     if self.servers.up(Server::Ollama) && ui::button(ui, icons::POWER, "Stop Ollama").clicked() {
                         servers::stop_ollama();
                     }
+                }
+                if ui.button("Dry run").on_hover_text("Show what would be moved (no files changed)").clicked() {
+                    let preview = plan.iter().take(10).map(|m| format!("{} -> {}", m.from.display(), m.to.display())).collect::<Vec<_>>().join("
+");
+                    self.notify(format!("Dry run: {} files, {}
+{}", plan.len(), sys::human(bytes), preview), false);
                 }
                 if ui::button_enabled(ui, !running, icons::FOLDER_MOVE, "Move them")
                     .on_hover_text("instant on the same drive, otherwise copied and then deleted")
