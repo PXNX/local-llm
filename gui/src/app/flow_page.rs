@@ -94,7 +94,10 @@ impl App {
             match &job {
                 Some(h) => log_view(ui, h),
                 None => {
-                    ui.label(RichText::new("Press Run to start. Progress and messages of the run appear here.").weak());
+                    ui.horizontal(|ui| {
+                        ui.add(icons::INFORMATION_OUTLINE.image(16.0, theme::muted()));
+                        ui.label(RichText::new("Press Run to start. Progress and messages of the run appear here.").color(theme::muted()));
+                    });
                 }
             }
             ui.add_space(6.0);

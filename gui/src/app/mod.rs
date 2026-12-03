@@ -557,7 +557,15 @@ impl App {
                 .frame_when_inactive(false)
                 .corner_radius(8)
                 .min_size(egui::vec2(ui.available_width(), 34.0));
-            ui.add(b).clicked()
+            let resp = ui.add(b);
+            let t = ui.ctx().animate_bool(resp.id.with("nav_sel"), selected);
+            if t > 0.01 {
+                let r = resp.rect;
+                let bar = egui::Rect::from_min_max(r.left_top() + egui::vec2(2.0, 7.0), r.left_top() + egui::vec2(5.0, r.height() - 7.0));
+                let c = ui::accent();
+                ui.painter().rect_filled(bar, 2.0, Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), (180.0 * t) as u8));
+            }
+            resp.clicked()
         };
         let section = |ui: &mut egui::Ui, title: &str| {
             ui.add_space(10.0);
