@@ -104,6 +104,11 @@ impl App {
         });
     }
 
+    fn preflight_warnings(&self, id: FlowId) -> Vec<String> {
+        let Some(r) = &self.repo else { return Vec::new() };
+        self.cfg.forms.get(id).preflight(&self.llm(), &r.models)
+    }
+
     /// Two rows: what the button does (run now / add to the queue), then how this flow's latest run is doing.
     fn run_bar(&mut self, ui: &mut egui::Ui, id: FlowId, job: Option<&JobHandle>) {
         let args = self.cfg.forms.get(id).args();
@@ -127,6 +132,15 @@ impl App {
             }
             if let Err(e) = &args {
                 ui::status(ui, icons::INFORMATION_OUTLINE, amber(), e.as_str());
+            }
+            let pf = self.preflight_warnings(id);
+            if !pf.is_empty() {
+                ui::status(ui, icons::ALERT, amber(), format!("Preflight: {}", pf[0]));
+                if pf.len() > 1 {
+                    ui.label(RichText::new(format!("+{} more", pf.len() - 1)).small().color(amber())).on_hover_text(pf.join("\n"));
+                } else if pf[0].len() > 80 {
+                    ui.label(RichText::new("details").small().weak()).on_hover_text(pf.join("\n"));
+                }
             }
             if queued > 0 {
                 open_queue = ui.link(format!("{queued} of these waiting in the queue")).clicked();
@@ -243,6 +257,19 @@ impl App {
 
     /// Load / save / delete named settings of this flow's form.
     fn presets_row(&mut self, ui: &mut egui::Ui, id: FlowId) {
+        let profiles: Vec<(&'static str, &'static str)> = self.cfg.forms.get(id).profiles().to_vec();
+        if !profiles.is_empty() {
+            ui.horizontal_wrapped(|ui| {
+                ui.add(icons::WRENCH.image(16.0, ui.visuals().weak_text_color()));
+                ui.label(RichText::new("Profile:").small().weak());
+                for (name, tip) in profiles {
+                    if ui.small_button(name).on_hover_text(tip).clicked() && self.cfg.forms.get_mut(id).apply_profile(name) {
+                        self.notify(format!("Applied profile \"{name}\""), false);
+                    }
+                }
+            });
+            ui.add_space(4.0);
+        }
         let names: Vec<String> = self.cfg.presets.get(&id).map(|p| p.keys().cloned().collect()).unwrap_or_default();
         let (mut load, mut delete, mut save) = (None, None, false);
         ui.horizontal(|ui| {

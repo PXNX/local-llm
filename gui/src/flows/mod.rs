@@ -106,6 +106,46 @@ impl Needs {
 pub const FLUX1: &[&str] = &["flux1-schnell", "t5xxl-q5", "clip-l", "flux-ae"];
 pub const WAN5B: &[&str] = &["wan22-5b", "umt5-xxl", "wan22-vae"];
 
+pub fn model_preflight(needs: &Needs, models: &crate::models::Models) -> Vec<String> {
+    let mut w = Vec::new();
+    let mut missing = Vec::new();
+    let mut vram: f32 = 0.0;
+    let mut ram: f32 = 0.0;
+    for id in &needs.models {
+        if !models.status(id).usable() {
+            missing.push(id.clone());
+        }
+        if let Some(m) = models.comfy_model(id) {
+            vram = vram.max(m.vram_gb.unwrap_or(0.0));
+            ram = ram.max(m.ram_gb.unwrap_or(0.0));
+        } else if let Some(m) = models.local_model(id) {
+            vram = vram.max(m.vram_gb.unwrap_or(0.0));
+            ram = ram.max(m.ram_gb.unwrap_or(0.0));
+        } else if let Some(name) = id.strip_prefix("ollama:")
+            && let Some(m) = models.ollama.iter().find(|o| o.model == name) {
+                vram = vram.max(m.vram_gb.unwrap_or(0.0));
+                ram = ram.max(m.ram_gb.unwrap_or(0.0));
+            }
+    }
+    if !missing.is_empty() {
+        let bytes = models.missing_bytes(&missing.iter().map(|s| s.as_str().to_string()).collect::<Vec<_>>());
+        let disk = if bytes > 0 { format!(" (~{} download)", crate::sys::human(bytes)) } else { String::new() };
+        w.push(format!("Missing models: {}{}", missing.join(", "), disk));
+        if let Some(dir) = models.target_root()
+            && let Some(free) = crate::sys::free_space(&dir)
+            && bytes > 0 && free < bytes.saturating_add(2 * 1024 * 1024 * 1024) {
+                w.push(format!("Low disk space: {} free in models folder; downloads may need ~{}.", crate::sys::human(free), crate::sys::human(bytes)));
+            }
+    }
+    if vram > 0.0 || ram > 0.0 {
+        let mut parts = Vec::new();
+        if vram > 0.0 { parts.push(format!("{vram:.1} GB VRAM")); }
+        if ram > 0.0 { parts.push(format!("{ram:.1} GB RAM")); }
+        w.push(format!("Estimated model memory: {} (actual use varies by settings).", parts.join(" / ")));
+    }
+    w
+}
+
 pub trait Flow {
     fn title(&self) -> &'static str;
     fn blurb(&self) -> &'static str;
@@ -119,6 +159,18 @@ pub trait Flow {
     /// Run in a visible console window (interactive login) instead of the log panel.
     fn console(&self, _root: &Path) -> bool {
         false
+    }
+    /// Built-in one-click profiles (name, short description).
+    fn profiles(&self) -> &'static [(&'static str, &'static str)] {
+        &[]
+    }
+    /// Apply a built-in profile. Returns true when the form changed.
+    fn apply_profile(&mut self, _name: &str) -> bool {
+        false
+    }
+    /// Warnings before run (VRAM/RAM/disk/model estimates). Empty means no known issues.
+    fn preflight(&self, _llm: &Llm, _models: &crate::models::Models) -> Vec<String> {
+        Vec::new()
     }
 }
 

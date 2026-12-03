@@ -104,4 +104,25 @@ impl Flow for SoundFx {
             self.voice = f.display().to_string();
         }
     }
+
+    fn profiles(&self) -> &'static [(&'static str, &'static str)] {
+        &[
+            ("Fast / Low VRAM", "1 variant, default denoise"),
+            ("Balanced", "3 variants"),
+            ("Quality", "5 variants, lighter denoise"),
+        ]
+    }
+
+    fn apply_profile(&mut self, name: &str) -> bool {
+        match name {
+            "Fast / Low VRAM" => { self.count = 1; self.denoise = 1.0; true }
+            "Balanced" => { self.count = 3; self.denoise = 1.0; true }
+            "Quality" => { self.count = 5; self.denoise = 0.7; true }
+            _ => false,
+        }
+    }
+
+    fn preflight(&self, llm: &Llm, models: &crate::models::Models) -> Vec<String> {
+        super::model_preflight(&self.needs(llm), models)
+    }
 }

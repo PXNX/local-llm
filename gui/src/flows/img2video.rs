@@ -199,4 +199,47 @@ impl Flow for Img2Video {
             self.image = f.display().to_string();
         }
     }
+
+    fn profiles(&self) -> &'static [(&'static str, &'static str)] {
+        &[
+            ("Fast / Low VRAM", "480p, 2s, 12 steps, 1 clip"),
+            ("Balanced", "480p, 3s, 20 steps"),
+            ("Quality", "720p, 4s, 20 steps"),
+            ("Blender draft", "Blender backend, 480p, 3s"),
+        ]
+    }
+
+    fn apply_profile(&mut self, name: &str) -> bool {
+        match name {
+            "Fast / Low VRAM" => { self.backend = "wan".into(); self.res = "480p".into(); self.seconds = 2.0; self.steps = 12; self.count = 1; self.cfg = 5.0; true }
+            "Balanced" => { self.backend = "wan".into(); self.res = "480p".into(); self.seconds = 3.0; self.steps = 20; self.count = 1; self.cfg = 5.0; true }
+            "Quality" => { self.backend = "wan".into(); self.res = "720p".into(); self.seconds = 4.0; self.steps = 20; self.count = 1; self.cfg = 5.0; true }
+            "Blender draft" => { self.backend = "blender".into(); self.res = "480p".into(); self.seconds = 3.0; self.count = 1; true }
+            _ => false,
+        }
+    }
+
+    fn preflight(&self, llm: &Llm, models: &crate::models::Models) -> Vec<String> {
+        let mut w = Vec::new();
+        if self.backend == "blender" {
+            return w;
+        }
+        let res = if self.res == "custom" { format!("{}px", self.size) } else { self.res.clone() };
+        if self.res == "720p" || self.res == "1080p" || self.res == "1440p" || self.res == "4k" {
+            w.push(format!("Wan 2.2 5B generates natively up to 720p; {res} may be slow or upscaled and can need ~6+ GB VRAM."));
+        }
+        if self.seconds > 4.0 {
+            w.push(format!("{}s clips need more VRAM/time; on 6 GB VRAM keep clips around 3-4s.", self.seconds));
+        }
+        if self.count > 2 {
+            w.push(format!("{} clips queued - each is a separate generation.", self.count));
+        }
+        let needs = self.needs(llm);
+        let missing: Vec<String> = needs.models.iter().filter(|m| !models.status(m).usable()).cloned().collect();
+        if !missing.is_empty() {
+            w.push(format!("Missing models: {}", missing.join(", ")));
+        }
+        let _ = models;
+        w
+    }
 }
