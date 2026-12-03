@@ -268,7 +268,66 @@ impl App {
             }
             self.text_field(ui, "OLLAMA_MODEL", "Ollama model", "qwen3-vl:4b", "local vision model (downloaded under Models)");
         });
+
+        ui.add_space(6.0);
+        egui::CollapsingHeader::new(RichText::new("Per-task model routing / auto-fallback").strong()).default_open(false).show(ui, |ui| {
+            ui.label(RichText::new("Optional per-task overrides. Empty = use default provider/model. Auto-fallback uses local Ollama when cloud/router fails (if enabled).").small().weak());
+            egui::Grid::new("llm-task-routing").num_columns(2).spacing([12.0,6.0]).show(ui, |ui| {
+                self.text_field(ui, "LLM_TASK_CAPTION_MODEL", "Caption/vision model", "", "Override for captioning/rating/vision tasks (e.g. qwen3-vl:4b or openrouter model id)");
+                self.text_field(ui, "LLM_TASK_PROMPT_MODEL", "Prompt-writing model", "", "Override for prompt writing/text tasks");
+                self.text_field(ui, "LLM_TASK_CODING_MODEL", "Coding model", "", "Override for coding tasks");
+                self.text_field(ui, "LLM_AUTO_FALLBACK", "Auto-fallback", "1", "1 = automatically fall back to local Ollama on failure, 0 = disable");
+            });
+            ui.add_space(4.0);
+            ui.horizontal_wrapped(|ui| {
+                if ui::button(ui, icons::CLOUD_CHECK, "Test OpenRouter").clicked() { self.test_llm_endpoint("openrouter"); }
+                if ui::button(ui, icons::ROBOT, "Test Ollama").clicked() { self.test_llm_endpoint("ollama"); }
+                if ui::button(ui, icons::WRENCH, "Test llama.cpp").clicked() { self.test_llm_endpoint("llamacpp"); }
+            });
+            let res = self.llm_test.lock().unwrap().clone();
+            if !res.is_empty() { ui.label(RichText::new(res).small()); }
+        });
+
         self.save_button(ui);
+    }
+
+    fn test_llm_endpoint(&mut self, which: &str) {
+        let which = which.to_string();
+        let (or_key, llama_url) = self.repo.as_ref().map(|r| (r.env.get("OPENROUTER_API_KEY").trim().to_string(), r.env.get("LLAMA_CPP_URL").trim().to_string())).unwrap_or_default();
+        let llama_url = if llama_url.is_empty() { "http://127.0.0.1:8080".to_string() } else { llama_url };
+        *self.llm_test.lock().unwrap() = format!("Testing {which}...");
+        let out = self.llm_test.clone();
+        let ctx = self.ctx.clone();
+        std::thread::spawn(move || {
+            let t0 = std::time::Instant::now();
+            let result = match which.as_str() {
+                "openrouter" => {
+                    if or_key.is_empty() { "OpenRouter: no API key saved".to_string() }
+                    else {
+                        match ureq::get("https://openrouter.ai/api/v1/models").header("Authorization", &format!("Bearer {or_key}")).call() {
+                            Ok(r) => format!("OpenRouter: {} in {} ms", r.status(), t0.elapsed().as_millis()),
+                            Err(e) => format!("OpenRouter: error {e}"),
+                        }
+                    }
+                }
+                "ollama" => {
+                    match ureq::get("http://127.0.0.1:11434/api/tags").call() {
+                        Ok(r) => format!("Ollama: {} in {} ms", r.status(), t0.elapsed().as_millis()),
+                        Err(e) => format!("Ollama: error {e}"),
+                    }
+                }
+                "llamacpp" => {
+                    let url = format!("{}/v1/models", llama_url.trim_end_matches('/'));
+                    match ureq::get(&url).call() {
+                        Ok(r) => format!("llama.cpp: {} in {} ms", r.status(), t0.elapsed().as_millis()),
+                        Err(e) => format!("llama.cpp: error {e}"),
+                    }
+                }
+                _ => "Unknown test".to_string(),
+            };
+            *out.lock().unwrap() = result;
+            ctx.request_repaint();
+        });
     }
 
     /// The key that connects the free cloud models: paste, check, done.
