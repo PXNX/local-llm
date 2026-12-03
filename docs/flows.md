@@ -24,6 +24,7 @@ Flows are Python scripts with GUI forms and `.bat` wrappers. Most heavy flows ru
 | Auto-Subtitle / Caption | `captions/make_captions.py` | SRT/ASS captions, optional transcription, optional burn-in |
 | Localization Pack | `localize/localize_pack.py` | Translated SRT files + localization manifest |
 | Batch Pipeline Presets | `pipeline/run_pipeline.py` | Sequential scripted pipeline run + report |
+| Gallery Export | `gallery/make_gallery.py` | Browsable HTML gallery with thumbnails |
 | Brand Kit | `video/brand_kit.py` | `brand_kit.json` CI defaults |
 | Video Producer | `video/produce.py` | Template-driven branded videos |
 

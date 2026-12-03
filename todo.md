@@ -26,7 +26,7 @@
 
 ## New ideas backlog
 
-- [ ] **Contact Sheet / Gallery Export** - generate browsable HTML gallery for outputs/assets.
+- [x] **Contact Sheet / Gallery Export** - generate browsable HTML gallery for outputs/assets.
 - [ ] **Video Compare / QA Diff** - side-by-side compare, waveform/loudness, frame diff.
 - [ ] **Prompt Library / Preset Manager** - reusable prompt/preset packs across flows.
 - [ ] **Auto-chapter Highlights** - detect scene/audio changes and emit chapter markers.
@@ -48,4 +48,5 @@
 - 2026-12-03: Implemented Localization Pack workflow (LLM-translated SRT + manifest).
 - 2026-12-03: Implemented Batch Pipeline Presets workflow (JSON pipeline runner + GUI flow).
 - 2026-12-03: Released v0.6.0 (Localization Pack, Batch Pipeline Presets, LLM task fix, GUI pulse).
+- 2026-12-03: Implemented Gallery Export workflow (HTML gallery + thumbnails).
 - 2026-12-03: Released v0.4.0 (Asset Library, Podcast/Voiceover, tile hover animation).
