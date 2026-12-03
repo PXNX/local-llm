@@ -921,6 +921,9 @@ mod tests {
             sha256: None,
             gated: false,
             note: String::new(),
+            params: String::new(),
+            ram_gb: None,
+            vram_gb: None,
         }
     }
 
@@ -995,7 +998,7 @@ mod tests {
         let mut c = model("tiny.gguf", Some("https://x/tiny.gguf"), Some(5));
         c.sha256 = Some(sha.into());
         m.comfy = Arc::new(vec![c]);
-        m.ollama = Arc::new(vec![OllamaModel { model: "tiny:1b".into(), group: String::new(), used_by: String::new(), size: Some(5), suggested: false }]);
+        m.ollama = Arc::new(vec![OllamaModel { model: "tiny:1b".into(), group: String::new(), used_by: String::new(), size: Some(5), suggested: false, params: String::new(), ram_gb: None, vram_gb: None }]);
         let roots = vec![comfy.clone()];
 
         let (st, _) = m.scan(&roots, &ollama, &comfy, Vec::new());
@@ -1032,6 +1035,10 @@ mod tests {
             size: Some(4),
             url: Some("https://x/v.bin".into()),
             legacy_dir: Some("comedy/models".into()),
+            note: String::new(),
+            params: String::new(),
+            ram_gb: None,
+            vram_gb: None,
         };
         assert_eq!(scan_local(&m, &dir, &repo), Status::Missing { partial: 0 });
         write(&repo.join("comedy/models/v.bin"), 4);
