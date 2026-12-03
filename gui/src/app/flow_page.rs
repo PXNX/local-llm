@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 use std::path::Path;
+use std::sync::Arc;
 use std::time::Duration;
 
 use eframe::egui::{self, RichText};
@@ -511,10 +512,74 @@ pub(super) fn run_actions(ui: &mut egui::Ui, h: &JobHandle) {
     });
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Default)]
+pub(super) enum LogFilter { #[default] All, Warn, Error }
+
+fn actionable_fixes(lines: &std::collections::VecDeque<Line>) -> Vec<String> {
+    let text = lines.iter().rev().take(200).map(|l| l.text.to_lowercase()).collect::<Vec<_>>().join("\n");
+    let mut fixes = Vec::new();
+    if text.contains("no such file") || text.contains("not found") && text.contains("model") || text.contains("missing model") {
+        fixes.push("Missing model/file: open Models page and download required models, or check the path.".into());
+    }
+    if text.contains("port") && (text.contains("in use") || text.contains("address already in use") || text.contains("10048")) {
+        fixes.push("Port in use: stop the conflicting server/process or change the port in Settings.".into());
+    }
+    if text.contains("out of memory") || text.contains("cuda out of memory") || text.contains("oom") || text.contains("vram") {
+        fixes.push("OOM/VRAM: lower resolution/batch, close other GPU apps, unload models, or use a smaller model.".into());
+    }
+    if text.contains("permission denied") || text.contains("access is denied") {
+        fixes.push("Permission denied: close programs using the file/folder, or run with appropriate permissions.".into());
+    }
+    if text.contains("ffmpeg") && text.contains("not found") {
+        fixes.push("ffmpeg missing: install ffmpeg and ensure it is on PATH.".into());
+    }
+    fixes
+}
+
 /// Virtualized: only the visible rows are laid out, so long logs stay cheap.
 pub(super) fn log_view(ui: &mut egui::Ui, h: &JobHandle) {
-    let j = h.job.lock().unwrap();
-    log_lines(ui, &j.lines);
+    let key = ui.make_persistent_id(("log-filter", Arc::as_ptr(&h.job) as usize));
+    let mut filter = ui.data_mut(|d| d.get_temp::<LogFilter>(key)).unwrap_or_default();
+    let (lines, out_dir, _title) = {
+        let j = h.job.lock().unwrap();
+        (j.lines.clone(), j.out_dir.clone(), j.title.clone())
+    };
+    ui.horizontal_wrapped(|ui| {
+        ui.label(RichText::new("Log filter:").small().weak());
+        ui.selectable_value(&mut filter, LogFilter::All, "All");
+        ui.selectable_value(&mut filter, LogFilter::Warn, "Warnings+Errors");
+        ui.selectable_value(&mut filter, LogFilter::Error, "Errors");
+        if ui.small_button("Copy error").clicked() {
+            let err = lines.iter().rev().find(|l| matches!(l.level, Level::Error)).map(|l| l.text.clone()).unwrap_or_else(|| "No error line found".into());
+            ui.ctx().copy_text(err);
+        }
+        if ui.small_button("Open log file").clicked() {
+            let _ = std::fs::create_dir_all(&out_dir);
+            let path = out_dir.join("run.log");
+            let mut text = String::new();
+            for l in &lines { text.push_str(&format!("{} {}\n", l.time, l.text)); }
+            if std::fs::write(&path, text).is_ok() { crate::sys::open(&path); }
+        }
+        if ui.small_button("Copy all logs").clicked() {
+            let mut text = String::new();
+            for l in &lines { text.push_str(&format!("{} {}\n", l.time, l.text)); }
+            ui.ctx().copy_text(text);
+        }
+    });
+    let fixes = actionable_fixes(&lines);
+    if !fixes.is_empty() {
+        egui::Frame::new().fill(ui.visuals().faint_bg_color).corner_radius(4.0).inner_margin(6.0).show(ui, |ui| {
+            ui.label(RichText::new("Actionable fixes").small().strong());
+            for f in fixes { ui.label(RichText::new(format!("• {f}")).small()); }
+        });
+    }
+    ui.data_mut(|d| d.insert_temp(key, filter));
+    let filtered: std::collections::VecDeque<Line> = lines.into_iter().filter(|l| match filter {
+        LogFilter::All => true,
+        LogFilter::Warn => matches!(l.level, Level::Warn | Level::Error),
+        LogFilter::Error => matches!(l.level, Level::Error),
+    }).collect();
+    log_lines(ui, &filtered);
 }
 
 /// The log view for any list of lines (a flow's job or the Coding page console).
