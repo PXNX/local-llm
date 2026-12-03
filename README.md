@@ -491,3 +491,14 @@ Large models spill into system RAM / the pagefile. Close other apps and keep the
 
 Note: ComfyUI and Ollama share the 6 GB of VRAM. Don't run both at the same time
 (Ollama unloads models after 5 min idle; `ollama stop <model>` does it immediately).
+
+
+## Rust services
+
+Selected workflows can use the Rust `tools/` CLI for faster asset scanning, gallery generation, media QA, and chapter detection.
+
+- Build: `cargo build --manifest-path tools/Cargo.toml`
+- Test: `cargo test --manifest-path tools/Cargo.toml`
+- Python smoke tests: `ComfyUI_windows_portable\python_embeded\python.exe -m unittest discover -s tests -v`
+
+When the built binary exists at `tools/target/debug/local-llm-tools.exe` or `tools/target/release/local-llm-tools.exe`, the corresponding Python workflow scripts delegate to it automatically.
