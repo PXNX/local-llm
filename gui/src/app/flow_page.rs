@@ -358,10 +358,10 @@ impl App {
                 clear = true;
             }
         });
-        if let Some(p) = apply {
-            if self.cfg.forms.get_mut(id).apply_history_prompt(&p) {
-                self.notify("Prompt loaded from history".to_string(), false);
-            }
+        if let Some(p) = apply
+            && self.cfg.forms.get_mut(id).apply_history_prompt(&p)
+        {
+            self.notify("Prompt loaded from history".to_string(), false);
         }
         if clear {
             self.cfg.prompt_history.remove(&id);
