@@ -73,6 +73,8 @@ pub struct App {
     confirm_quit: bool,
     /// Model id whose "delete this file?" dialog is open.
     confirm_delete_model: Option<String>,
+    /// Filter text on the Models page.
+    models_filter: String,
     /// Storage path whose "delete this?" dialog is open.
     confirm_delete_storage: Option<std::path::PathBuf>,
     /// Set right before re-sending the close command, so that close isn't intercepted a second time.
@@ -130,6 +132,7 @@ impl App {
             confirm_cancel: None,
             confirm_quit: false,
             confirm_delete_model: None,
+            models_filter: String::new(),
             confirm_delete_storage: None,
             allow_close: false,
             env_edit: HashMap::new(),
@@ -436,6 +439,7 @@ impl App {
                 (Provider::LlamaCpp, Some(r)) => {
                     (icons::DESKTOP_TOWER, crate::llamacpp::model_id(&r.env.get(crate::llamacpp::MODEL_KEY)))
                 }
+                (Provider::LocalAI, _) => (icons::DESKTOP_TOWER, "Local AI (Ollama/llama.cpp)".into()),
                 _ => (icons::DESKTOP_TOWER, llm.ollama_model.clone()),
             };
             let weak = ui.visuals().weak_text_color();

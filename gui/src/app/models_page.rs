@@ -21,6 +21,11 @@ impl App {
             "Models",
             "Every model file in one place. Nothing is downloaded or stored twice: finished files are marked, files that already exist under another name - or as an Ollama model with the same bytes - are hard-linked instead of copied.",
         );
+        ui.horizontal_wrapped(|ui| {
+            ui.label(RichText::new("Hardware benchmark reference:").small().weak());
+            ui.hyperlink_to(RichText::new("llmdev.guide").small(), "https://llmdev.guide/");
+        });
+        ui.add_space(4.0);
 
         let dir = self.models_dir();
         ui::card(ui, |ui| {
@@ -80,6 +85,16 @@ impl App {
         ui.add_space(6.0);
 
         let active = models.busy();
+        ui.horizontal(|ui| {
+            ui.label("Filter:");
+            ui.add(egui::TextEdit::singleline(&mut self.models_filter).desired_width(220.0).hint_text("name, group, used by..."));
+            if !self.models_filter.is_empty() && ui::tool(ui, icons::CLOSE, "Clear filter").clicked() {
+                self.models_filter.clear();
+            }
+        });
+        let q = self.models_filter.trim().to_lowercase();
+        let matches = |hay: &[&str]| q.is_empty() || hay.iter().any(|h| h.to_lowercase().contains(&q));
+        ui.add_space(4.0);
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
             let mut groups: Vec<&str> = Vec::new();
             for m in models.comfy.iter() {
@@ -88,13 +103,15 @@ impl App {
                 }
             }
             for group in groups {
+                let group_has = q.is_empty() || models.comfy.iter().any(|m| m.group == group && matches(&[&m.file, &m.dir, &m.group, &m.used_by, &m.note, &m.params]));
+                if !group_has { continue; }
                 egui::CollapsingHeader::new(RichText::new(format!("ComfyUI · {group}")).strong())
-                    .default_open(!group.starts_with("Extra"))
+                    .default_open(!group.starts_with("Extra") || !q.is_empty())
                     .show(ui, |ui| {
-                        egui::Grid::new(("g", group)).num_columns(4).striped(true).spacing([12.0, 4.0]).min_col_width(70.0).show(
+                        egui::Grid::new(("g", group)).num_columns(5).striped(true).spacing([12.0, 4.0]).min_col_width(70.0).show(
                             ui,
                             |ui| {
-                                for m in models.comfy.iter().filter(|m| m.group == group) {
+                                for m in models.comfy.iter().filter(|m| m.group == group && matches(&[&m.file, &m.dir, &m.group, &m.used_by, &m.note, &m.params])) {
                                     ui.label(&m.file).on_hover_text(format!(
                                         "{}/{}\nused by: {}{}",
                                         m.dir,
@@ -103,6 +120,8 @@ impl App {
                                         if m.note.is_empty() { String::new() } else { format!("\n{}", m.note) }
                                     ));
                                     ui.label(m.size.map(sys::human).unwrap_or_else(|| "?".into()));
+                                    ui.label(model_resources(&m.params, m.ram_gb, m.vram_gb))
+                                        .on_hover_text("Parameters and estimated memory use");
                                     if let Some(id) = row_status(ui, &models, &m.id, &m.note) {
                                         self.confirm_delete_model = Some(id);
                                     }
@@ -119,15 +138,19 @@ impl App {
                 }
             }
             for group in ollama_groups {
+                let group_has = q.is_empty() || models.ollama.iter().any(|m| m.group == group && matches(&[&m.model, &m.group, &m.used_by, &m.params]));
+                if !group_has { continue; }
                 egui::CollapsingHeader::new(RichText::new(format!("Ollama · {group}")).strong())
-                    .default_open(!group.starts_with("Coding"))
+                    .default_open(!group.starts_with("Coding") || !q.is_empty())
                     .show(ui, |ui| {
-                        egui::Grid::new(("o", group)).num_columns(4).striped(true).spacing([12.0, 4.0]).min_col_width(70.0).show(
+                        egui::Grid::new(("o", group)).num_columns(5).striped(true).spacing([12.0, 4.0]).min_col_width(70.0).show(
                             ui,
                             |ui| {
-                                for m in models.ollama.iter().filter(|m| m.group == group) {
+                                for m in models.ollama.iter().filter(|m| m.group == group && matches(&[&m.model, &m.group, &m.used_by, &m.params])) {
                                     ui.label(&m.model).on_hover_text(format!("used by: {}", m.used_by));
                                     ui.label(m.size.map(|s| format!("~{}", sys::human(s))).unwrap_or_else(|| "?".into()));
+                                    ui.label(model_resources(&m.params, m.ram_gb, m.vram_gb))
+                                        .on_hover_text("Parameters and estimated memory use");
                                     if let Some(id) = row_status(ui, &models, &ollama_id(&m.model), "") {
                                         self.confirm_delete_model = Some(id);
                                     }
@@ -144,12 +167,22 @@ impl App {
                 }
             }
             for group in local_groups {
+                let group_has = q.is_empty() || models.local.iter().any(|m| m.group == group && matches(&[&m.file, &m.dir, &m.group, &m.used_by, &m.note, &m.params]));
+                if !group_has { continue; }
                 egui::CollapsingHeader::new(RichText::new(group).strong()).default_open(true).show(ui, |ui| {
-                    egui::Grid::new(("l", group)).num_columns(4).striped(true).spacing([12.0, 4.0]).min_col_width(70.0).show(ui, |ui| {
-                        for m in models.local.iter().filter(|m| m.group == group) {
-                            ui.label(&m.file).on_hover_text(format!("{}/{}\nused by: {}", m.dir, m.file, m.used_by));
+                    egui::Grid::new(("l", group)).num_columns(5).striped(true).spacing([12.0, 4.0]).min_col_width(70.0).show(ui, |ui| {
+                        for m in models.local.iter().filter(|m| m.group == group && matches(&[&m.file, &m.dir, &m.group, &m.used_by, &m.note, &m.params])) {
+                            ui.label(&m.file).on_hover_text(format!(
+                                "{}/{}\nused by: {}{}",
+                                m.dir,
+                                m.file,
+                                m.used_by,
+                                if m.note.is_empty() { String::new() } else { format!("\n{}", m.note) }
+                            ));
                             ui.label(m.size.map(sys::human).unwrap_or_else(|| "?".into()));
-                            if let Some(id) = row_status(ui, &models, &m.id, "") {
+                            ui.label(model_resources(&m.params, m.ram_gb, m.vram_gb))
+                                .on_hover_text("Parameters and estimated memory use");
+                            if let Some(id) = row_status(ui, &models, &m.id, &m.note) {
                                 self.confirm_delete_model = Some(id);
                             }
                             ui.end_row();
@@ -296,6 +329,28 @@ impl App {
                 }
             });
         });
+    }
+}
+
+fn model_resources(params: &str, ram_gb: Option<f32>, vram_gb: Option<f32>) -> String {
+    let mut parts: Vec<String> = Vec::new();
+    if !params.is_empty() {
+        parts.push(format!("{params} params"));
+    }
+    if let Some(v) = vram_gb {
+        parts.push(format!("{} VRAM", fmt_gb(v)));
+    }
+    if let Some(r) = ram_gb {
+        parts.push(format!("{} RAM", fmt_gb(r)));
+    }
+    if parts.is_empty() { "—".to_owned() } else { parts.join(" · ") }
+}
+
+fn fmt_gb(gb: f32) -> String {
+    if gb >= 10.0 || (gb - gb.round()).abs() < 0.05 {
+        format!("{:.0} GB", gb)
+    } else {
+        format!("{:.1} GB", gb)
     }
 }
 
