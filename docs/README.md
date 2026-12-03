@@ -15,3 +15,4 @@ Documentation for the local-llm workspace: GUI, flows, models, storage, and deve
 - [Changelog](../CHANGELOG.md)
 - [v0.2.2](releases/v0.2.2.md)
 - [v0.2.1](releases/v0.2.1.md)
+- [Rust tools](rust-tools.md)

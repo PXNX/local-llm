@@ -61,3 +61,12 @@
 - 2026-12-04: Implemented Frame Extractor workflow (frames/contact sheet).
 - 2026-12-04: Released v0.10.0 (Slideshow Maker, Frame Extractor).
 - 2026-12-03: Released v0.4.0 (Asset Library, Podcast/Voiceover, tile hover animation).
+
+
+## Rust services
+
+- [x] `tools/` Rust CLI crate with asset-scan, media-qa, chapters, gallery services.
+- [x] Python workflow delegation to Rust tools when binary is available.
+- [x] Rust unit/integration tests and Python e2e smoke tests.
+- [ ] Move more ffmpeg-heavy/report flows to Rust where practical.
+- [ ] Add GUI-native Rust service status/build button.
