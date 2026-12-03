@@ -633,8 +633,7 @@ impl App {
         ui.label(RichText::new("Configure MCP servers in the repo .mcp.json. Blender preset uses uvx blender-mcp (requires uv + Blender MCP addon running).").small().color(theme::muted()));
         if !self.mcp_loaded { self.load_mcp_servers(); }
         let mut remove = None;
-        for i in 0..self.mcp_servers.len() {
-            let (name, command, args) = self.mcp_servers[i].clone();
+        for (i, (name, command, args)) in self.mcp_servers.iter().cloned().enumerate() {
             ui.horizontal(|ui| {
                 ui.label(RichText::new(&name).strong());
                 ui.label(RichText::new(format!("{} {}", command, args.join(" "))).small().weak());
