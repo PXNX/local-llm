@@ -16,13 +16,13 @@
 - [x] 7. **Social Export Pack** - one video -> vertical/square/landscape/portrait exports with captions/title/brand kit.
 - [x] 8. **Asset Library/Tagger** - scan outputs/assets, metadata/tags, duplicates, manifest.
 - [ ] 9. **Batch Pipeline Presets** - multi-step pipeline across flows, queued with shared context.
-- [ ] 10. **Localization Pack** - transcript/translation -> dubbed/subtitled variants + localized metadata.
+- [x] 10. **Localization Pack** - transcript/translation -> dubbed/subtitled variants + localized metadata.
 
 ## In progress
 
 - [x] GUI/UX polish iteration (initial): confetti physics, progress shimmer, pulsing live dots, animated notices, home setup progress.
 - [ ] More GUI enhancements: animated flow cards, queue micro-interactions, richer run feedback.
-- [ ] Pick next workflow: Batch Pipeline Presets or Localization Pack.
+- [ ] Pick next workflow: Batch Pipeline Presets or a new useful workflow.
 
 ## Decision log
 
@@ -37,4 +37,5 @@
 - 2026-12-03: Implemented Social Export Pack workflow (preset exports, crop/pad, captions/title/brand).
 - 2026-12-03: Implemented Auto-Subtitle/Caption workflow (SRT/ASS, optional faster-whisper transcription, burn-in).
 - 2026-12-03: Released v0.5.0 (Social Export Pack, Auto-Subtitle/Caption).
+- 2026-12-03: Implemented Localization Pack workflow (LLM-translated SRT + manifest).
 - 2026-12-03: Released v0.4.0 (Asset Library, Podcast/Voiceover, tile hover animation).

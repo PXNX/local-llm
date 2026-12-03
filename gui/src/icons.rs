@@ -102,6 +102,7 @@ icons!(
     TOOLS,
     TROPHY,
     VECTOR_CURVE,
+    TRANSLATE,
     WAVEFORM,
     WEATHER_NIGHT,
     WEATHER_SUNNY,

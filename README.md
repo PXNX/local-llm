@@ -110,6 +110,7 @@ Detailed docs are in [`docs/`](docs/README.md): [Getting started](docs/getting-s
 | `18-podcast.bat` | Turn a script into narrated audio with chapters, SRT, optional music bed, and loudness normalization. |
 | `19-social-export.bat` | Export one video into social presets (vertical/square/landscape/portrait) with crop/pad, captions, title, and brand kit. |
 | `20-captions.bat` | Generate/style captions (SRT/ASS), optional faster-whisper transcription, optional burn-in. |
+| `21-localize.bat` | Translate SRT subtitles into target languages via LLM and produce localized SRT + manifest. |
 | `11-animate-stickers.bat` | Stickers from Flow 2 -> animated Telegram video stickers (WebM VP9 with transparency, 512 px, max 3 s, max 256 KB). Drag & drop a sticker folder (`stickers\out\<image name>\`) or `.webp` files onto it, or double-click and pick a folder. Each character acts out its own pose (the raised paw waves, the hug squeezes tighter, the dancer dances ...) with Wan 2.2 in ComfyUI, roughly 5-15 min per sticker; `--mode loop` is a quick CPU-only fallback. Result: `<sticker>.webm` next to each sticker |
 
 ### Sticker options (`2-stickers.bat photo.jpg [options]`)
