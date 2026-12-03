@@ -26,6 +26,8 @@ pub enum Provider {
     OpenCode,
     /// The llama.cpp router the GUI starts on the Coding page (`llama serve`, one GGUF)
     LlamaCpp,
+    /// LocalAI/OpenAI-compatible local server (self-hosted, local mode)
+    LocalAI,
 }
 
 impl Provider {
@@ -35,6 +37,7 @@ impl Provider {
             "openrouter" => Provider::OpenRouter,
             "opencode" => Provider::OpenCode,
             "llamacpp" | "llama-cpp" | "llama.cpp" => Provider::LlamaCpp,
+            "localai" | "local-ai" | "local_ai" => Provider::LocalAI,
             _ if has_key => Provider::OpenRouter,
             _ => Provider::Ollama,
         }
@@ -46,6 +49,7 @@ impl Provider {
             Provider::Ollama => "ollama",
             Provider::OpenCode => "opencode",
             Provider::LlamaCpp => "llamacpp",
+            Provider::LocalAI => "localai",
         }
     }
 
@@ -55,6 +59,7 @@ impl Provider {
             Provider::Ollama => "Ollama",
             Provider::OpenCode => "OpenCode Zen",
             Provider::LlamaCpp => "llama.cpp",
+            Provider::LocalAI => "Local AI",
         }
     }
 }
@@ -84,8 +89,7 @@ impl Needs {
     fn llm(&mut self, llm: &Llm) {
         match llm.provider {
             Provider::OpenRouter => self.env.push("OPENROUTER_API_KEY"),
-            Provider::OpenCode => {}
-            Provider::LlamaCpp => {}
+            Provider::OpenCode | Provider::LlamaCpp | Provider::LocalAI => {}
             Provider::Ollama => {
                 self.models.push(ollama_id(&llm.ollama_model));
                 self.servers.push(Server::Ollama);

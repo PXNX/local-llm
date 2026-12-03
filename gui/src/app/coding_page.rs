@@ -69,7 +69,7 @@ impl App {
         let current = self.flow_provider();
         let mut pick = current;
         egui::ComboBox::from_id_salt("flow-provider").selected_text(current.label()).width(200.0).show_ui(ui, |ui| {
-            for p in [Provider::Ollama, Provider::OpenCode, Provider::LlamaCpp, Provider::OpenRouter] {
+            for p in [Provider::OpenRouter, Provider::LocalAI, Provider::Ollama, Provider::LlamaCpp, Provider::OpenCode] {
                 ui.selectable_value(&mut pick, p, p.label());
             }
         });
@@ -89,6 +89,15 @@ impl App {
                 format!("{} via the llama.cpp router - start it above, it is unloaded after each run", llamacpp::display_name(&model))
             }
             Provider::OpenRouter => format!("{} via OpenRouter", env("OPENROUTER_MODEL", super::DEFAULT_OPENROUTER_MODEL)),
+            Provider::LocalAI => {
+                let llama = self.coding.lock().unwrap().llama.status.as_ref().and_then(|s| s.as_ref().ok()).is_some_and(|r| r.running);
+                if llama {
+                    let (_, model, _) = self.llama_config();
+                    format!("{} via llama.cpp (Local AI mode)", llamacpp::display_name(&model))
+                } else {
+                    format!("{} via Ollama (Local AI mode)", self.base(self.profile()))
+                }
+            }
         }
     }
 
