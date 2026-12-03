@@ -1188,6 +1188,7 @@ mod tests {
             file: "v.bin".into(),
             size: Some(4),
             url: Some("https://x/v.bin".into()),
+            sha256: None,
             legacy_dir: Some("comedy/models".into()),
             note: String::new(),
             params: String::new(),
