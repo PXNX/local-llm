@@ -26,7 +26,13 @@ pub fn primary(ui: &mut egui::Ui, enabled: bool, icon: Icon, text: &str) -> Resp
     let b = egui::Button::image_and_text(icon.image(18.0, Color32::WHITE), RichText::new(text).strong().size(15.0).color(Color32::WHITE))
         .fill(accent())
         .min_size(egui::vec2(140.0, 34.0));
-    ui.add_enabled(enabled, b)
+    let resp = ui.add_enabled(enabled, b);
+    let t = ui.ctx().animate_bool(resp.id.with("primary_hover"), resp.hovered() && enabled);
+    if t > 0.01 {
+        let c = accent();
+        ui.painter().rect(resp.rect.expand(1.0), 10.0, Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), (16.0 * t) as u8), egui::Stroke::new(1.0, Color32::from_rgba_unmultiplied(255, 255, 255, (35.0 * t) as u8)), egui::StrokeKind::Outside);
+    }
+    resp
 }
 
 /// Icon-only button with a tooltip.
@@ -44,7 +50,7 @@ pub fn status(ui: &mut egui::Ui, icon: Icon, color: Color32, text: impl Into<Str
 }
 
 pub fn card<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
-    egui::Frame::new()
+    let ir = egui::Frame::new()
         .fill(theme::surface())
         .stroke(egui::Stroke::new(1.0, theme::border()))
         .corner_radius(theme::RADIUS)
@@ -52,8 +58,14 @@ pub fn card<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
             add(ui)
-        })
-        .inner
+        });
+    let t = ui.ctx().animate_bool(ir.response.id.with("card_hover"), ir.response.hovered());
+    if t > 0.01 {
+        let c = accent();
+        let glow = Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), (10.0 * t) as u8);
+        ui.painter().rect(ir.response.rect.expand(1.0), theme::RADIUS as f32 + 1.0, glow, egui::Stroke::new(1.0, Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), (40.0 * t) as u8)), egui::StrokeKind::Outside);
+    }
+    ir.inner
 }
 
 /// A card's title row: icon, title, then whatever else the card wants on that row.

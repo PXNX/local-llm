@@ -8,6 +8,7 @@ use crate::config::Page;
 use crate::flows::FlowId;
 use crate::highlight;
 use crate::icons;
+use crate::theme;
 use crate::jobs::JobHandle;
 use crate::ui::{self, amber};
 
@@ -41,7 +42,7 @@ impl App {
             });
             ui.add_space(4.0);
             let Some((id, h)) = self.running_job().map(|(id, h)| (id, h.clone())) else {
-                ui.label(RichText::new("Nothing is running.").weak());
+                ui.horizontal(|ui| { ui.add(icons::PLAY.image(18.0, theme::faint())); ui.label(RichText::new("Nothing is running.").color(theme::muted())); });
                 return;
             };
             entry(ui, |ui| {
@@ -111,7 +112,7 @@ impl App {
         ui::card(ui, |ui| {
             ui::card_title(ui, icons::TIMER_SAND, &format!("Waiting ({})", self.queue.len()), None);
             if self.queue.is_empty() {
-                ui.label(RichText::new("Press Add to queue on any flow - also the running one - to line up more runs here.").weak());
+                ui.horizontal(|ui| { ui.add(icons::PLAYLIST_PLUS.image(18.0, theme::faint())); ui.label(RichText::new("Press Add to queue on any flow - also the running one - to line up more runs here.").color(theme::muted())); });
                 return;
             }
             ui.horizontal(|ui| {
@@ -186,7 +187,7 @@ impl App {
         ui::card(ui, |ui| {
             ui::card_title(ui, icons::HISTORY, "Finished", None);
             if done.is_empty() {
-                ui.label(RichText::new("Runs that ended since the app was started show up here.").weak());
+                ui.horizontal(|ui| { ui.add(icons::HISTORY.image(18.0, theme::faint())); ui.label(RichText::new("Runs that ended since the app was started show up here.").color(theme::muted())); });
                 return;
             }
             for (id, launch, h) in &done {
