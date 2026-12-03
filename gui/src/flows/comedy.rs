@@ -35,6 +35,8 @@ pub struct Comedy {
     /// --save-cast: keep the sketch's characters (with their voices) in the library.
     save_cast: bool,
     new_backgrounds: bool,
+    #[serde(default)]
+    force_rerender: bool,
     /// comedy/library/characters.json, re-read when the file changes.
     #[serde(skip)]
     library: Library,
@@ -57,6 +59,12 @@ pub struct Comedy {
     workers: u32,
     seed: Option<i64>,
     out: String,
+    #[serde(default)]
+    rig_name: String,
+    #[serde(default)]
+    rig_json: String,
+    #[serde(default)]
+    rig_status: String,
 }
 
 impl Default for Comedy {
@@ -70,6 +78,7 @@ impl Default for Comedy {
             cast_personality: Vec::new(),
             save_cast: false,
             new_backgrounds: false,
+            force_rerender: false,
             library: Library::default(),
             lang: "English".into(),
             seconds: 60,
@@ -89,6 +98,9 @@ impl Default for Comedy {
             workers: 0,
             seed: None,
             out: String::new(),
+            rig_name: String::new(),
+            rig_json: String::new(),
+            rig_status: String::new(),
         }
     }
 }
@@ -158,6 +170,8 @@ impl Flow for Comedy {
                 ui.horizontal(|ui| {
                     ui.checkbox(&mut self.new_backgrounds, "draw the backgrounds again")
                         .on_hover_text("a place's background is drawn once and reused by every sketch; this replaces the saved ones");
+                    ui.checkbox(&mut self.force_rerender, "force full rerender")
+                        .on_hover_text("ignore cached scene renders and render every scene again (slower, but useful after renderer changes)");
                     let scenes = root.join("comedy").join("library").join("scenes");
                     if scenes.is_dir()
                         && ui::button(ui, icons::FOLDER_OPEN, "saved backgrounds")
@@ -226,6 +240,7 @@ impl Flow for Comedy {
                 ui.end_row();
             });
         });
+        self.character_lab(ui, root);
     }
 
     fn args(&self) -> Result<Vec<String>, String> {
@@ -263,6 +278,7 @@ impl Flow for Comedy {
         }
         flag(&mut a, "--save-cast", self.save_cast);
         flag(&mut a, "--new-backgrounds", self.new_backgrounds && self.draw_missing);
+        flag(&mut a, "--force-rerender", self.force_rerender);
         flag(&mut a, "--preview", self.preview);
         if self.format != d.format {
             opt(&mut a, "--format", &self.format);
@@ -361,6 +377,99 @@ impl Flow for Comedy {
 }
 
 impl Comedy {
+    fn character_lab(&mut self, ui: &mut egui::Ui, root: &Path) {
+        egui::CollapsingHeader::new(egui::RichText::new("Character Lab · Mouth Test & Rig").strong())
+            .default_open(false)
+            .show(ui, |ui| {
+                ui.label(egui::RichText::new("Detect face/mouth anchors, save rig metadata to the character library, and quickly sanity-check mouth placement before rendering.").small().color(ui.visuals().weak_text_color()));
+                ui.add_space(6.0);
+                let mut names: Vec<String> = self.cast.iter().map(|n| n.trim().to_string()).filter(|n| !n.is_empty()).collect();
+                if names.is_empty() { names.push("(add a cast character first)".into()); }
+                if self.rig_name.trim().is_empty() { self.rig_name = names[0].clone(); }
+                ui.horizontal(|ui| {
+                    ui.label("Character");
+                    egui::ComboBox::from_id_salt("rig-char").selected_text(self.rig_name.clone()).show_ui(ui, |ui| {
+                        for n in &names { ui.selectable_value(&mut self.rig_name, n.clone(), n); }
+                    });
+                    if ui::button(ui, icons::REFRESH, "Detect rig").clicked() {
+                        self.detect_rig(root);
+                    }
+                    if ui::button(ui, icons::FOLDER_OPEN, "Load saved rig").clicked() {
+                        if let Some(rig) = self.library.get_rig(&self.rig_name) { self.rig_json = serde_json::to_string_pretty(&rig).unwrap_or_default(); self.rig_status = format!("Loaded saved rig for {}.", self.rig_name); } else { self.rig_status = "No saved rig for this character.".into(); }
+                    }
+                    if ui::button(ui, icons::CONTENT_SAVE_OUTLINE, "Save rig to library").clicked() {
+                        self.save_rig_to_library();
+                    }
+                });
+                if !self.rig_status.is_empty() {
+                    ui.label(egui::RichText::new(&self.rig_status).small());
+                }
+                ui.add_space(4.0);
+                ui.horizontal(|ui| {
+                    let img_path = self.cast.iter().enumerate().find(|(_, n)| same(n, &self.rig_name)).and_then(|(i, _)| self.cast_images.get(i)).map(|s| s.trim().to_string()).unwrap_or_default();
+                    if !img_path.is_empty() && Path::new(&img_path).is_file() {
+                        let uri = format!("file://{}", img_path.replace('\\',"/"));
+                        ui.vertical(|ui| {
+                            ui.add(egui::Image::new(uri).fit_to_exact_size(egui::vec2(220.0, 220.0)).corner_radius(6.0));
+                            ui.label(egui::RichText::new(img_path).small().weak());
+                        });
+                    }
+                    ui.vertical(|ui| {
+                        ui.label(egui::RichText::new("Rig JSON (editable)").strong());
+                        ui.add(egui::TextEdit::multiline(&mut self.rig_json).desired_rows(8).desired_width(420.0).font(egui::TextStyle::Monospace));
+                        ui.label(egui::RichText::new("Tip: adjust face/mouth arrays [x0,y0,x1,y1] or mouth [cx,cy,w] as fractions of the cropped drawing.").small().weak());
+                    });
+                });
+            });
+    }
+
+    fn detect_rig(&mut self, root: &Path) {
+        let Some((i, _)) = self.cast.iter().enumerate().find(|(_, n)| same(n, &self.rig_name)) else {
+            self.rig_status = "Select a cast character first.".into();
+            return;
+        };
+        let image = self.cast_images.get(i).map(|s| s.trim().to_string()).unwrap_or_default();
+        if image.is_empty() || !Path::new(&image).is_file() {
+            self.rig_status = "Character has no picture file. Set a picture first.".into();
+            return;
+        }
+        let py = root.join("ComfyUI_windows_portable").join("python_embeded").join("python.exe");
+        let script = root.join("comedy").join("face_rig.py");
+        let out = std::process::Command::new(if py.is_file() { py } else { PathBuf::from("python") })
+            .arg(script)
+            .arg(&image)
+            .current_dir(root)
+            .output();
+        match out {
+            Ok(o) if o.status.success() => {
+                let txt = String::from_utf8_lossy(&o.stdout).trim().to_string();
+                self.rig_json = txt;
+                self.rig_status = format!("Rig detected for {}.", self.rig_name);
+            }
+            Ok(o) => {
+                self.rig_status = format!("Rig detection failed: {}", String::from_utf8_lossy(&o.stderr).lines().last().unwrap_or("unknown error"));
+            }
+            Err(e) => self.rig_status = format!("Could not run face_rig.py: {e}"),
+        }
+    }
+
+    fn save_rig_to_library(&mut self) {
+        let name = self.rig_name.trim();
+        if name.is_empty() { self.rig_status = "No character selected.".into(); return; }
+        let rig: serde_json::Value = match serde_json::from_str(&self.rig_json) {
+            Ok(v) => v,
+            Err(e) => { self.rig_status = format!("Rig JSON invalid: {e}"); return; }
+        };
+        if self.library.position(name).is_none() {
+            let (img, personality) = self.cast.iter().enumerate().find(|(_, n)| same(n, name))
+                .map(|(i, _)| (self.cast_images.get(i).cloned().unwrap_or_default(), self.cast_personality.get(i).cloned().unwrap_or_default()))
+                .unwrap_or_default();
+            self.library.keep(name, img.trim(), personality.trim());
+        }
+        self.library.set_rig(name, rig);
+        self.rig_status = format!("Saved rig for {} to character library.", name);
+    }
+
     /// Character rows: name, optional picture (file or folder), remove; a personality line under each; then "add character".
     fn cast_rows(&mut self, ui: &mut egui::Ui, root: &Path) {
         self.cast_images.resize(self.cast.len(), String::new());
@@ -516,6 +625,17 @@ impl Library {
         let e = &self.entries[self.position(name)?];
         let text = |k: &str| e.get(k).and_then(|v| v.as_str()).unwrap_or_default().to_owned();
         Some((text("image"), text("personality")))
+    }
+
+    fn get_rig(&self, name: &str) -> Option<serde_json::Value> {
+        let e = &self.entries[self.position(name)?];
+        e.get("rig").cloned()
+    }
+
+    fn set_rig(&mut self, name: &str, rig: serde_json::Value) {
+        let Some(i) = self.position(name) else { return; };
+        self.entries[i].insert("rig".into(), rig);
+        self.write();
     }
 
     fn keep(&mut self, name: &str, image: &str, personality: &str) {

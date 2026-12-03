@@ -639,7 +639,7 @@ def _scene_keys(plan, venc):
     return keys
 
 
-def encode(plan, workers, preset, crf, tmp, cache):
+def encode(plan, workers, preset, crf, tmp, cache, force=False):
     """Renders all frames into tmp/video.mp4 (H.264, no sound). Chunks never cross a scene and are kept in
     `cache`, named by what they show: rendering again only draws the scenes that changed, and a render
     that was cancelled or crashed continues with the chunks it had finished."""
@@ -651,6 +651,10 @@ def encode(plan, workers, preset, crf, tmp, cache):
     venc = ["-c:v", "libx264", "-preset", preset, "-crf", str(crf)]
     tmp.mkdir(parents=True, exist_ok=True)
     cache.mkdir(parents=True, exist_ok=True)
+    if force:
+        for f in cache.glob("*.mp4"):
+            f.unlink(missing_ok=True)
+        print("[render ] force rerender: cleared scene cache", flush=True)
     jobs = []
     for i, (sc, key) in enumerate(zip(plan["scenes"], _scene_keys(plan, venc))):
         a = min(frames, int(math.ceil(sc["t0"] * fps)))
