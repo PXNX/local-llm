@@ -27,7 +27,7 @@
 ## New ideas backlog
 
 - [x] **Contact Sheet / Gallery Export** - generate browsable HTML gallery for outputs/assets.
-- [ ] **Video Compare / QA Diff** - side-by-side compare, waveform/loudness, frame diff.
+- [x] **Video Compare / QA Diff** - side-by-side compare, waveform/loudness, frame diff.
 - [ ] **Prompt Library / Preset Manager** - reusable prompt/preset packs across flows.
 - [x] **Auto-chapter Highlights** - detect scene/audio changes and emit chapter markers.
 - [ ] **GUI physics polish** - springy list reorder, animated card entrance, completion pulse.
@@ -52,4 +52,5 @@
 - 2026-12-03: Released v0.7.0 (Gallery Export, more GUI micro-interactions).
 - 2026-12-04: Implemented Auto-Chapters/Highlights workflow (scene/silence markers).
 - 2026-12-04: Released v0.8.0 (Auto-Chapters/Highlights, livelier GUI indicators).
+- 2026-12-04: Implemented Video Compare workflow (side-by-side/stacked).
 - 2026-12-03: Released v0.4.0 (Asset Library, Podcast/Voiceover, tile hover animation).
