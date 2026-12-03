@@ -47,8 +47,10 @@ impl App {
                     let paused = h.job.lock().unwrap().paused;
                     let plabel = if paused { "Resume process" } else { "Pause process" };
                     let picon = if paused { icons::PLAY } else { icons::PAUSE };
-                    if ui::button(ui, picon, plabel).on_hover_text("Suspend/resume the running process (OS-level, Windows)").clicked() {
-                        if let Err(e) = h.set_paused(!paused) { self.notify(format!("Pause/resume failed: {e}"), true); }
+                    if ui::button(ui, picon, plabel).on_hover_text("Suspend/resume the running process (OS-level, Windows)").clicked()
+                        && let Err(e) = h.set_paused(!paused)
+                    {
+                        self.notify(format!("Pause/resume failed: {e}"), true);
                     }
                     if cancel_button(ui) {
                         self.ask_cancel(id);
@@ -204,8 +206,26 @@ impl App {
                 });
             }
             ui.add_space(4.0);
-            if ui::button(ui, icons::DELETE_OUTLINE, "Clear the list").clicked() {
-                self.recent.retain(|(_, _, h)| h.job.lock().unwrap().running());
+            ui.horizontal(|ui| {
+                if ui::button(ui, icons::DELETE_OUTLINE, "Clear the list").clicked() {
+                    self.recent.retain(|(_, _, h)| h.job.lock().unwrap().running());
+                }
+                if ui.small_button("Clear persistent history").clicked() {
+                    self.cfg.run_history.clear();
+                }
+            });
+            if !self.cfg.run_history.is_empty() {
+                egui::CollapsingHeader::new(RichText::new(format!("Persistent history ({})", self.cfg.run_history.len())).small()).default_open(false).show(ui, |ui| {
+                    for e in self.cfg.run_history.iter().take(20) {
+                        ui.horizontal(|ui| {
+                            ui.label(RichText::new(format!("{:?}", e.flow)).small().weak());
+                            ui.label(RichText::new(&e.title).small());
+                            ui.label(RichText::new(&e.state).small().weak());
+                            ui.label(RichText::new(super::mmss(std::time::Duration::from_secs_f32(e.seconds))).small().weak());
+                            if ui.small_button("Open").clicked() { crate::jobs::open_dir(std::path::Path::new(&e.out_dir)); }
+                        });
+                    }
+                });
             }
         });
     }

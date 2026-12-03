@@ -149,6 +149,8 @@ impl App {
             ui.add_space(8.0);
             ui::card(ui, |ui| self.models_card(ui));
             ui.add_space(8.0);
+            ui::card(ui, |ui| self.project_presets_card(ui));
+            ui.add_space(8.0);
             ui::card(ui, |ui| self.editors_card(ui));
             ui.add_space(8.0);
             ui::card(ui, |ui| self.console_card(ui));
@@ -642,6 +644,12 @@ impl App {
                         if let Some(size) = m.size {
                             ui.label(RichText::new(sys::human(size)).weak().small());
                         }
+                        // capability badges
+                        let lower = m.model.to_lowercase();
+                        if lower.contains("vl") || lower.contains("vision") { ui.label(RichText::new("vision").small().color(egui::Color32::from_rgb(120,180,255))); }
+                        ui.label(RichText::new("tools").small().color(egui::Color32::from_rgb(140,220,160)));
+                        if !m.params.is_empty() { ui.label(RichText::new(&m.params).small().weak()); }
+                        if let Some(v) = m.vram_gb { ui.label(RichText::new(format!("{v:.0}GB VRAM")).small().weak()); }
                         if models.status(&id).usable() {
                             ui::status(ui, icons::CHECK_CIRCLE, green(), "downloaded");
                         } else if let Some(dl) = models.download(&id) {
@@ -679,6 +687,45 @@ impl App {
         if let Some((p, base)) = setup {
             self.setup_profile(p, base);
         }
+    }
+
+    fn project_presets_card(&mut self, ui: &mut egui::Ui) {
+        ui::card_title(ui, icons::WRENCH, "Project presets", Some("System prompt and MCP bundles"));
+        let repo_key = self.repo.as_ref().map(|r| r.paths.root.display().to_string()).unwrap_or_default();
+        if repo_key.is_empty() {
+            ui.label(RichText::new("Open a repo to save project presets.").weak());
+            return;
+        }
+        let mut prompt = self.cfg.project_system_prompts.get(&repo_key).cloned().unwrap_or_default();
+        ui.label(RichText::new("Per-project system prompt").strong());
+        if ui.add(egui::TextEdit::multiline(&mut prompt).desired_rows(4).desired_width(f32::INFINITY).hint_text("Optional system prompt for this project/repo...")).changed() {
+            if prompt.trim().is_empty() { self.cfg.project_system_prompts.remove(&repo_key); }
+            else { self.cfg.project_system_prompts.insert(repo_key.clone(), prompt.clone()); }
+            self.save_config();
+        }
+        ui.add_space(6.0);
+        ui.label(RichText::new("MCP bundle presets (applies to current MCP target)").strong());
+        ui.horizontal_wrapped(|ui| {
+            #[allow(clippy::type_complexity)]
+            let bundles: Vec<(&str, Vec<(&str,&str,&str)>)> = vec![
+                ("Coding", vec![("filesystem","npx","-y @modelcontextprotocol/server-filesystem ."), ("git","uvx","mcp-server-git --repository .")]),
+                ("Browser debug", vec![("browser","npx","-y @modelcontextprotocol/server-puppeteer"), ("filesystem","npx","-y @modelcontextprotocol/server-filesystem .")]),
+                ("Blender", vec![("blender","uvx","blender-mcp")]),
+                ("Full stack", vec![("filesystem","npx","-y @modelcontextprotocol/server-filesystem ."), ("git","uvx","mcp-server-git --repository ."), ("browser","npx","-y @modelcontextprotocol/server-puppeteer"), ("github","npx","-y @modelcontextprotocol/server-github")]),
+            ];
+            for (label, servers) in bundles {
+                if ui.small_button(label).clicked() {
+                    for (name, cmd, args) in servers {
+                        self.mcp_servers.retain(|(n, _, _)| n != name);
+                        self.mcp_servers.push((name.to_string(), cmd.to_string(), args.split_whitespace().map(str::to_string).collect()));
+                    }
+                    self.mcp_servers.sort_by(|a,b| a.0.cmp(&b.0));
+                    self.save_mcp_servers();
+                    self.notify(format!("Applied MCP bundle: {label}"), false);
+                }
+            }
+        });
+        ui.label(RichText::new("Tip: browser debugging tools are included in Browser debug/Full stack bundles. Use MCP target selector in Settings > MCP servers.").small().weak());
     }
 
     fn editors_card(&mut self, ui: &mut egui::Ui) {

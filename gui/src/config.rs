@@ -46,6 +46,22 @@ pub struct Config {
     /// Recent prompts per flow (prompt history), newest first.
     #[serde(default)]
     pub prompt_history: HashMap<FlowId, Vec<String>>,
+    /// Finished run history (persistent), newest first.
+    #[serde(default)]
+    pub run_history: Vec<RunHistoryEntry>,
+    /// Per-repo system prompt presets for coding.
+    #[serde(default)]
+    pub project_system_prompts: HashMap<String, String>,
+}
+
+#[derive(Clone, Serialize, Deserialize, Debug)]
+pub struct RunHistoryEntry {
+    pub flow: FlowId,
+    pub title: String,
+    pub state: String,
+    pub seconds: f32,
+    pub out_dir: String,
+    pub ts: u64,
 }
 
 impl Default for Config {
@@ -63,6 +79,8 @@ impl Default for Config {
             dark: true,
             presets: HashMap::new(),
             prompt_history: HashMap::new(),
+            run_history: Vec::new(),
+            project_system_prompts: HashMap::new(),
         }
     }
 }

@@ -307,6 +307,17 @@ impl App {
                     };
                     drop(j);
                     self.merge_step_history(id, steps);
+                    let secs = h.job.lock().unwrap().elapsed().as_secs_f32();
+                    let state_str = match &state { State::Finished(0) => "ok".to_string(), State::Finished(c) => format!("exit {c}"), State::Failed(e) => format!("failed: {e}"), State::Cancelled => "cancelled".to_string(), State::Running => "running".to_string() };
+                    self.cfg.run_history.insert(0, crate::config::RunHistoryEntry {
+                        flow: id,
+                        title: title.clone(),
+                        state: state_str,
+                        seconds: secs,
+                        out_dir: out_dir.display().to_string(),
+                        ts: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_secs(),
+                    });
+                    self.cfg.run_history.truncate(100);
                     if matches!(state, State::Finished(0)) {
                         self.notify(format!("{title} finished. Output: {}", out_dir.display()), false);
                     }
