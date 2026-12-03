@@ -129,18 +129,27 @@ pub fn language(ui: &mut egui::Ui, id: &str, value: &mut String) {
     });
 }
 
-/// Seed: empty = random each run.
+/// Seed: empty = random each run. Fixed seeds can be locked/randomized.
 pub fn seed(ui: &mut egui::Ui, value: &mut Option<i64>) {
     ui.horizontal(|ui| {
         let mut fixed = value.is_some();
         if ui.checkbox(&mut fixed, "fixed").changed() {
-            *value = fixed.then_some(42);
+            *value = fixed.then_some(random_seed());
         }
         match value {
             Some(v) => {
                 ui.add(egui::DragValue::new(v).range(0..=i64::from(i32::MAX)));
+                if ui.small_button("Randomize").on_hover_text("Pick a new random seed (keeps it fixed/locked)").clicked() {
+                    *v = random_seed();
+                }
             }
             None => hint(ui, "random each run"),
         }
     });
+}
+
+fn random_seed() -> i64 {
+    use std::time::{SystemTime, UNIX_EPOCH};
+    let nanos = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_nanos();
+    (nanos % (i32::MAX as u128)) as i64
 }

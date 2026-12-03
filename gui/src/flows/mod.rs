@@ -172,6 +172,14 @@ pub trait Flow {
     fn preflight(&self, _llm: &Llm, _models: &crate::models::Models) -> Vec<String> {
         Vec::new()
     }
+    /// Prompts/text inputs worth keeping in prompt history.
+    fn prompts_for_history(&self) -> Vec<String> {
+        Vec::new()
+    }
+    /// Apply a prompt from history (if supported).
+    fn apply_history_prompt(&mut self, _prompt: &str) -> bool {
+        false
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
