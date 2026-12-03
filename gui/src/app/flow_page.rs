@@ -167,7 +167,7 @@ impl App {
         ui.add_space(4.0);
         ui.horizontal(|ui| {
             ui.label(RichText::new(if running { "Running:" } else { "Last run:" }).weak());
-            run_status(ui, h, self.cfg.step_times.get(&id), ui.available_width().min(540.0) - 270.0);
+            run_status(ui, h, self.cfg.step_times.get(&id), self.cfg.bench_speed_factor, ui.available_width().min(540.0) - 270.0);
             if running && cancel_button(ui) {
                 self.ask_cancel(id);
             }
@@ -453,13 +453,13 @@ pub(super) fn cancel_button(ui: &mut egui::Ui) -> bool {
 }
 
 /// Progress bar while running, else how the run ended.
-pub(super) fn run_status(ui: &mut egui::Ui, h: &JobHandle, history: Option<&HashMap<String, f32>>, width: f32) {
+pub(super) fn run_status(ui: &mut egui::Ui, h: &JobHandle, history: Option<&HashMap<String, f32>>, speed_factor: f32, width: f32) {
     let mut j = h.job.lock().unwrap();
     let time = mmss(j.elapsed());
     match j.state.clone() {
         State::Running => {
             let frac = j.progress.fraction();
-            let eta = j.eta(history);
+            let eta = j.eta(history, speed_factor);
             let what = if j.paused {
                 "paused".to_string()
             } else {

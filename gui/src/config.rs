@@ -52,7 +52,15 @@ pub struct Config {
     /// Per-repo system prompt presets for coding.
     #[serde(default)]
     pub project_system_prompts: HashMap<String, String>,
+    /// Local model benchmark results.
+    #[serde(default)]
+    pub benchmarks: Vec<BenchmarkResult>,
+    /// Speed factor from benchmark (1.0 = baseline), used to scale ETA.
+    #[serde(default = "default_speed_factor")]
+    pub bench_speed_factor: f32,
 }
+
+fn default_speed_factor() -> f32 { 1.0 }
 
 #[derive(Clone, Serialize, Deserialize, Debug)]
 pub struct RunHistoryEntry {
@@ -61,6 +69,17 @@ pub struct RunHistoryEntry {
     pub state: String,
     pub seconds: f32,
     pub out_dir: String,
+    pub ts: u64,
+}
+
+#[derive(Clone, Serialize, Deserialize, Debug, Default)]
+pub struct BenchmarkResult {
+    pub model: String,
+    pub backend: String,
+    pub tokens_per_s: f32,
+    pub first_token_ms: f32,
+    pub vram_peak_mb: f32,
+    pub quality_score: f32,
     pub ts: u64,
 }
 
@@ -81,6 +100,8 @@ impl Default for Config {
             prompt_history: HashMap::new(),
             run_history: Vec::new(),
             project_system_prompts: HashMap::new(),
+            benchmarks: Vec::new(),
+            bench_speed_factor: 1.0,
         }
     }
 }

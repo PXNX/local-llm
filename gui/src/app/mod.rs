@@ -97,6 +97,8 @@ pub struct App {
     key_check: Arc<Mutex<settings_page::KeyCheck>>,
     free_models: Arc<Mutex<FreeModels>>,
     llm_test: Arc<Mutex<String>>,
+    bench_status: Arc<Mutex<String>>,
+    bench_result: Arc<Mutex<Option<crate::config::BenchmarkResult>>>,
     notice: Option<(String, bool, Instant)>,
     last_tick: Instant,
     saved_json: String,
@@ -152,6 +154,8 @@ impl App {
             key_check: Arc::default(),
             free_models: Arc::default(),
             llm_test: Arc::new(Mutex::new(String::new())),
+            bench_status: Arc::new(Mutex::new(String::new())),
+            bench_result: Arc::new(Mutex::new(None)),
             notice: None,
             last_tick: Instant::now(),
             saved_json,
@@ -497,7 +501,7 @@ impl App {
                     let history = self.cfg.step_times.get(&id);
                     let mut j = h.job.lock().unwrap();
                     let frac = j.progress.fraction();
-                    let eta = j.eta(history);
+                    let eta = j.eta(history, self.cfg.bench_speed_factor);
                     let text = format!(
                         "{} {}{}{waiting}",
                         j.title,

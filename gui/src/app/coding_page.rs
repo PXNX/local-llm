@@ -151,6 +151,8 @@ impl App {
             ui.add_space(8.0);
             ui::card(ui, |ui| self.project_presets_card(ui));
             ui.add_space(8.0);
+            ui::card(ui, |ui| self.benchmark_card(ui));
+            ui.add_space(8.0);
             ui::card(ui, |ui| self.editors_card(ui));
             ui.add_space(8.0);
             ui::card(ui, |ui| self.console_card(ui));
@@ -726,6 +728,104 @@ impl App {
             }
         });
         ui.label(RichText::new("Tip: browser debugging tools are included in Browser debug/Full stack bundles. Use MCP target selector in Settings > MCP servers.").small().weak());
+    }
+
+    fn benchmark_card(&mut self, ui: &mut egui::Ui) {
+        ui::card_title(ui, icons::ROCKET_LAUNCH, "Local model benchmark", Some("tokens/s, latency, VRAM, quality"));
+        // pick up finished result
+        let finished = self.bench_result.lock().unwrap().take();
+        if let Some(res) = finished {
+            self.cfg.bench_speed_factor = (res.tokens_per_s / 10.0).clamp(0.25, 4.0);
+            self.cfg.benchmarks.insert(0, res);
+            self.cfg.benchmarks.truncate(20);
+            self.save_config();
+        }
+        let installed = self.coding.lock().unwrap().installed.clone().unwrap_or_default();
+        let mut candidates: Vec<String> = installed.into_iter().filter(|m| !m.starts_with("local-coder:")).collect();
+        let (_, llama_model, _) = self.llama_config();
+        let llama_label = format!("llama.cpp: {}", llamacpp::display_name(&llama_model));
+        if !candidates.iter().any(|c| c == &llama_model) { candidates.insert(0, llama_label.clone()); }
+        if candidates.is_empty() { ui.label(RichText::new("No local models found.").weak()); return; }
+        let selected = self.cfg.project_system_prompts.get("__bench_model__").cloned().unwrap_or_else(|| candidates[0].clone());
+        let mut pick = selected.clone();
+        egui::ComboBox::from_id_salt("bench-model").selected_text(&pick).width(280.0).show_ui(ui, |ui| {
+            for c in &candidates { ui.selectable_value(&mut pick, c.clone(), c); }
+        });
+        if pick != selected { self.cfg.project_system_prompts.insert("__bench_model__".into(), pick.clone()); self.save_config(); }
+        let status = self.bench_status.lock().unwrap().clone();
+        ui.horizontal(|ui| {
+            if ui::button(ui, icons::PLAY, "Run benchmark").on_hover_text("Runs 3 quick prompts and measures speed/latency/VRAM/quality").clicked() {
+                let model = pick.clone();
+                let is_llama = model.starts_with("llama.cpp:");
+                let actual_model = if is_llama { llama_model.clone() } else { model.clone() };
+                let (llama_url, _, _) = self.llama_config();
+                let bench_status = self.bench_status.clone();
+                let bench_result = self.bench_result.clone();
+                let ctx = self.ctx.clone();
+                let health = self.health.clone();
+                *bench_status.lock().unwrap() = format!("Benchmarking {actual_model}...");
+                std::thread::spawn(move || {
+                    let prompts = [
+                        "Reply in JSON: {\"ok\":true,\"name\":\"test\"}",
+                        "Write one sentence explaining what a GPU is.",
+                        "Return JSON with keys summary and score for: 'Local LLMs are fast'.",
+                    ];
+                    let mut tps_sum = 0.0f32; let mut ttft_sum = 0.0f32; let mut quality = 0.0f32; let mut n = 0.0f32; let mut vram_peak = 0.0f32;
+                    for p in prompts {
+                        let t0 = std::time::Instant::now();
+                        if let Some(s) = health.latest() && let Some(g) = &s.gpu { vram_peak = vram_peak.max(g.vram_used as f32 / (1024.0*1024.0)); }
+                        let resp = if is_llama {
+                            let url = format!("{}/v1/chat/completions", llama_url.trim_end_matches('/'));
+                            ureq::post(&url).send_json(serde_json::json!({"model": actual_model, "messages":[{"role":"user","content":p}], "temperature":0.2, "max_tokens":120}))
+                                .ok().and_then(|r| r.into_body().read_json::<serde_json::Value>().ok())
+                        } else {
+                            ureq::post("http://127.0.0.1:11434/api/generate").send_json(serde_json::json!({"model": actual_model, "prompt": p, "stream": false, "options":{"temperature":0.2, "num_predict":120}}))
+                                .ok().and_then(|r| r.into_body().read_json::<serde_json::Value>().ok())
+                        };
+                        let elapsed = t0.elapsed().as_secs_f32().max(0.001);
+                        if let Some(s) = health.latest() && let Some(g) = &s.gpu { vram_peak = vram_peak.max(g.vram_used as f32 / (1024.0*1024.0)); }
+                        if let Some(v) = resp {
+                            let text = v["response"].as_str().or_else(|| v["choices"][0]["message"]["content"].as_str()).unwrap_or("");
+                            let eval_count = v["eval_count"].as_f64().unwrap_or((text.split_whitespace().count() as f64) * 1.3) as f32;
+                            let eval_dur = v["eval_duration"].as_f64().unwrap_or(0.0) as f32 / 1_000_000_000.0;
+                            let prompt_dur = v["prompt_eval_duration"].as_f64().unwrap_or(0.0) as f32 / 1_000_000.0;
+                            let tps = if eval_dur > 0.0 { eval_count / eval_dur } else { eval_count / elapsed };
+                            let ttft = if prompt_dur > 0.0 { prompt_dur } else { elapsed * 300.0 };
+                            tps_sum += tps; ttft_sum += ttft; n += 1.0;
+                            let mut q = 40.0f32;
+                            if !text.trim().is_empty() { q += 20.0; }
+                            if text.to_lowercase().contains("json") || text.contains('{') { q += 20.0; }
+                            if text.len() > 20 { q += 20.0; }
+                            quality += q.min(100.0);
+                        } else {
+                            *bench_status.lock().unwrap() = format!("Benchmark failed for {actual_model} (no response)"); ctx.request_repaint(); return;
+                        }
+                    }
+                    let result = crate::config::BenchmarkResult {
+                        model: actual_model.clone(),
+                        backend: if is_llama { "llama.cpp".into() } else { "ollama".into() },
+                        tokens_per_s: if n>0.0 { tps_sum/n } else { 0.0 },
+                        first_token_ms: if n>0.0 { ttft_sum/n } else { 0.0 },
+                        vram_peak_mb: vram_peak,
+                        quality_score: if n>0.0 { quality/n } else { 0.0 },
+                        ts: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_secs(),
+                    };
+                    *bench_status.lock().unwrap() = format!("Benchmark done: {:.1} tok/s, {:.0} ms TTFT, {:.0} MB VRAM peak, quality {:.0}/100", result.tokens_per_s, result.first_token_ms, result.vram_peak_mb, result.quality_score);
+                    *bench_result.lock().unwrap() = Some(result);
+                    ctx.request_repaint();
+                });
+            }
+            if !status.is_empty() { ui.label(RichText::new(status).small()); }
+        });
+        if let Some(last) = self.cfg.benchmarks.first() {
+            ui.add_space(4.0);
+            ui.label(RichText::new(format!("Latest: {} ({}) - {:.1} tok/s, {:.0} ms first token, {:.0} MB VRAM peak, quality {:.0}/100", last.model, last.backend, last.tokens_per_s, last.first_token_ms, last.vram_peak_mb, last.quality_score)).small());
+            ui.label(RichText::new(format!("ETA speed factor: {:.2}x (fed into ETA calculation)", self.cfg.bench_speed_factor)).small().weak());
+            let rec = if last.tokens_per_s > 20.0 { "Fast model: good for interactive coding/captioning." }
+                else if last.tokens_per_s > 8.0 { "Balanced: good default for local flows." }
+                else { "Slow: prefer for quality tasks, reduce context or use smaller model for speed." };
+            ui.label(RichText::new(format!("Recommendation: {rec}")).small().color(theme::muted()));
+        }
     }
 
     fn editors_card(&mut self, ui: &mut egui::Ui) {

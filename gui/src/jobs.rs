@@ -172,10 +172,11 @@ impl Job {
     /// counts, ...); otherwise - most of a run, e.g. the writing/casting/voicing stages that have no
     /// counter - this flow's historical total from past runs minus elapsed so far. Recomputed every
     /// 3 s so the number doesn't jitter.
-    pub fn eta(&mut self, history: Option<&HashMap<String, f32>>) -> Option<Duration> {
+    pub fn eta(&mut self, history: Option<&HashMap<String, f32>>, speed_factor: f32) -> Option<Duration> {
         let now = Instant::now();
         if self.eta.is_none_or(|(at, _)| now - at > Duration::from_secs(3)) {
             let elapsed = self.elapsed().as_secs_f32();
+            let factor = if speed_factor.is_finite() && speed_factor > 0.0 { speed_factor } else { 1.0 };
             let remaining = match self.progress.fraction() {
                 Some(f) if f >= 0.01 => elapsed * (1.0 - f) / f,
                 _ => {
@@ -183,10 +184,10 @@ impl Job {
                     if total <= elapsed {
                         return None;
                     }
-                    total - elapsed
+                    (total - elapsed) / factor
                 }
             };
-            self.eta = Some((now, Duration::from_secs_f32(remaining)));
+            self.eta = Some((now, Duration::from_secs_f32(remaining.max(0.0))));
         }
         let (at, eta) = self.eta?;
         Some(eta.saturating_sub(now - at))
