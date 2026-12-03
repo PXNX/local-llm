@@ -42,6 +42,8 @@ impl App {
             );
         });
         ui.add_space(6.0);
+        self.storage_overview(ui, &models, &dir);
+        ui.add_space(6.0);
 
         // everything the flows need with the current settings
         let needed: Vec<String> = FlowId::ALL.iter().flat_map(|id| self.needs(*id).models).collect::<BTreeSet<_>>().into_iter().collect();
@@ -101,7 +103,9 @@ impl App {
                                         if m.note.is_empty() { String::new() } else { format!("\n{}", m.note) }
                                     ));
                                     ui.label(m.size.map(sys::human).unwrap_or_else(|| "?".into()));
-                                    row_status(ui, &models, &m.id, &m.note);
+                                    if let Some(id) = row_status(ui, &models, &m.id, &m.note) {
+                                        self.confirm_delete_model = Some(id);
+                                    }
                                     ui.end_row();
                                 }
                             },
@@ -124,7 +128,9 @@ impl App {
                                 for m in models.ollama.iter().filter(|m| m.group == group) {
                                     ui.label(&m.model).on_hover_text(format!("used by: {}", m.used_by));
                                     ui.label(m.size.map(|s| format!("~{}", sys::human(s))).unwrap_or_else(|| "?".into()));
-                                    row_status(ui, &models, &ollama_id(&m.model), "");
+                                    if let Some(id) = row_status(ui, &models, &ollama_id(&m.model), "") {
+                                        self.confirm_delete_model = Some(id);
+                                    }
                                     ui.end_row();
                                 }
                             },
@@ -143,7 +149,9 @@ impl App {
                         for m in models.local.iter().filter(|m| m.group == group) {
                             ui.label(&m.file).on_hover_text(format!("{}/{}\nused by: {}", m.dir, m.file, m.used_by));
                             ui.label(m.size.map(sys::human).unwrap_or_else(|| "?".into()));
-                            row_status(ui, &models, &m.id, "");
+                            if let Some(id) = row_status(ui, &models, &m.id, "") {
+                                self.confirm_delete_model = Some(id);
+                            }
                             ui.end_row();
                         }
                     });
@@ -153,6 +161,68 @@ impl App {
         if active {
             ui.ctx().request_repaint_after(Duration::from_millis(250));
         }
+    }
+
+    fn storage_overview(&mut self, ui: &mut egui::Ui, models: &Models, dir: &std::path::Path) {
+        let st = models.storage();
+        ui::card(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.add(icons::DATABASE.image(18.0, ui::accent()));
+                ui.label(RichText::new("Storage overview").strong());
+                if st.scanning {
+                    ui.spinner();
+                    ui.label(RichText::new("scanning...").small().weak());
+                }
+                if ui::button(ui, icons::REFRESH, "Scan storage").clicked() {
+                    models.scan_storage();
+                }
+            });
+            let free = st.free_bytes.or_else(|| sys::free_space(dir));
+            let used = st.total_bytes;
+            if let Some(free) = free {
+                let total_disk = used.saturating_add(free);
+                if total_disk > 0 {
+                    let frac = used as f32 / total_disk as f32;
+                    let text = format!("{} used in models folder · {} free on disk", sys::human(used), sys::human(free));
+                    ui::progress(ui, Some(frac), ui.available_width().min(520.0), &text, ui::level_color(frac));
+                }
+            } else {
+                ui.label(RichText::new(format!("{} used in models folder", sys::human(used))).weak());
+            }
+
+            if !st.entries.is_empty() {
+                ui.add_space(4.0);
+                egui::Grid::new("storage_overview_grid").num_columns(4).striped(true).spacing([12.0, 4.0]).show(ui, |ui| {
+                    ui.label(RichText::new("Location").strong());
+                    ui.label(RichText::new("Size").strong());
+                    ui.label(RichText::new("Path").strong());
+                    ui.label(RichText::new("").strong());
+                    ui.end_row();
+                    for e in &st.entries {
+                        let name = if e.managed { e.label.clone() } else { e.label.clone() };
+                        ui.label(&name);
+                        ui.label(sys::human(e.bytes));
+                        let path_str = e.path.display().to_string();
+                        if ui.link(RichText::new(&path_str).small()).on_hover_text("open in Explorer").clicked() {
+                            if e.path.is_dir() { sys::open(&e.path); } else { crate::jobs::open_dir(&e.path); }
+                        }
+                        ui.horizontal(|ui| {
+                            if e.managed {
+                                let tip = if e.path.is_dir() { "delete this folder and its contents" } else { "delete this file" };
+                                if ui::tool(ui, icons::DELETE_OUTLINE, tip).clicked() {
+                                    self.confirm_delete_storage = Some(e.path.clone());
+                                }
+                            } else {
+                                ui.label(RichText::new("old store").small().weak());
+                            }
+                        });
+                        ui.end_row();
+                    }
+                });
+            } else if !st.scanning {
+                ui.label(RichText::new("No storage data yet - click Scan storage.").small().weak());
+            }
+        });
     }
 
     /// Offers to move files into the configured folders, and shows the move while it runs.
@@ -229,7 +299,8 @@ impl App {
     }
 }
 
-fn row_status(ui: &mut egui::Ui, models: &Models, id: &str, note: &str) {
+fn row_status(ui: &mut egui::Ui, models: &Models, id: &str, note: &str) -> Option<String> {
+    let mut delete = None;
     match models.download(id) {
         Some(Dl::Queued) => {
             ui::status(ui, icons::TIMER_SAND, egui::Color32::GRAY, "waiting");
@@ -308,6 +379,9 @@ fn row_status(ui: &mut egui::Ui, models: &Models, id: &str, note: &str) {
                             models.enqueue(id, Task::Replace);
                         }
                     }
+                    if ui::tool(ui, icons::DELETE_OUTLINE, "delete from disk").clicked() {
+                        delete = Some(id.to_owned());
+                    }
                 }
                 Status::Linkable(_) => {
                     if ui::button(ui, icons::LINK_VARIANT, "Link").clicked() {
@@ -318,6 +392,9 @@ fn row_status(ui: &mut egui::Ui, models: &Models, id: &str, note: &str) {
                     if ui::button(ui, icons::DOWNLOAD, if *partial > 0 { "Resume" } else { "Download" }).clicked() {
                         models.enqueue(id, Task::Download);
                     }
+                    if *partial > 0 && ui::tool(ui, icons::DELETE_OUTLINE, "delete partial download").clicked() {
+                        delete = Some(id.to_owned());
+                    }
                 }
                 Status::Manual => {
                     ui.label(RichText::new(note).small().color(amber()));
@@ -326,4 +403,5 @@ fn row_status(ui: &mut egui::Ui, models: &Models, id: &str, note: &str) {
             });
         }
     }
+    delete
 }

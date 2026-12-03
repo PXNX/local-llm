@@ -71,6 +71,10 @@ pub struct App {
     confirm_cancel: Option<(FlowId, JobHandle)>,
     /// "Quit while a flow is running?" dialog is open.
     confirm_quit: bool,
+    /// Model id whose "delete this file?" dialog is open.
+    confirm_delete_model: Option<String>,
+    /// Storage path whose "delete this?" dialog is open.
+    confirm_delete_storage: Option<std::path::PathBuf>,
     /// Set right before re-sending the close command, so that close isn't intercepted a second time.
     allow_close: bool,
     /// Unsaved text typed into env var fields (setup dialog and settings).
@@ -125,6 +129,8 @@ impl App {
             prompted: None,
             confirm_cancel: None,
             confirm_quit: false,
+            confirm_delete_model: None,
+            confirm_delete_storage: None,
             allow_close: false,
             env_edit: HashMap::new(),
             revealed: HashSet::new(),
@@ -377,6 +383,7 @@ impl App {
             && let Some(r) = &self.repo
         {
             r.models.rescan();
+            r.models.scan_storage();
         }
     }
 
@@ -604,6 +611,91 @@ impl App {
         }
     }
 
+    fn confirm_delete_model_dialog(&mut self, ctx: &egui::Context) {
+        let Some(id) = self.confirm_delete_model.clone() else { return };
+        let Some(r) = &self.repo else { self.confirm_delete_model = None; return };
+        let name = id.strip_prefix("ollama:").map(str::to_owned)
+            .or_else(|| r.models.comfy_model(&id).map(|m| format!("{}/{}", m.dir, m.file)))
+            .or_else(|| r.models.local_model(&id).map(|m| format!("{}/{}", m.dir, m.file)))
+            .unwrap_or_else(|| id.clone());
+        let mut close = false;
+        let mut delete = false;
+        let modal = egui::Modal::new(egui::Id::new("confirm_delete_model")).show(ctx, |ui| {
+            ui.set_width(360.0);
+            ui.heading("Delete model file?");
+            ui.label(format!("This removes {name} from disk. You can download it again later."));
+            if id.starts_with("ollama:") {
+                ui.add_space(4.0);
+                ui.label(RichText::new("Ollama: uses `ollama rm` when Ollama is running; otherwise removes the manifest only.").small().weak());
+            }
+            ui.add_space(10.0);
+            ui.horizontal(|ui| {
+                if ui.add(egui::Button::image_and_text(icons::DELETE_OUTLINE.image(16.0, red()), RichText::new("Delete").color(red()))).clicked() {
+                    delete = true;
+                }
+                if ui.button("Cancel").clicked() {
+                    close = true;
+                }
+            });
+        });
+        if modal.should_close() { close = true; }
+        if delete {
+            let models = r.models.clone();
+            let result = models.delete_model(&id);
+            self.confirm_delete_model = None;
+            match result {
+                Ok(()) => {
+                    self.notify(format!("Deleted {name}"), false);
+                    models.rescan();
+                    models.scan_storage();
+                }
+                Err(e) => self.notify(format!("Could not delete {name}: {e}"), true),
+            }
+        } else if close {
+            self.confirm_delete_model = None;
+        }
+    }
+
+    fn confirm_delete_storage_dialog(&mut self, ctx: &egui::Context) {
+        let Some(path) = self.confirm_delete_storage.clone() else { return };
+        let Some(r) = &self.repo else { self.confirm_delete_storage = None; return };
+        let name = path.file_name().unwrap_or_default().to_string_lossy().to_owned();
+        let size = if path.is_dir() { crate::models::store::dir_size(&path) } else { std::fs::metadata(&path).map_or(0, |m| m.len()) };
+        let mut close = false;
+        let mut delete = false;
+        let modal = egui::Modal::new(egui::Id::new("confirm_delete_storage")).show(ctx, |ui| {
+            ui.set_width(380.0);
+            ui.heading("Delete from models folder?");
+            ui.label(format!("Delete {name} ({})? This cannot be undone.", crate::sys::human(size)));
+            ui.label(RichText::new(path.display().to_string()).small().weak());
+            ui.add_space(10.0);
+            ui.horizontal(|ui| {
+                if ui.add(egui::Button::image_and_text(icons::DELETE_OUTLINE.image(16.0, red()), RichText::new("Delete").color(red()))).clicked() {
+                    delete = true;
+                }
+                if ui.button("Cancel").clicked() {
+                    close = true;
+                }
+            });
+        });
+        if modal.should_close() { close = true; }
+        if delete {
+            let models = r.models.clone();
+            let result = models.delete_path(&path);
+            self.confirm_delete_storage = None;
+            match result {
+                Ok(()) => {
+                    self.notify(format!("Deleted {name}"), false);
+                    models.rescan();
+                    models.scan_storage();
+                }
+                Err(e) => self.notify(format!("Could not delete {name}: {e}"), true),
+            }
+        } else if close {
+            self.confirm_delete_storage = None;
+        }
+    }
+
     fn notice_ui(&mut self, ctx: &egui::Context) {
         let Some((text, error, at)) = &self.notice else { return };
         if at.elapsed() > Duration::from_secs(8) {
@@ -728,6 +820,14 @@ impl eframe::App for App {
         if self.confirm_cancel.is_some() {
             let ctx = ui.ctx().clone();
             self.confirm_cancel_dialog(&ctx);
+        }
+        if self.confirm_delete_model.is_some() {
+            let ctx = ui.ctx().clone();
+            self.confirm_delete_model_dialog(&ctx);
+        }
+        if self.confirm_delete_storage.is_some() {
+            let ctx = ui.ctx().clone();
+            self.confirm_delete_storage_dialog(&ctx);
         }
         if self.confirm_quit {
             let ctx = ui.ctx().clone();

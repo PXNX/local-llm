@@ -197,6 +197,50 @@ pub fn remove_extra_paths(comfy: &Path) {
     }
 }
 
+/// Total size of all files below `dir` (follows no symlinks; counts hard-linked files by their bytes).
+pub fn dir_size(dir: &Path) -> u64 {
+    let mut total = 0u64;
+    let mut stack = vec![dir.to_path_buf()];
+    while let Some(d) = stack.pop() {
+        let Ok(entries) = fs::read_dir(&d) else { continue };
+        for e in entries.flatten() {
+            let p = e.path();
+            let Ok(meta) = fs::symlink_metadata(&p) else { continue };
+            if meta.is_dir() {
+                stack.push(p);
+            } else if meta.is_file() {
+                total += meta.len();
+            }
+        }
+    }
+    total
+}
+
+/// Deletes a file and its download markers (`.done`, `.part`).
+pub fn remove_file_and_markers(path: &Path) -> Result<(), String> {
+    let mut errs = Vec::new();
+    for p in [path.to_path_buf(), done_marker_path(path), part_marker_path(path)] {
+        if p.exists() {
+            if let Err(e) = fs::remove_file(&p) {
+                errs.push(format!("{}: {e}", p.display()));
+            }
+        }
+    }
+    if errs.is_empty() { Ok(()) } else { Err(errs.join("; ")) }
+}
+
+pub(crate) fn done_marker_path(p: &Path) -> PathBuf {
+    let mut s = p.as_os_str().to_owned();
+    s.push(".done");
+    PathBuf::from(s)
+}
+
+pub(crate) fn part_marker_path(p: &Path) -> PathBuf {
+    let mut s = p.as_os_str().to_owned();
+    s.push(".part");
+    PathBuf::from(s)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
