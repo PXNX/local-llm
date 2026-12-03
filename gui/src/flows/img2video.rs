@@ -24,6 +24,7 @@ pub struct Img2Video {
     steps: u32,
     cfg: f32,
     seed: Option<i64>,
+    backend: String,
     out: String,
 }
 
@@ -43,6 +44,7 @@ impl Default for Img2Video {
             steps: 20,
             cfg: 5.0,
             seed: None,
+            backend: "wan".into(),
             out: String::new(),
         }
     }
@@ -61,6 +63,14 @@ impl Flow for Img2Video {
 
     fn ui(&mut self, ui: &mut egui::Ui, _root: &Path) {
         w::form(ui, "img2video", |ui| {
+            w::label(ui, "Backend", "Wan uses ComfyUI diffusion; Blender generates a 3D/scripted render via Blender CLI");
+            w::choice(
+                ui,
+                "backend",
+                &mut self.backend,
+                &[("wan", "Wan 2.2 (ComfyUI)"), ("blender", "Blender (3D render script)")],
+            );
+            ui.end_row();
             w::label(ui, "Start from", "the same model animates a picture or makes a clip from a description alone");
             ui.horizontal(|ui| {
                 ui.radio_value(&mut self.from_text, false, "an image");
@@ -134,6 +144,9 @@ impl Flow for Img2Video {
     fn args(&self) -> Result<Vec<String>, String> {
         let d = Img2Video::default();
         let mut a = Vec::new();
+        if self.backend != d.backend {
+            opt(&mut a, "--backend", &self.backend);
+        }
         if self.from_text {
             if self.text.trim().is_empty() {
                 return Err("describe the clip".into());
@@ -170,7 +183,9 @@ impl Flow for Img2Video {
         if written < self.count {
             n.llm(llm);
         }
-        n.comfy(WAN5B);
+        if self.backend != "blender" {
+            n.comfy(WAN5B);
+        }
         n
     }
 
