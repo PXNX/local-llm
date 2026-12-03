@@ -220,11 +220,10 @@ pub fn dir_size(dir: &Path) -> u64 {
 pub fn remove_file_and_markers(path: &Path) -> Result<(), String> {
     let mut errs = Vec::new();
     for p in [path.to_path_buf(), done_marker_path(path), part_marker_path(path)] {
-        if p.exists() {
-            if let Err(e) = fs::remove_file(&p) {
+        if p.exists()
+            && let Err(e) = fs::remove_file(&p) {
                 errs.push(format!("{}: {e}", p.display()));
             }
-        }
     }
     if errs.is_empty() { Ok(()) } else { Err(errs.join("; ")) }
 }
