@@ -35,7 +35,7 @@ def _envelope(audio, fps, sr=44100):
     return out
 
 
-def build(script, sprites, voice_fn, W, H, fps, end_card=True, subtitles=True, handle="", seed=0, bg_paths=None):
+def build(script, sprites, voice_fn, W, H, fps, end_card=True, subtitles=True, handle="", seed=0, bg_paths=None, brand_kit=None):
     """sprites: {name: {state: path|None}} (faces for characters, normal/fire/damaged for things).
     voice_fn(text, member) -> mono audio. Returns (plan, dialogue [(t, audio, pan)], effects [(t, name)])."""
     names = {m["name"]: m for m in script["cast"]}
@@ -43,7 +43,7 @@ def build(script, sprites, voice_fn, W, H, fps, end_card=True, subtitles=True, h
     vertical = H > W
     char_h = H * (0.40 if vertical else 0.62)
     plan = {"W": W, "H": H, "fps": fps, "title": script["title"], "handle": handle, "subtitles": subtitles,
-            "scenes": [], "lines": [], "end": None, "sprites": sprites}
+            "scenes": [], "lines": [], "end": None, "sprites": sprites, "brand_kit": brand_kit or {}}
     dialogue, effects = [], []
     t = 0.0
     scenes = list(script["scenes"])

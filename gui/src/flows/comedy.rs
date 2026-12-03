@@ -53,6 +53,8 @@ pub struct Comedy {
     subtitles: bool,
     end_card: bool,
     handle: String,
+    #[serde(default)]
+    brand_kit: String,
     voice_engine: String,
     /// --tts-model: which Hugging Face TTS checkpoint --voice-engine hf runs.
     tts_model: String,
@@ -97,6 +99,7 @@ impl Default for Comedy {
             subtitles: true,
             end_card: true,
             handle: String::new(),
+            brand_kit: String::new(),
             voice_engine: "auto".into(),
             tts_model: String::new(),
             workers: 0,
@@ -218,6 +221,9 @@ impl Flow for Comedy {
             w::label(ui, "Channel name", "shown top right");
             ui.add(egui::TextEdit::singleline(&mut self.handle).hint_text("e.g. @mychannel"));
             ui.end_row();
+            w::label(ui, "Brand kit", "optional brand_kit.json from Brand Kit flow - applies handle/outro/CI defaults");
+            w::file(ui, &mut self.brand_kit, ("JSON", &["json"]), "brand_kit.json");
+            ui.end_row();
         });
         egui::CollapsingHeader::new("Advanced").show(ui, |ui| {
             w::form(ui, "comedy-adv", |ui| {
@@ -303,6 +309,7 @@ impl Flow for Comedy {
         flag(&mut a, "--no-subtitles", !self.subtitles);
         flag(&mut a, "--no-end-card", !self.end_card);
         opt(&mut a, "--handle", &self.handle);
+        opt(&mut a, "--brand-kit", &self.brand_kit);
         if self.voice_engine != d.voice_engine {
             opt(&mut a, "--voice-engine", &self.voice_engine);
         }
