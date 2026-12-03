@@ -438,14 +438,49 @@ impl App {
                 ui.label(RichText::new("No storage data yet - click Scan storage.").small().weak());
             }
 
-            // Simple duplicate finder: same size entries
+            // Duplicate finder: same-size heuristic + content hash scan
             let mut by_size: std::collections::BTreeMap<u64, Vec<&crate::models::StorageEntry>> = std::collections::BTreeMap::new();
             for e in &st.entries {
                 if e.bytes >= 1024 * 1024 { by_size.entry(e.bytes).or_default().push(e); }
             }
             let dups: Vec<_> = by_size.into_iter().filter(|(_, v)| v.len() > 1).collect();
+            let hash_scan = models.hash_scan_state();
+            let hash_dups = models.hash_duplicates();
+            ui.add_space(4.0);
+            ui.horizontal_wrapped(|ui| {
+                ui.label(RichText::new("Duplicates").small().strong());
+                if hash_scan.scanning {
+                    if ui.small_button("Cancel hash scan").clicked() { models.cancel_hash_duplicate_scan(); }
+                } else if ui.small_button("Scan by content hash").clicked() {
+                    models.start_hash_duplicate_scan();
+                }
+            });
+            if hash_scan.scanning || hash_scan.total > 0 || !hash_scan.message.is_empty() {
+                ui.label(RichText::new(format!("Content-hash scan: {} ({}/{})", hash_scan.message, hash_scan.scanned, hash_scan.total)).small().weak());
+                if hash_scan.bytes_total > 0 {
+                    ui.add(egui::ProgressBar::new((hash_scan.bytes_done as f32 / hash_scan.bytes_total.max(1) as f32).clamp(0.0,1.0)).show_percentage());
+                }
+            }
+            if !hash_dups.is_empty() {
+                egui::CollapsingHeader::new(RichText::new(format!("Content-hash duplicates: {} groups", hash_dups.len())).small().color(amber()))
+                    .default_open(true)
+                    .show(ui, |ui| {
+                        ui.label(RichText::new("Exact byte-identical files (sha256). Verify before deleting.").small().weak());
+                        for g in hash_dups.iter().take(20) {
+                            ui.label(RichText::new(format!("{} - {} files - {}", sys::human(g.size), g.paths.len(), &g.sha256[..12.min(g.sha256.len())])).small().strong());
+                            for p in &g.paths {
+                                let managed = st.entries.iter().any(|e| e.path == *p && e.managed);
+                                ui.horizontal(|ui| {
+                                    ui.label(RichText::new(p.display().to_string()).small());
+                                    if managed && ui.small_button("Delete").clicked() {
+                                        self.confirm_delete_storage = Some(p.clone());
+                                    }
+                                });
+                            }
+                        }
+                    });
+            }
             if !dups.is_empty() {
-                ui.add_space(4.0);
                 egui::CollapsingHeader::new(RichText::new(format!("Possible duplicates (same size): {} groups", dups.len())).small().color(amber()))
                     .default_open(false)
                     .show(ui, |ui| {
@@ -640,7 +675,9 @@ fn row_status(ui: &mut egui::Ui, models: &Models, id: &str, note: &str) -> Optio
                     {
                         models.enqueue(id, Task::Share);
                     }
-                    if models.comfy_model(id).is_some_and(|m| m.sha256.is_some())
+                    let has_sha = models.comfy_model(id).is_some_and(|m| m.sha256.is_some())
+                        || models.local_model(id).is_some_and(|m| m.sha256.is_some());
+                    if has_sha
                         && ui::button(ui, icons::CHECK_CIRCLE, "Verify")
                             .on_hover_text("verify file integrity against sha256 from models.json")
                             .clicked()

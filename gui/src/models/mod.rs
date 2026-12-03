@@ -92,6 +92,8 @@ pub struct LocalModel {
     pub file: String,
     pub size: Option<u64>,
     pub url: Option<String>,
+    #[serde(default)]
+    pub sha256: Option<String>,
     /// Repo-relative folder of older versions, still used until the file is moved.
     #[serde(default)]
     pub legacy_dir: Option<String>,
@@ -204,6 +206,23 @@ pub struct StorageOverview {
     pub scanning: bool,
 }
 
+#[derive(Clone, Debug, Default)]
+pub struct HashScanState {
+    pub scanning: bool,
+    pub scanned: usize,
+    pub total: usize,
+    pub bytes_done: u64,
+    pub bytes_total: u64,
+    pub message: String,
+}
+
+#[derive(Clone, Debug)]
+pub struct HashDuplicateGroup {
+    pub sha256: String,
+    pub size: u64,
+    pub paths: Vec<PathBuf>,
+}
+
 #[derive(Default)]
 struct Shared {
     status: HashMap<String, Status>,
@@ -219,6 +238,9 @@ struct Shared {
     scanning: bool,
     moving: Option<Moving>,
     storage: StorageOverview,
+    hash_scan: HashScanState,
+    hash_dups: Vec<HashDuplicateGroup>,
+    hash_cancel: Option<Arc<AtomicBool>>,
 }
 
 struct Queue {
@@ -554,6 +576,104 @@ impl Models {
         });
     }
 
+    pub fn hash_scan_state(&self) -> HashScanState {
+        self.shared.lock().unwrap().hash_scan.clone()
+    }
+
+    pub fn hash_duplicates(&self) -> Vec<HashDuplicateGroup> {
+        self.shared.lock().unwrap().hash_dups.clone()
+    }
+
+    pub fn cancel_hash_duplicate_scan(&self) {
+        let s = self.shared.lock().unwrap();
+        if let Some(c) = &s.hash_cancel { c.store(true, Ordering::Relaxed); }
+    }
+
+    /// Background content-hash scan: groups identical files by sha256 (size prefilter, then hash).
+    pub fn start_hash_duplicate_scan(&self) {
+        let cancel = Arc::new(AtomicBool::new(false));
+        let (roots, local_dir, old) = {
+            let mut s = self.shared.lock().unwrap();
+            if s.hash_scan.scanning { return; }
+            s.hash_scan = HashScanState { scanning: true, message: "collecting files...".into(), ..Default::default() };
+            s.hash_dups.clear();
+            s.hash_cancel = Some(cancel.clone());
+            (s.roots.clone(), s.local_dir.clone(), s.old.clone())
+        };
+        let m = self.clone();
+        std::thread::spawn(move || {
+            let mut files: Vec<PathBuf> = Vec::new();
+            let mut dirs: Vec<PathBuf> = roots.clone();
+            dirs.push(local_dir.clone());
+            for o in &old { if o.from.is_dir() { dirs.push(o.from.clone()); } }
+            dirs.sort(); dirs.dedup();
+            for d in dirs {
+                if !d.is_dir() { continue; }
+                for f in store::files_below(&d) { files.push(f); }
+            }
+            files.sort(); files.dedup();
+
+            // group by size first
+            let mut by_size: HashMap<u64, Vec<PathBuf>> = HashMap::new();
+            let mut total_bytes = 0u64;
+            for f in &files {
+                if cancel.load(Ordering::Relaxed) { break; }
+                let Ok(meta) = fs::metadata(f) else { continue };
+                if !meta.is_file() { continue; }
+                let sz = meta.len();
+                if sz == 0 { continue; }
+                by_size.entry(sz).or_default().push(f.clone());
+            }
+            let candidates: Vec<(u64, Vec<PathBuf>)> = by_size.into_iter().filter(|(_, v)| v.len() > 1).collect();
+            for (sz, v) in &candidates { total_bytes += sz.saturating_mul(v.len() as u64); }
+            {
+                let mut s = m.shared.lock().unwrap();
+                s.hash_scan.total = candidates.iter().map(|(_, v)| v.len()).sum();
+                s.hash_scan.bytes_total = total_bytes;
+                s.hash_scan.message = "hashing candidate duplicates...".into();
+            }
+
+            let mut by_hash: HashMap<String, (u64, Vec<PathBuf>)> = HashMap::new();
+            let mut scanned = 0usize;
+            let mut bytes_done = 0u64;
+            'outer: for (sz, group) in candidates {
+                for path in group {
+                    if cancel.load(Ordering::Relaxed) { break 'outer; }
+                    let done = AtomicU64::new(0);
+                    let hash = store::sha256_file(&path, &done, &cancel).ok();
+                    scanned += 1;
+                    bytes_done += sz;
+                    if let Some(h) = hash {
+                        let e = by_hash.entry(h.clone()).or_insert_with(|| (sz, Vec::new()));
+                        e.1.push(path);
+                    }
+                    if scanned == 1 || scanned.is_multiple_of(3) {
+                        let mut s = m.shared.lock().unwrap();
+                        s.hash_scan.scanned = scanned;
+                        s.hash_scan.bytes_done = bytes_done;
+                        s.hash_scan.message = format!("hashing {scanned}/{}...", s.hash_scan.total);
+                        drop(s);
+                        m.ctx.request_repaint();
+                    }
+                }
+            }
+            let mut dups: Vec<HashDuplicateGroup> = by_hash.into_iter()
+                .filter(|(_, (_, paths))| paths.len() > 1)
+                .map(|(sha256, (size, mut paths))| { paths.sort(); HashDuplicateGroup { sha256, size, paths } })
+                .collect();
+            dups.sort_by_key(|g| std::cmp::Reverse(g.size.saturating_mul(g.paths.len() as u64)));
+            let mut s = m.shared.lock().unwrap();
+            s.hash_dups = dups;
+            s.hash_scan.scanning = false;
+            s.hash_scan.message = if cancel.load(Ordering::Relaxed) { "cancelled".into() } else { "done".into() };
+            s.hash_scan.scanned = scanned;
+            s.hash_scan.bytes_done = bytes_done;
+            s.hash_cancel = None;
+            drop(s);
+            m.ctx.request_repaint();
+        });
+    }
+
     /// Deletes a model's files on disk (ComfyUI/local file + markers, or Ollama manifest via CLI/API).
     /// Returns an error message on failure; on success the caller should rescan.
     pub fn delete_model(&self, id: &str) -> Result<(), String> {
@@ -825,8 +945,12 @@ impl Models {
             let sha = model.sha256.clone().ok_or("no sha256 in models.json for this model")?;
             let Status::Present(path) = self.status(id) else { return Err("model file not on disk".into()) };
             (path, sha)
+        } else if let Some(model) = self.local_model(id).cloned() {
+            let sha = model.sha256.clone().ok_or("no sha256 in models.json for this model")?;
+            let Status::Present(path) = self.status(id) else { return Err("model file not on disk".into()) };
+            (path, sha)
         } else {
-            return Err("hash verification is currently supported for ComfyUI models with sha256".into());
+            return Err("hash verification is currently supported for catalog models with sha256".into());
         };
         let done = AtomicU64::new(0);
         let total = fs::metadata(&path).map_or(0, |m| m.len());
