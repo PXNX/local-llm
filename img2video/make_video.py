@@ -40,6 +40,7 @@ COMFY_DIR = HERE.parent / "ComfyUI_windows_portable" / "ComfyUI"
 COMFY_URL = "http://127.0.0.1:8188"
 sys.path.insert(0, str(HERE.parent))
 from common import llm  # noqa: E402
+from common.brand_overlay import apply_brand_to_video  # noqa: E402
 
 FPS = 24
 FALLBACK_MOTION = "natural subtle motion, the subject moves slightly and breathes, gentle slow camera push-in"
@@ -294,6 +295,7 @@ def main():
     ap.add_argument("--cfg", type=float, default=5.0, help="prompt strength (default 5)")
     ap.add_argument("--seed", type=int, default=None)
     ap.add_argument("--backend", choices=["wan", "blender"], default="wan", help="wan = ComfyUI diffusion (default), blender = generate/render a simple 3D scene via Blender CLI")
+    ap.add_argument("--brand-kit", type=Path, default=None, help="optional brand_kit.json for logo/handle overlay")
     ap.add_argument("--out", type=Path, default=HERE / "out")
     args = ap.parse_args()
 
@@ -360,6 +362,13 @@ def main():
         elif args.backend != "blender":
             mp4.write_bytes(clip)
         mp4.with_suffix(".txt").write_text(f"{prompt}\n", encoding="utf-8")
+        if args.brand_kit:
+            try:
+                outp = apply_brand_to_video(mp4, args.brand_kit)
+                if outp != mp4:
+                    print(f"[brand  ] {outp}")
+            except Exception as e:
+                print(f"[brand  ] overlay failed: {e}")
         print(f"[done   ] {mp4}")
 
 
