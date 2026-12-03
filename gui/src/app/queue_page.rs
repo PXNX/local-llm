@@ -43,7 +43,13 @@ impl App {
             entry(ui, |ui| {
                 ui.horizontal(|ui| {
                     self.job_link(ui, id, &h, open);
-                    run_status(ui, &h, self.cfg.step_times.get(&id), ui.available_width() - 300.0);
+                    run_status(ui, &h, self.cfg.step_times.get(&id), ui.available_width() - 340.0);
+                    let paused = h.job.lock().unwrap().paused;
+                    let plabel = if paused { "Resume process" } else { "Pause process" };
+                    let picon = if paused { icons::PLAY } else { icons::PAUSE };
+                    if ui::button(ui, picon, plabel).on_hover_text("Suspend/resume the running process (OS-level, Windows)").clicked() {
+                        if let Err(e) = h.set_paused(!paused) { self.notify(format!("Pause/resume failed: {e}"), true); }
+                    }
                     if cancel_button(ui) {
                         self.ask_cancel(id);
                     }
