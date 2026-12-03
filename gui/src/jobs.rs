@@ -15,6 +15,7 @@ const MAX_LINES: usize = 5000;
 const REPAINT: Duration = Duration::from_millis(80);
 
 /// One log line: plain text plus the colored ranges its ANSI escape codes asked for.
+#[derive(Clone)]
 pub struct Line {
     pub time: String,
     pub text: String,
@@ -630,6 +631,8 @@ mod tests {
             current_step: None,
             step_started: Instant::now(),
             history_merged: false,
+            pid: None,
+            paused: false,
         }
     }
 
