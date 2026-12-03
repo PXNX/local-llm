@@ -1,4 +1,5 @@
 mod animate;
+mod brandkit;
 mod caricatures;
 mod characters;
 mod comedy;
@@ -7,6 +8,7 @@ mod soundfx;
 mod stickers;
 mod top5;
 mod vectorize;
+mod videoprod;
 pub mod widgets;
 
 use std::path::{Path, PathBuf};
@@ -194,6 +196,8 @@ pub enum FlowId {
     Vectorize,
     SoundFx,
     Comedy,
+    BrandKit,
+    VideoProd,
 }
 
 impl FlowId {
@@ -210,10 +214,12 @@ impl FlowId {
             FlowId::Vectorize => VECTOR_CURVE,
             FlowId::SoundFx => WAVEFORM,
             FlowId::Comedy => EMOTICON_LOL_OUTLINE,
+            FlowId::BrandKit => PALETTE,
+            FlowId::VideoProd => MOVIE_OPEN_PLAY,
         }
     }
 
-    pub const ALL: [FlowId; 10] = [
+    pub const ALL: [FlowId; 12] = [
         FlowId::Stickers,
         FlowId::Animate,
         FlowId::Caricatures,
@@ -224,6 +230,8 @@ impl FlowId {
         FlowId::Characters,
         FlowId::Vectorize,
         FlowId::SoundFx,
+        FlowId::BrandKit,
+        FlowId::VideoProd,
     ];
 }
 
@@ -241,6 +249,8 @@ pub struct Forms {
     vectorize: vectorize::Vectorize,
     soundfx: soundfx::SoundFx,
     comedy: comedy::Comedy,
+    brandkit: brandkit::BrandKit,
+    videoprod: videoprod::VideoProd,
 }
 
 impl Default for Forms {
@@ -256,6 +266,8 @@ impl Default for Forms {
             vectorize: Default::default(),
             soundfx: Default::default(),
             comedy: Default::default(),
+            brandkit: Default::default(),
+            videoprod: Default::default(),
         }
     }
 }
@@ -273,6 +285,8 @@ impl Forms {
             FlowId::Vectorize => &self.vectorize,
             FlowId::SoundFx => &self.soundfx,
             FlowId::Comedy => &self.comedy,
+            FlowId::BrandKit => &self.brandkit,
+            FlowId::VideoProd => &self.videoprod,
         }
     }
 
@@ -289,6 +303,8 @@ impl Forms {
             FlowId::Vectorize => serde_json::to_value(&self.vectorize),
             FlowId::SoundFx => serde_json::to_value(&self.soundfx),
             FlowId::Comedy => serde_json::to_value(&self.comedy),
+            FlowId::BrandKit => serde_json::to_value(&self.brandkit),
+            FlowId::VideoProd => serde_json::to_value(&self.videoprod),
         };
         v.unwrap_or_default()
     }
@@ -310,6 +326,8 @@ impl Forms {
             FlowId::Vectorize => load(&mut self.vectorize, v),
             FlowId::SoundFx => load(&mut self.soundfx, v),
             FlowId::Comedy => load(&mut self.comedy, v),
+            FlowId::BrandKit => load(&mut self.brandkit, v),
+            FlowId::VideoProd => load(&mut self.videoprod, v),
         }
     }
 
@@ -325,6 +343,8 @@ impl Forms {
             FlowId::Vectorize => &mut self.vectorize,
             FlowId::SoundFx => &mut self.soundfx,
             FlowId::Comedy => &mut self.comedy,
+            FlowId::BrandKit => &mut self.brandkit,
+            FlowId::VideoProd => &mut self.videoprod,
         }
     }
 }
