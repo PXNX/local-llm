@@ -170,23 +170,23 @@ mod tests {
     }
     #[test]
     fn csv_escapes() {
-        assert_eq!(csv("a,b"), ""a,b"");
+        assert_eq!(csv("a,b"), "\"a,b\"");
         assert_eq!(csv("plain"), "plain");
-        assert_eq!(csv("a"b"), ""a""b"");
+        assert_eq!(csv("a\"b"), "\"a\"\"b\"");
     }
     #[test]
     fn count_dupes_works() {
         let items = vec![
-            Item { path:"a".into(),name:"a".into(),ext:".bin".into(),size:1,mtime:0,tags:vec![],sha256:Some("h1".into()) },
-            Item { path:"b".into(),name:"b".into(),ext:".bin".into(),size:1,mtime:0,tags:vec![],sha256:Some("h1".into()) },
-            Item { path:"c".into(),name:"c".into(),ext:".bin".into(),size:1,mtime:0,tags:vec![],sha256:Some("h2".into()) },
+            Item { path: "a".into(), name: "a".into(), ext: String::from(".xyz"), size: 1, mtime: 0, tags: vec![], sha256: Some("h1".into()) },
+            Item { path: "b".into(), name: "b".into(), ext: String::from(".xyz"), size: 1, mtime: 0, tags: vec![], sha256: Some("h1".into()) },
+            Item { path: "c".into(), name: "c".into(), ext: String::from(".xyz"), size: 1, mtime: 0, tags: vec![], sha256: Some("h2".into()) },
         ];
         assert_eq!(count_dupes(&items), 1);
     }
     #[test]
     fn hash_file_small() {
         let td = tempfile::tempdir().unwrap();
-        let p = td.path().join("x.bin");
+        let p = td.path().join(String::from("x.xyz"));
         fs::write(&p, b"hello").unwrap();
         let h = hash_file(&p, 1).unwrap().unwrap();
         assert_eq!(h.len(), 64);
@@ -194,7 +194,7 @@ mod tests {
     #[test]
     fn hash_file_limit_skips() {
         let td = tempfile::tempdir().unwrap();
-        let p = td.path().join("x.bin");
+        let p = td.path().join(String::from("x.xyz"));
         fs::write(&p, vec![0u8; 1024]).unwrap();
         let h = hash_file(&p, 0).unwrap();
         assert!(h.is_none());

@@ -32,7 +32,7 @@ pub fn run(args: Args) -> i32 {
 }
 
 fn run_inner(mut args: Args) -> Result<(PathBuf, bool), String> {
-    args.inputs.extend(args.positional.drain(..));
+    args.inputs.append(&mut args.positional);
     if args.inputs.is_empty() { return Err("provide --input".into()); }
     let mut files = Vec::new();
     for inp in &args.inputs {

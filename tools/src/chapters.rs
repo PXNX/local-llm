@@ -86,7 +86,11 @@ fn detect_scenes(p: &Path, threshold: f32) -> Vec<f64> {
         if let Some(idx) = line.find("pts_time:") {
             let rest = &line[idx+9..];
             let num: String = rest.chars().take_while(|c| c.is_ascii_digit() || *c=='.').collect();
-            if let Ok(t) = num.parse::<f64>() { if times.last().map(|l| *l + 2.0 < t).unwrap_or(true) { times.push(t); } }
+            if let Ok(t) = num.parse::<f64>()
+                && times.last().map(|l| *l + 2.0 < t).unwrap_or(true)
+            {
+                times.push(t);
+            }
         }
     }
     times
@@ -102,7 +106,7 @@ fn detect_silences(p: &Path, noise: &str, min_d: f32) -> Vec<(f64,f64)> {
         if let Some(i) = line.find("silence_start: ") { let rest=&line[i+15..]; let num: String=rest.chars().take_while(|c| c.is_ascii_digit()||*c=='.').collect(); if let Ok(v)=num.parse::<f64>(){starts.push(v);} }
         if let Some(i) = line.find("silence_end: ") { let rest=&line[i+13..]; let num: String=rest.chars().take_while(|c| c.is_ascii_digit()||*c=='.').collect(); if let Ok(v)=num.parse::<f64>(){ends.push(v);} }
     }
-    starts.into_iter().zip(ends.into_iter()).collect()
+    starts.into_iter().zip(ends).collect()
 }
 
 fn which(bin: &str) -> Option<PathBuf> {
