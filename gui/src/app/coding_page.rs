@@ -423,7 +423,7 @@ impl App {
     }
 
     /// Runs one router action in the background and refreshes the status afterwards.
-    fn llama_job(
+    pub(super) fn llama_job(
         &mut self,
         what: &'static str,
         job: impl FnOnce(String, String, String) -> Result<String, String> + Send + 'static,

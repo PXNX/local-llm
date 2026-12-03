@@ -37,6 +37,14 @@ pub struct Repo {
     pub models: Models,
 }
 
+#[derive(Clone)]
+struct TrashItem {
+    original: std::path::PathBuf,
+    trashed: std::path::PathBuf,
+    label: String,
+    at: Instant,
+}
+
 pub struct App {
     ctx: egui::Context,
     cfg: Config,
@@ -79,6 +87,8 @@ pub struct App {
     models_flow_pick: FlowId,
     /// Storage path whose "delete this?" dialog is open.
     confirm_delete_storage: Option<std::path::PathBuf>,
+    /// Deleted items moved to trash for undo.
+    trash: Vec<TrashItem>,
     /// Set right before re-sending the close command, so that close isn't intercepted a second time.
     allow_close: bool,
     /// Unsaved text typed into env var fields (setup dialog and settings).
@@ -148,6 +158,7 @@ impl App {
             models_filter: String::new(),
             models_flow_pick: FlowId::Img2Video,
             confirm_delete_storage: None,
+            trash: Vec::new(),
             allow_close: false,
             env_edit: HashMap::new(),
             revealed: HashSet::new(),
@@ -657,44 +668,118 @@ impl App {
         }
     }
 
+    fn trash_dir(&self) -> Option<std::path::PathBuf> {
+        Some(self.models_dir().join(".trash_gui"))
+    }
+
+    fn move_to_trash(&mut self, path: &std::path::Path, label: String) -> Result<(), String> {
+        let trash = self.trash_dir().ok_or("No models dir")?;
+        std::fs::create_dir_all(&trash).map_err(|e| e.to_string())?;
+        let ts = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis();
+        let name = path.file_name().unwrap_or_default().to_string_lossy().to_string();
+        let dest = trash.join(format!("{ts}_{}", name));
+        if path.is_dir() {
+            // move dir: try rename, else copy+remove
+            if std::fs::rename(path, &dest).is_err() {
+                Self::copy_dir_all(path, &dest).map_err(|e| e.to_string())?;
+                std::fs::remove_dir_all(path).map_err(|e| e.to_string())?;
+            }
+        } else {
+            if std::fs::rename(path, &dest).is_err() {
+                std::fs::copy(path, &dest).map_err(|e| e.to_string())?;
+                std::fs::remove_file(path).map_err(|e| e.to_string())?;
+            }
+        }
+        self.trash.push(TrashItem { original: path.to_path_buf(), trashed: dest, label, at: Instant::now() });
+        self.trash.retain(|t| t.at.elapsed() < std::time::Duration::from_secs(30 * 60));
+        Ok(())
+    }
+
+    fn restore_trash(&mut self, idx: usize) -> Result<(), String> {
+        if idx >= self.trash.len() { return Err("Trash item not found".into()); }
+        let item = self.trash.remove(idx);
+        if let Some(parent) = item.original.parent() { std::fs::create_dir_all(parent).map_err(|e| e.to_string())?; }
+        if std::fs::rename(&item.trashed, &item.original).is_err() {
+            if item.trashed.is_dir() {
+                Self::copy_dir_all(&item.trashed, &item.original).map_err(|e| e.to_string())?;
+                std::fs::remove_dir_all(&item.trashed).map_err(|e| e.to_string())?;
+            } else {
+                std::fs::copy(&item.trashed, &item.original).map_err(|e| e.to_string())?;
+                std::fs::remove_file(&item.trashed).map_err(|e| e.to_string())?;
+            }
+        }
+        Ok(())
+    }
+
+    
+fn copy_dir_all(src: &std::path::Path, dst: &std::path::Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(dst)?;
+    for entry in std::fs::read_dir(src)? {
+        let entry = entry?;
+        let ty = entry.file_type()?;
+        let to = dst.join(entry.file_name());
+        if ty.is_dir() { Self::copy_dir_all(&entry.path(), &to)?; }
+        else { std::fs::copy(entry.path(), to)?; }
+    }
+    Ok(())
+}
     fn confirm_delete_model_dialog(&mut self, ctx: &egui::Context) {
         let Some(id) = self.confirm_delete_model.clone() else { return };
-        let Some(r) = &self.repo else { self.confirm_delete_model = None; return };
-        let name = id.strip_prefix("ollama:").map(str::to_owned)
-            .or_else(|| r.models.comfy_model(&id).map(|m| format!("{}/{}", m.dir, m.file)))
-            .or_else(|| r.models.local_model(&id).map(|m| format!("{}/{}", m.dir, m.file)))
-            .unwrap_or_else(|| id.clone());
+        let Some(repo) = self.repo.as_ref().map(|r| (r.models.clone(), r.models.comfy_model(&id).map(|m| format!("{}/{}", m.dir, m.file)), r.models.local_model(&id).map(|m| format!("{}/{}", m.dir, m.file)), r.models.share(&id))) else { self.confirm_delete_model = None; return };
+        let (models, comfy_name, local_name, share) = repo;
+        let name = id.strip_prefix("ollama:").map(str::to_owned).or(comfy_name).or(local_name).unwrap_or_else(|| id.clone());
         let mut close = false;
-        let mut delete = false;
+        let mut trash_it = false;
+        let mut delete_perm = false;
+        let mut dry_run = false;
         let modal = egui::Modal::new(egui::Id::unique("confirm_delete_model")).show(ctx, |ui| {
-            ui.set_width(360.0);
+            ui.set_width(420.0);
             ui.heading("Delete model file?");
-            ui.label(format!("This removes {name} from disk. You can download it again later."));
-            if id.starts_with("ollama:") {
-                ui.add_space(4.0);
-                ui.label(RichText::new("Ollama: uses `ollama rm` when Ollama is running; otherwise removes the manifest only.").small().weak());
+            ui.label(format!("Target: {name}"));
+            match &share {
+                Some(crate::models::Share::Shared(with)) => {
+                    ui.colored_label(amber(), format!("Warning: shared/hard-linked with {with}. Deleting may affect shared storage; verify before deleting."));
+                }
+                Some(crate::models::Share::Duplicate { with, bytes }) => {
+                    ui.colored_label(amber(), format!("Warning: duplicate of {with} ({}). Removing one copy is usually safe, but verify.", crate::sys::human(*bytes)));
+                }
+                None => {}
             }
-            ui.add_space(10.0);
+            if id.starts_with("ollama:") {
+                ui.label(RichText::new("Ollama: uses `ollama rm` when running; otherwise removes manifest. Not trash-restorable.").small().weak());
+            } else {
+                ui.label(RichText::new("File-based model: you can move to trash for undo.").small().weak());
+            }
+            ui.add_space(8.0);
             ui.horizontal(|ui| {
-                if ui.add(egui::Button::image_and_text(icons::DELETE_OUTLINE.image(16.0, red()), RichText::new("Delete").color(red()))).clicked() {
-                    delete = true;
+                if ui.button("Dry run").clicked() { dry_run = true; }
+                if !id.starts_with("ollama:") && ui.button("Move to trash").clicked() { trash_it = true; }
+                if ui.add(egui::Button::image_and_text(icons::DELETE_OUTLINE.image(16.0, red()), RichText::new("Delete permanently").color(red()))).clicked() {
+                    delete_perm = true;
                 }
-                if ui.button("Cancel").clicked() {
-                    close = true;
-                }
+                if ui.button("Cancel").clicked() { close = true; }
             });
         });
         if modal.should_close() { close = true; }
-        if delete {
-            let models = r.models.clone();
-            let result = models.delete_model(&id);
+        if dry_run {
+            self.notify(format!("Dry run: would delete {name}. Shared state: {:?}. No files changed.", share), false);
+            close = false;
+        }
+        if trash_it || delete_perm {
+            let models = models.clone();
+            let result = if id.starts_with("ollama:") {
+                models.delete_model(&id)
+            } else if trash_it {
+                let status = models.status(&id);
+                let path = match status { crate::models::Status::Present(p) | crate::models::Status::SizeDiffers { path: p, .. } => Some(p), _ => None };
+                if let Some(p) = path { self.move_to_trash(&p, name.clone()).map(|_| { models.rescan(); models.scan_storage(); }) }
+                else { models.delete_model(&id) }
+            } else {
+                models.delete_model(&id)
+            };
             self.confirm_delete_model = None;
             match result {
-                Ok(()) => {
-                    self.notify(format!("Deleted {name}"), false);
-                    models.rescan();
-                    models.scan_storage();
-                }
+                Ok(()) => { self.notify(format!("Deleted/moved to trash: {name}"), false); models.rescan(); models.scan_storage(); }
                 Err(e) => self.notify(format!("Could not delete {name}: {e}"), true),
             }
         } else if close {
@@ -704,37 +789,37 @@ impl App {
 
     fn confirm_delete_storage_dialog(&mut self, ctx: &egui::Context) {
         let Some(path) = self.confirm_delete_storage.clone() else { return };
-        let Some(r) = &self.repo else { self.confirm_delete_storage = None; return };
+        let Some(_r) = &self.repo else { self.confirm_delete_storage = None; return };
         let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
         let size = if path.is_dir() { crate::models::store::dir_size(&path) } else { std::fs::metadata(&path).map_or(0, |m| m.len()) };
         let mut close = false;
-        let mut delete = false;
+        let mut trash_it = false;
+        let mut delete_perm = false;
+        let mut dry_run = false;
         let modal = egui::Modal::new(egui::Id::unique("confirm_delete_storage")).show(ctx, |ui| {
-            ui.set_width(380.0);
+            ui.set_width(420.0);
             ui.heading("Delete from models folder?");
-            ui.label(format!("Delete {name} ({})? This cannot be undone.", crate::sys::human(size)));
+            ui.label(format!("{} ({})", name, crate::sys::human(size)));
             ui.label(RichText::new(path.display().to_string()).small().weak());
-            ui.add_space(10.0);
+            ui.colored_label(amber(), "Warning: if this file is hard-linked/shared by other tools, verify impact before deleting.");
+            ui.add_space(8.0);
             ui.horizontal(|ui| {
-                if ui.add(egui::Button::image_and_text(icons::DELETE_OUTLINE.image(16.0, red()), RichText::new("Delete").color(red()))).clicked() {
-                    delete = true;
-                }
-                if ui.button("Cancel").clicked() {
-                    close = true;
-                }
+                if ui.button("Dry run").clicked() { dry_run = true; }
+                if ui.button("Move to trash").clicked() { trash_it = true; }
+                if ui.add(egui::Button::image_and_text(icons::DELETE_OUTLINE.image(16.0, red()), RichText::new("Delete permanently").color(red()))).clicked() { delete_perm = true; }
+                if ui.button("Cancel").clicked() { close = true; }
             });
         });
         if modal.should_close() { close = true; }
-        if delete {
-            let models = r.models.clone();
-            let result = models.delete_path(&path);
+        if dry_run {
+            self.notify(format!("Dry run: would delete {} ({}). No files changed.", path.display(), crate::sys::human(size)), false);
+        } else if trash_it || delete_perm {
+            let models = self.repo.as_ref().map(|r| r.models.clone());
+            let Some(models) = models else { self.confirm_delete_storage = None; return; };
+            let result = if trash_it { self.move_to_trash(&path, name.clone()) } else { models.delete_path(&path) };
             self.confirm_delete_storage = None;
             match result {
-                Ok(()) => {
-                    self.notify(format!("Deleted {name}"), false);
-                    models.rescan();
-                    models.scan_storage();
-                }
+                Ok(()) => { self.notify(format!("Deleted/moved to trash: {name}"), false); models.rescan(); models.scan_storage(); }
                 Err(e) => self.notify(format!("Could not delete {name}: {e}"), true),
             }
         } else if close {
