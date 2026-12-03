@@ -122,6 +122,7 @@ def main():
     ap.add_argument("--no-library", action="store_true", help="ignore the saved characters and backgrounds")
     ap.add_argument("--new-backgrounds", action="store_true", help="draw the backgrounds again instead of "
                     "reusing the saved ones of comedy/library/scenes (the new ones replace them)")
+    ap.add_argument("--force-rerender", action="store_true", help="ignore cached scene renders and render every scene again")
     ap.add_argument("--voice-engine", choices=["auto", "kokoro", "sapi", "hf", "breeze"], default="auto",
                     help="auto = Kokoro for English/Spanish/French/Italian/Portuguese/Hindi/Japanese/Chinese, else the "
                          "Windows voices; hf = a Hugging Face TTS checkpoint on the GPU (--tts-model), breeze = "
@@ -274,7 +275,7 @@ def main():
     # ---- 6. render
     name = cast_mod.mc.slug(script["title"])[:60] + ("_preview" if args.preview else "")
     print(f"[render ] {args.workers} workers ...")
-    video = render.encode(plan, args.workers, preset, crf, tmp, folder / "_render" / quality)
+    video = render.encode(plan, args.workers, preset, crf, tmp, folder / "_render" / quality, force=args.force_rerender)
     thumb = render.thumbnail(plan, folder / f"{name}_thumbnail.jpg")
     out = folder / f"{name}.mp4"
     render.top5.mux(video, out, cover=thumb, audio=wav)
