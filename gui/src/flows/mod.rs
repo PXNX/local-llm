@@ -18,6 +18,7 @@ mod podcast;
 mod socialexport;
 mod captions;
 mod localize;
+mod pipeline;
 pub mod widgets;
 
 use std::path::{Path, PathBuf};
@@ -216,6 +217,7 @@ pub enum FlowId {
     SocialExport,
     Captions,
     Localize,
+    Pipeline,
 }
 
 impl FlowId {
@@ -243,10 +245,11 @@ impl FlowId {
             FlowId::SocialExport => SHARE_VARIANT,
             FlowId::Captions => BOOKMARK_OUTLINE,
             FlowId::Localize => TRANSLATE,
+            FlowId::Pipeline => PLAYLIST_PLAY,
         }
     }
 
-    pub const ALL: [FlowId; 21] = [
+    pub const ALL: [FlowId; 22] = [
         FlowId::Stickers,
         FlowId::Animate,
         FlowId::Caricatures,
@@ -268,6 +271,7 @@ impl FlowId {
         FlowId::SocialExport,
         FlowId::Captions,
         FlowId::Localize,
+        FlowId::Pipeline,
     ];
 }
 
@@ -296,6 +300,7 @@ pub struct Forms {
     socialexport: socialexport::SocialExport,
     captions: captions::Captions,
     localize: localize::Localize,
+    pipeline: pipeline::Pipeline,
 }
 
 impl Default for Forms {
@@ -322,6 +327,7 @@ impl Default for Forms {
             socialexport: Default::default(),
             captions: Default::default(),
             localize: Default::default(),
+            pipeline: Default::default(),
         }
     }
 }
@@ -350,6 +356,7 @@ impl Forms {
             FlowId::SocialExport => &self.socialexport,
             FlowId::Captions => &self.captions,
             FlowId::Localize => &self.localize,
+            FlowId::Pipeline => &self.pipeline,
         }
     }
 
@@ -377,6 +384,7 @@ impl Forms {
             FlowId::SocialExport => serde_json::to_value(&self.socialexport),
             FlowId::Captions => serde_json::to_value(&self.captions),
             FlowId::Localize => serde_json::to_value(&self.localize),
+            FlowId::Pipeline => serde_json::to_value(&self.pipeline),
         };
         v.unwrap_or_default()
     }
@@ -409,6 +417,7 @@ impl Forms {
             FlowId::SocialExport => load(&mut self.socialexport, v),
             FlowId::Captions => load(&mut self.captions, v),
             FlowId::Localize => load(&mut self.localize, v),
+            FlowId::Pipeline => load(&mut self.pipeline, v),
         }
     }
 
@@ -435,6 +444,7 @@ impl Forms {
             FlowId::SocialExport => &mut self.socialexport,
             FlowId::Captions => &mut self.captions,
             FlowId::Localize => &mut self.localize,
+            FlowId::Pipeline => &mut self.pipeline,
         }
     }
 }
