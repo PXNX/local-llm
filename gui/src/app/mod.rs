@@ -619,6 +619,7 @@ impl App {
     fn nav_footer(&mut self, ui: &mut egui::Ui) {
         let (url, model, _) = self.llama_config();
         let status = self.coding.lock().unwrap().llama.status.clone();
+        let running = matches!(status, Some(Ok(ref r)) if r.running);
         let (color, text) = match status {
             Some(Ok(r)) if r.loaded(&model) => (green(), format!("{} ready", crate::llamacpp::display_name(&model))),
             Some(Ok(r)) if r.loading(&model) => (amber(), format!("loading {} ...", crate::llamacpp::display_name(&model))),
@@ -629,7 +630,7 @@ impl App {
         };
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 6.0;
-            ui::dot(ui, color);
+            if running { ui::dot_pulse(ui, color); } else { ui::dot(ui, color); }
             ui.label(RichText::new(text).small().color(theme::muted()));
         })
         .response
