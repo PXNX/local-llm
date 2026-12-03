@@ -144,6 +144,7 @@ def main():
     ap.add_argument("--no-subtitles", action="store_true")
     ap.add_argument("--no-end-card", action="store_true")
     ap.add_argument("--handle", default="", help="channel name shown top right, e.g. @mychannel")
+    ap.add_argument("--brand-kit", type=Path, default=None, help="optional brand_kit.json for CI defaults (handle/outro/logo/colors)")
     ap.add_argument("--workers", type=int, default=max(1, min(6, (os.cpu_count() or 2) // 2)),
                     help="parallel render processes (default: half the CPU threads, max 6)")
     ap.add_argument("--seed", type=int, default=None)
@@ -257,11 +258,20 @@ def main():
     # ---- 3b + 4. voices and timeline
     short, fps, preset, crf = QUALITY["preview" if args.preview else "final"]
     W, H = (round(short * 16 / 9 / 2) * 2, short) if args.format == "landscape" else (short, round(short * 16 / 9 / 2) * 2)
+    brand_kit = {}
+    if args.brand_kit and Path(args.brand_kit).exists():
+        try:
+            brand_kit = json.loads(Path(args.brand_kit).read_text(encoding="utf-8"))
+            print(f"[brand  ] loaded {args.brand_kit}")
+        except Exception as e:
+            print(f"[brand  ] could not read brand kit: {e}")
+    handle = args.handle or brand_kit.get("handle", "") or brand_kit.get("name", "")
     print(f"[voice  ] {voices.label()} speaks {sum('say' in b for sc in script['scenes'] for b in sc['beats'])} lines ...")
     plan, dialogue, effects = timeline.build(
         script, {k: {s: (str(p) if p else None) for s, p in v.items()} for k, v in sprites.items()},
         voices.say, W, H, fps, end_card=not args.no_end_card, subtitles=not args.no_subtitles,
-        handle=args.handle, seed=script["seed"], bg_paths={k: (str(v) if v else None) for k, v in bg_paths.items()})
+        handle=handle, seed=script["seed"], bg_paths={k: (str(v) if v else None) for k, v in bg_paths.items()},
+        brand_kit=brand_kit)
     plan["rig"] = args.limbs
     voices.unload()  # a GPU voice model must not keep the VRAM the renderers and ComfyUI need
     print(f"[plan   ] {plan['total']:.1f} s, {len(plan['scenes'])} scenes, {W}x{H} @ {fps} fps")

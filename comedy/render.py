@@ -187,14 +187,26 @@ class Renderer:
         self.bg_view = (None, None)
         self.subs = {}
         self.unit = min(self.W, self.H)
+        self.brand_kit = plan.get("brand_kit") or {}
         self.handle_img = None
-        if plan.get("handle"):
+        handle = plan.get("handle") or self.brand_kit.get("handle") or self.brand_kit.get("name") or ""
+        if handle:
             f = scene_mod.font(int(self.unit * 0.035))
             d = ImageDraw.Draw(Image.new("L", (1, 1)))
-            w = int(d.textlength(plan["handle"], font=f)) + 8
+            w = int(d.textlength(handle, font=f)) + 8
             im = Image.new("RGBA", (w, int(f.size * 1.4)), (0, 0, 0, 0))
-            ImageDraw.Draw(im).text((4, 0), plan["handle"], font=f, fill=(190, 190, 190, 210))
+            ImageDraw.Draw(im).text((4, 0), handle, font=f, fill=(190, 190, 190, 210))
             self.handle_img = im
+        self.brand_logo = None
+        logo_path = self.brand_kit.get("logo") or self.brand_kit.get("watermark")
+        if logo_path and Path(logo_path).exists():
+            try:
+                lg = Image.open(logo_path).convert("RGBA")
+                tw = int(self.unit * 0.12)
+                lg.thumbnail((tw, tw), Image.LANCZOS)
+                self.brand_logo = lg
+            except Exception:
+                self.brand_logo = None
 
     # ------------------------------------------------------------ assets
     def sprite(self, name, state, kind, h):
@@ -560,11 +572,17 @@ class Renderer:
 
     def draw_end(self, canvas, k):
         if not hasattr(self, "_end"):
+            bk = getattr(self, "brand_kit", {}) or {}
+            colors = bk.get("colors", {}) if isinstance(bk, dict) else {}
+            accent = colors.get("accent", "#FFD400")
+            primary = colors.get("primary", "#FF3B3B")
+            text_col = colors.get("text", "#FFFFFF")
+            outro = bk.get("outro_text") or bk.get("cta") or "SUBSCRIBE FOR MORE!"
             f = top5.font(int(self.unit * 0.11))
-            title = top5.fancy_text(self.p["title"].upper(), f, "#FFFFFF", "#FFD400", stroke=max(4, self.unit // 110),
+            title = top5.fancy_text(self.p["title"].upper(), f, text_col, accent, stroke=max(4, self.unit // 110),
                                     shadow=max(4, self.unit // 100))
             self._end_title = top5.fit_width(title, self.W * 0.9)
-            rib = top5.ribbon("SUBSCRIBE FOR MORE!", top5.font(int(self.unit * 0.07)), fill="#FF3B3B", fg="white")
+            rib = top5.ribbon(str(outro).upper(), top5.font(int(self.unit * 0.07)), fill=primary, fg="white")
             self._end_rib = top5.fit_width(rib, self.W * 0.8)
             self._end = True
         kk = top5.ease_back(k / 0.4)
@@ -577,6 +595,9 @@ class Renderer:
             pulse = 1 + 0.04 * math.sin((k - 0.5) * 7)
             rib = rib.resize((int(rib.width * pulse), int(rib.height * pulse)), Image.BILINEAR)
             canvas.paste(rib, (int((self.W - rib.width) / 2), int(self.H * 0.16 + self._end_title.height * 0.6)), rib)
+        if getattr(self, "brand_logo", None) is not None and k > 0.2:
+            lg = self.brand_logo
+            canvas.paste(lg, (int(self.W - lg.width - self.unit * 0.04), int(self.H - lg.height - self.unit * 0.04)), lg)
 
 
 # ---------------------------------------------------------------- encoding
