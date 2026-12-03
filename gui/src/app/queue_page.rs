@@ -52,6 +52,19 @@ impl App {
                 args_line(ui, &h.job.lock().unwrap().args);
                 self.job_log(ui, &h);
             });
+            if let Some(s) = self.health.latest() {
+                ui.add_space(4.0);
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(RichText::new("GPU pressure").small().strong());
+                    ui.label(RichText::new(format!("CPU {:.0}%  RAM {}/{}", s.cpu, crate::sys::human(s.ram_used), crate::sys::human(s.ram_total))).small());
+                    if let Some(g) = &s.gpu {
+                        let vram = g.vram_used as f32 / g.vram_total.max(1) as f32;
+                        let color = ui::level_color(vram);
+                        ui.label(RichText::new(format!("GPU {}%  VRAM {}/{} ({:.0}%)", g.util, crate::sys::human(g.vram_used), crate::sys::human(g.vram_total), vram * 100.0)).small().color(color));
+                        if let Some(t) = g.temp { ui.label(RichText::new(format!("{t}°C")).small().weak()); }
+                    }
+                });
+            }
         });
     }
 
@@ -92,29 +105,37 @@ impl App {
             ui.horizontal(|ui| {
                 if self.held {
                     let tip = "runs the waiting runs top to bottom, one after the other";
-                    if ui::primary(ui, true, icons::PLAY, "Start").on_hover_text(tip).clicked() {
+                    if ui::primary(ui, true, icons::PLAY, "Resume queue").on_hover_text(tip).clicked() {
                         self.held = false;
                     }
-                    let when = if self.running.is_some() { "after the current run" } else { "until you press Start" };
-                    ui::status(ui, icons::PAUSE, amber(), format!("On hold - nothing more starts {when}"));
+                    let when = if self.running.is_some() { "after the current run" } else { "until you press Resume" };
+                    ui::status(ui, icons::PAUSE, amber(), format!("Paused - nothing more starts {when}"));
                 } else if self.running.is_some() {
-                    let tip = "the current run finishes; the waiting ones stay until you press Start";
-                    if ui::button(ui, icons::PAUSE, "Hold after this run").on_hover_text(tip).clicked() {
+                    let tip = "the current run finishes; the waiting ones stay until you press Resume";
+                    if ui::button(ui, icons::PAUSE, "Pause after this run").on_hover_text(tip).clicked() {
                         self.held = true;
                     }
                 }
             });
             ui.add_space(4.0);
-            let (mut up, mut down, mut remove) = (None, None, None);
-            let last = self.queue.len() - 1;
+            let (mut up, mut down, mut remove, mut dup) = (None, None, None, None);
+            let last = self.queue.len().saturating_sub(1);
             for (i, (id, launch)) in self.queue.iter().enumerate() {
+                let eta = self.cfg.step_times.get(id).map(|m| m.values().sum::<f32>()).filter(|s| *s > 1.0);
                 entry(ui, |ui| {
                     ui.horizontal(|ui| {
                         ui.label(RichText::new(format!("{}.", i + 1)).weak());
                         flow_link(ui, *id, &launch.title, open);
+                        if let Some(secs) = eta {
+                            ui.label(RichText::new(format!("~{}", super::mmss(std::time::Duration::from_secs_f32(secs)))).small().weak())
+                                .on_hover_text("Estimated from recent runs of this flow");
+                        }
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             if ui::tool(ui, icons::DELETE_OUTLINE, "remove from the queue").clicked() {
                                 remove = Some(i);
+                            }
+                            if ui::tool(ui, icons::CONTENT_COPY, "duplicate this queued run").clicked() {
+                                dup = Some(i);
                             }
                             if i < last && ui::tool(ui, icons::ARROW_DOWN, "move down").clicked() {
                                 down = Some(i);
@@ -133,6 +154,11 @@ impl App {
             if let Some(i) = down {
                 self.queue.swap(i, i + 1);
             }
+            if let Some(i) = dup
+                && let Some(item) = self.queue.get(i).cloned()
+            {
+                self.queue.insert(i + 1, item);
+            }
             if let Some(i) = remove {
                 self.queue.remove(i);
             }
@@ -144,18 +170,27 @@ impl App {
     }
 
     fn finished_card(&mut self, ui: &mut egui::Ui, open: &mut Option<FlowId>) {
-        let done: Vec<_> = self.recent.iter().filter(|(_, h)| !h.job.lock().unwrap().running()).cloned().collect();
+        let done: Vec<_> = self.recent.iter().filter(|(_, _, h)| !h.job.lock().unwrap().running()).cloned().collect();
         ui::card(ui, |ui| {
             ui::card_title(ui, icons::HISTORY, "Finished", None);
             if done.is_empty() {
                 ui.label(RichText::new("Runs that ended since the app was started show up here.").weak());
                 return;
             }
-            for (id, h) in &done {
+            for (id, launch, h) in &done {
                 entry(ui, |ui| {
                     ui.horizontal(|ui| {
                         self.job_link(ui, *id, h, open);
                         run_status(ui, h, self.cfg.step_times.get(id), 0.0);
+                        let failed = match &h.job.lock().unwrap().state { crate::jobs::State::Failed(_) => true, crate::jobs::State::Finished(code) => *code != 0, _ => false };
+                        if failed && ui.small_button("Retry").on_hover_text("Queue this run again with the same settings").clicked() {
+                            self.queue.push_back((*id, launch.clone()));
+                            self.notify("Run added to queue", false);
+                        }
+                        if ui.small_button("Duplicate").on_hover_text("Queue a copy of this run").clicked() {
+                            self.queue.push_back((*id, launch.clone()));
+                            self.notify("Run duplicated into queue", false);
+                        }
                         run_actions(ui, h);
                     });
                     args_line(ui, &h.job.lock().unwrap().args);
@@ -164,7 +199,7 @@ impl App {
             }
             ui.add_space(4.0);
             if ui::button(ui, icons::DELETE_OUTLINE, "Clear the list").clicked() {
-                self.recent.retain(|(_, h)| h.job.lock().unwrap().running());
+                self.recent.retain(|(_, _, h)| h.job.lock().unwrap().running());
             }
         });
     }

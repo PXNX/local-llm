@@ -63,7 +63,7 @@ pub struct App {
     /// Windows started from buttons (setup.bat, git, editors, servers), so they aren't opened twice.
     launched: crate::sys::Launched,
     /// Runs started this session, newest first (the running one included), for the Queue page.
-    recent: VecDeque<(FlowId, JobHandle)>,
+    recent: VecDeque<(FlowId, Launch, JobHandle)>,
     /// Flow whose setup dialog is open.
     prompt: Option<FlowId>,
     prompted: Option<FlowId>,
@@ -287,7 +287,10 @@ impl App {
                 if !j.history_merged {
                     j.history_merged = true;
                     let steps = std::mem::take(&mut j.steps);
-                    let cue = match j.state {
+                    let title = j.title.clone();
+                    let out_dir = j.out_dir.clone();
+                    let state = j.state.clone();
+                    let cue = match state {
                         State::Finished(0) if self.queue.is_empty() => Some(Cue::QueueDone),
                         State::Finished(0) => Some(Cue::RunDone),
                         State::Finished(_) | State::Failed(_) => Some(Cue::RunFailed),
@@ -295,6 +298,9 @@ impl App {
                     };
                     drop(j);
                     self.merge_step_history(id, steps);
+                    if matches!(state, State::Finished(0)) {
+                        self.notify(format!("{title} finished. Output: {}", out_dir.display()), false);
+                    }
                     if let Some(cue) = cue.filter(|_| self.cfg.sounds) {
                         sound::play(cue);
                     }
@@ -321,8 +327,8 @@ impl App {
     }
 
     fn start(&mut self, id: FlowId, launch: Launch) {
-        let h = jobs::start(&self.ctx, launch);
-        self.recent.push_front((id, h.clone()));
+        let h = jobs::start(&self.ctx, launch.clone());
+        self.recent.push_front((id, launch, h.clone()));
         self.recent.truncate(MAX_RECENT);
         self.jobs.insert(id, h);
         self.running = Some(id);
