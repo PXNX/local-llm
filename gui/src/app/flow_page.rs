@@ -37,6 +37,7 @@ impl App {
         ui.label(RichText::new(blurb).size(13.0).color(theme::muted()));
         ui.add_space(8.0);
         self.presets_row(ui, id);
+        self.prompt_history_row(ui, id);
         ui.add_space(6.0);
 
         let (env, models) = self.missing(&self.needs(id));
@@ -95,6 +96,8 @@ impl App {
                     ui.label(RichText::new("Press Run to start. Progress and messages of the run appear here.").weak());
                 }
             }
+            ui.add_space(6.0);
+            self.output_gallery(ui, id);
         });
 
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
@@ -190,6 +193,15 @@ impl App {
             Ok(a) => a,
             Err(e) => return self.notify(e, true),
         };
+        let prompts = flow.prompts_for_history();
+        if !prompts.is_empty() {
+            let hist = self.cfg.prompt_history.entry(id).or_default();
+            for p in prompts.into_iter().rev() {
+                hist.retain(|x| x != &p);
+                hist.insert(0, p);
+            }
+            hist.truncate(20);
+        }
         let root = r.paths.root.clone();
         let needs = self.needs(id);
         let meta = self.run_meta(id, &needs.models);
@@ -321,6 +333,85 @@ impl App {
             self.cfg.presets.entry(id).or_default().insert(name.clone(), settings);
             self.notify(format!("Saved preset \"{name}\""), false);
         }
+    }
+
+    fn prompt_history_row(&mut self, ui: &mut egui::Ui, id: FlowId) {
+        let hist = self.cfg.prompt_history.get(&id).cloned().unwrap_or_default();
+        let supports = !self.cfg.forms.get(id).prompts_for_history().is_empty() || !hist.is_empty();
+        if !supports { return; }
+        let mut apply = None;
+        let mut clear = false;
+        ui.horizontal(|ui| {
+            ui.add(icons::HISTORY.image(16.0, ui.visuals().weak_text_color()));
+            let label = if hist.is_empty() { "Prompt history (empty)".to_owned() } else { format!("Prompt history ({})", hist.len()) };
+            ui.add_enabled_ui(!hist.is_empty(), |ui| {
+                egui::ComboBox::from_id_salt(("prompt-history", id)).selected_text(label).width(260.0).show_ui(ui, |ui| {
+                    for p in &hist {
+                        let short = if p.chars().count() > 80 { format!("{}…", p.chars().take(80).collect::<String>()) } else { p.clone() };
+                        if ui.selectable_label(false, short).on_hover_text(p).clicked() {
+                            apply = Some(p.clone());
+                        }
+                    }
+                });
+            });
+            if !hist.is_empty() && ui::tool(ui, icons::DELETE_OUTLINE, "Clear prompt history").clicked() {
+                clear = true;
+            }
+        });
+        if let Some(p) = apply {
+            if self.cfg.forms.get_mut(id).apply_history_prompt(&p) {
+                self.notify("Prompt loaded from history".to_string(), false);
+            }
+        }
+        if clear {
+            self.cfg.prompt_history.remove(&id);
+        }
+    }
+
+    fn output_gallery(&mut self, ui: &mut egui::Ui, id: FlowId) {
+        let Some(r) = &self.repo else { return; };
+        let out = self.cfg.forms.get(id).out_dir(&r.paths.root);
+        if !out.exists() { return; }
+        let mut files: Vec<std::path::PathBuf> = std::fs::read_dir(&out)
+            .ok()
+            .into_iter()
+            .flatten()
+            .filter_map(|e| e.ok().map(|e| e.path()))
+            .filter(|p| p.is_file())
+            .filter(|p| {
+                let ext = p.extension().and_then(|e| e.to_str()).unwrap_or("").to_lowercase();
+                matches!(ext.as_str(), "png"|"jpg"|"jpeg"|"webp"|"gif"|"mp4"|"webm"|"wav"|"mp3")
+            })
+            .collect();
+        files.sort_by_key(|p| std::fs::metadata(p).and_then(|m| m.modified()).ok());
+        files.reverse();
+        files.truncate(12);
+        if files.is_empty() { return; }
+        egui::CollapsingHeader::new(RichText::new(format!("Recent outputs / compare ({})", files.len())).strong())
+            .default_open(false)
+            .show(ui, |ui| {
+                ui.horizontal_wrapped(|ui| {
+                    if ui::button(ui, icons::FOLDER_OPEN, "Open folder").clicked() { crate::jobs::open_dir(&out); }
+                });
+                ui.add_space(4.0);
+                ui.horizontal_wrapped(|ui| {
+                    for p in &files {
+                        let ext = p.extension().and_then(|e| e.to_str()).unwrap_or("").to_lowercase();
+                        let name = p.file_name().unwrap_or_default().to_string_lossy().to_string();
+                        ui.group(|ui| {
+                            ui.set_width(180.0);
+                            if matches!(ext.as_str(), "png"|"jpg"|"jpeg"|"webp"|"gif") {
+                                let uri = format!("file://{}", p.display().to_string().replace('\\',"/"));
+                                ui.add(egui::Image::new(uri).fit_to_exact_size(egui::vec2(170.0, 120.0)).corner_radius(4.0));
+                            } else {
+                                ui.label(RichText::new(ext.to_uppercase()).strong());
+                            }
+                            ui.label(RichText::new(if name.chars().count()>28 { format!("{}…", name.chars().take(28).collect::<String>()) } else { name.clone() }).small()).on_hover_text(&name);
+                            if ui.small_button("Open").clicked() { crate::sys::open(p); }
+                        });
+                    }
+                });
+            });
     }
 
     /// Asked when Cancel is clicked, so a run isn't lost to a stray click.

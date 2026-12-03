@@ -43,6 +43,9 @@ pub struct Config {
     pub dark: bool,
     /// Named form settings per flow, saved and loaded on the flow's page.
     pub presets: HashMap<FlowId, BTreeMap<String, serde_json::Value>>,
+    /// Recent prompts per flow (prompt history), newest first.
+    #[serde(default)]
+    pub prompt_history: HashMap<FlowId, Vec<String>>,
 }
 
 impl Default for Config {
@@ -59,6 +62,7 @@ impl Default for Config {
             sounds: true,
             dark: true,
             presets: HashMap::new(),
+            prompt_history: HashMap::new(),
         }
     }
 }

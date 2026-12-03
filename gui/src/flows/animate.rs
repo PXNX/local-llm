@@ -166,6 +166,16 @@ impl Flow for Animate {
         }
         w
     }
+
+    fn prompts_for_history(&self) -> Vec<String> {
+        let p = self.prompt.trim();
+        if p.is_empty() { Vec::new() } else { vec![p.to_string()] }
+    }
+
+    fn apply_history_prompt(&mut self, prompt: &str) -> bool {
+        self.prompt = prompt.to_string();
+        true
+    }
 }
 
 fn latest_dir(dir: &Path) -> Option<PathBuf> {

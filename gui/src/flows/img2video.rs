@@ -242,4 +242,23 @@ impl Flow for Img2Video {
         let _ = models;
         w
     }
+
+    fn prompts_for_history(&self) -> Vec<String> {
+        if self.from_text {
+            let t = self.text.trim();
+            if t.is_empty() { Vec::new() } else { vec![t.to_string()] }
+        } else {
+            self.prompts.iter().map(|p| p.trim().to_string()).filter(|p| !p.is_empty()).collect()
+        }
+    }
+
+    fn apply_history_prompt(&mut self, prompt: &str) -> bool {
+        if self.from_text {
+            self.text = prompt.to_string();
+        } else {
+            if self.prompts.is_empty() { self.prompts.push(prompt.to_string()); }
+            else { self.prompts[0] = prompt.to_string(); }
+        }
+        true
+    }
 }

@@ -60,7 +60,13 @@ impl Flow for SoundFx {
                 ui.add(egui::DragValue::new(&mut self.seed).range(0..=i64::from(i32::MAX)));
                 ui.end_row();
                 w::label(ui, "Voice clip", "optional: recording processed into slava_ukraini.wav");
-                w::file(ui, &mut self.voice, AUDIO, "optional .wav");
+                ui.horizontal(|ui| {
+                    w::file(ui, &mut self.voice, AUDIO, "optional .wav");
+                    let p = std::path::Path::new(self.voice.trim());
+                    if !self.voice.trim().is_empty() && p.is_file() && ui.small_button("Preview").on_hover_text("Open the voice clip").clicked() {
+                        crate::sys::open(p);
+                    }
+                });
                 ui.end_row();
             }
             w::label(ui, "Output folder", "");
