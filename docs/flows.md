@@ -27,6 +27,7 @@ Flows are Python scripts with GUI forms and `.bat` wrappers. Most heavy flows ru
 | Gallery Export | `gallery/make_gallery.py` | Browsable HTML gallery with thumbnails |
 | Auto-Chapters / Highlights | `chapters/make_chapters.py` | Scene/silence chapter markers + YouTube chapters |
 | Video Compare | `compare/make_compare.py` | Side-by-side/stacked video comparison |
+| Slideshow Maker | `slideshow/make_slideshow.py` | Image slideshow video with optional music |
 | Brand Kit | `video/brand_kit.py` | `brand_kit.json` CI defaults |
 | Video Producer | `video/produce.py` | Template-driven branded videos |
 
