@@ -14,6 +14,7 @@ mod audiomix;
 mod thumbnail;
 mod storyboard;
 mod assetlibrary;
+mod podcast;
 pub mod widgets;
 
 use std::path::{Path, PathBuf};
@@ -208,6 +209,7 @@ pub enum FlowId {
     Thumbnail,
     Storyboard,
     AssetLibrary,
+    Podcast,
 }
 
 impl FlowId {
@@ -231,10 +233,11 @@ impl FlowId {
             FlowId::Thumbnail => TEXT_BOX_EDIT,
             FlowId::Storyboard => FILE_DOCUMENT_EDIT,
             FlowId::AssetLibrary => FOLDER_SEARCH_OUTLINE,
+            FlowId::Podcast => WAVEFORM,
         }
     }
 
-    pub const ALL: [FlowId; 17] = [
+    pub const ALL: [FlowId; 18] = [
         FlowId::Stickers,
         FlowId::Animate,
         FlowId::Caricatures,
@@ -252,6 +255,7 @@ impl FlowId {
         FlowId::Thumbnail,
         FlowId::Storyboard,
         FlowId::AssetLibrary,
+        FlowId::Podcast,
     ];
 }
 
@@ -276,6 +280,7 @@ pub struct Forms {
     thumbnail: thumbnail::Thumbnail,
     storyboard: storyboard::Storyboard,
     assetlibrary: assetlibrary::AssetLibrary,
+    podcast: podcast::Podcast,
 }
 
 impl Default for Forms {
@@ -298,6 +303,7 @@ impl Default for Forms {
             thumbnail: Default::default(),
             storyboard: Default::default(),
             assetlibrary: Default::default(),
+            podcast: Default::default(),
         }
     }
 }
@@ -322,6 +328,7 @@ impl Forms {
             FlowId::Thumbnail => &self.thumbnail,
             FlowId::Storyboard => &self.storyboard,
             FlowId::AssetLibrary => &self.assetlibrary,
+            FlowId::Podcast => &self.podcast,
         }
     }
 
@@ -345,6 +352,7 @@ impl Forms {
             FlowId::Thumbnail => serde_json::to_value(&self.thumbnail),
             FlowId::Storyboard => serde_json::to_value(&self.storyboard),
             FlowId::AssetLibrary => serde_json::to_value(&self.assetlibrary),
+            FlowId::Podcast => serde_json::to_value(&self.podcast),
         };
         v.unwrap_or_default()
     }
@@ -373,6 +381,7 @@ impl Forms {
             FlowId::Thumbnail => load(&mut self.thumbnail, v),
             FlowId::Storyboard => load(&mut self.storyboard, v),
             FlowId::AssetLibrary => load(&mut self.assetlibrary, v),
+            FlowId::Podcast => load(&mut self.podcast, v),
         }
     }
 
@@ -395,6 +404,7 @@ impl Forms {
             FlowId::Thumbnail => &mut self.thumbnail,
             FlowId::Storyboard => &mut self.storyboard,
             FlowId::AssetLibrary => &mut self.assetlibrary,
+            FlowId::Podcast => &mut self.podcast,
         }
     }
 }

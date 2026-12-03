@@ -11,7 +11,7 @@
 - [x] 2. **Audio Mix / Ducking** - voiceover + music bed + SFX, ducking/fades/loudnorm.
 - [x] 3. **Thumbnail / Poster Generator** - branded thumbnail/poster variants with brand kit.
 - [x] 4. **Storyboard / Shotlist** - script/topic -> storyboard JSON + contact sheet PNG.
-- [ ] 5. **Podcast/Voiceover Studio** - script/text to narrated audio with chapters, music bed, loudness normalization, optional SRT.
+- [x] 5. **Podcast/Voiceover Studio** - script/text to narrated audio with chapters, music bed, loudness normalization, optional SRT.
 - [ ] 6. **Auto-Subtitle/Caption** - input video/audio -> local transcription -> SRT/VTT/burned captions.
 - [ ] 7. **Social Clip Pack** - long video -> highlight segments -> vertical/landscape clips with captions/title cards.
 - [x] 8. **Asset Library/Tagger** - scan outputs/assets, metadata/tags, duplicates, manifest.
@@ -22,7 +22,7 @@
 
 - [x] GUI/UX polish iteration (initial): confetti physics, progress shimmer, pulsing live dots, animated notices, home setup progress.
 - [ ] More GUI enhancements: animated flow cards, queue micro-interactions, richer run feedback.
-- [ ] Pick next workflow: Podcast/Voiceover Studio or Auto-Subtitle/Caption.
+- [ ] Pick next workflow: Auto-Subtitle/Caption or Social Clip Pack.
 
 ## Decision log
 
@@ -33,3 +33,4 @@
 - 2026-12-03: Started 12h GUI/UX iteration. Added confetti/particles physics, progress shimmer, pulsing live dots, animated notices.
 - 2026-12-03: Bumped to v0.3.0 with 4 new workflows + GUI animation/polish features.
 - 2026-12-03: Implemented Asset Library/Tagger workflow (scan, metadata, tags, duplicates, manifests).
+- 2026-12-03: Implemented Podcast/Voiceover Studio workflow (script->narration, chapters, SRT, music bed).
