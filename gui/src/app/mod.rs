@@ -96,6 +96,7 @@ pub struct App {
     /// Answer of the last "Check key" on the OpenRouter card.
     key_check: Arc<Mutex<settings_page::KeyCheck>>,
     free_models: Arc<Mutex<FreeModels>>,
+    llm_test: Arc<Mutex<String>>,
     notice: Option<(String, bool, Instant)>,
     last_tick: Instant,
     saved_json: String,
@@ -150,6 +151,7 @@ impl App {
             revealed: HashSet::new(),
             key_check: Arc::default(),
             free_models: Arc::default(),
+            llm_test: Arc::new(Mutex::new(String::new())),
             notice: None,
             last_tick: Instant::now(),
             saved_json,

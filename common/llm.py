@@ -82,6 +82,19 @@ def provider_name():
     return {"opencode": "OpenCode Zen", "llamacpp": "llama.cpp"}.get(provider(), provider())
 
 
+def task_model(task: str = "", for_image: bool = False) -> str:
+    """Per-task override (LLM_TASK_CAPTION_MODEL / PROMPT / CODING). Falls back to normal model."""
+    t = (task or ("caption" if for_image else "prompt")).strip().lower()
+    key = {"caption": "LLM_TASK_CAPTION_MODEL", "vision": "LLM_TASK_CAPTION_MODEL",
+           "prompt": "LLM_TASK_PROMPT_MODEL", "writing": "LLM_TASK_PROMPT_MODEL",
+           "coding": "LLM_TASK_CODING_MODEL", "code": "LLM_TASK_CODING_MODEL"}.get(t)
+    if key:
+        val = _ENV.get(key, "").strip()
+        if val:
+            return val
+    return model()
+
+
 def model():
     if provider() == "openrouter":
         return _ENV.get("OPENROUTER_MODEL") or DEFAULT_OPENROUTER_MODEL
@@ -248,26 +261,30 @@ def text_json(prompt, temperature=0.8, keep_alive=0, ollama_options=None):
 def _ask(prompt, b64, temperature, keep_alive, ollama_options):
     if provider() == "llamacpp":
         try:
-            return _llamacpp(prompt, b64, temperature)
+            return _llamacpp(prompt, b64, temperature, task=task)
         except Exception as e:
             if local_fallback() and _ollama_up():
                 print(f"[llm  ] WARNING: {model()} failed ({_short(e)}), using the local model {ollama_model()}")
-                return _ollama(prompt, b64, temperature, keep_alive, ollama_options)
+                return _ollama(prompt, b64, temperature, keep_alive, ollama_options, task=task)
             raise RuntimeError(f"llama.cpp ({model()}): {e}") from None
     if provider() == "opencode":
         try:
             if not _start_wrap():
                 raise RuntimeError("opencode-wrap is not running")
-            return _opencode(prompt, b64, temperature)
+            return _opencode(prompt, b64, temperature, task=task)
         except Exception as e:
             if local_fallback() and _ollama_up():
                 print(f"[llm  ] WARNING: {model()} failed ({_short(e)}), using the local model {ollama_model()}")
-                return _ollama(prompt, b64, temperature, keep_alive, ollama_options)
+                return _ollama(prompt, b64, temperature, keep_alive, ollama_options, task=task)
             raise RuntimeError(f"OpenCode Zen ({model()}): {e}") from None
     if provider() == "openrouter":
         errors = []
         if _ENV.get("OPENROUTER_API_KEY"):
-            for name in openrouter_models():
+            models = openrouter_models()
+            tm = task_model(task, bool(b64))
+            if tm and tm not in models: models = [tm] + models
+            elif tm in models: models = [tm] + [m for m in models if m != tm]
+            for name in models:
                 try:
                     return _openrouter(name, prompt, b64, temperature)
                 except ModelGone as e:
@@ -279,9 +296,9 @@ def _ask(prompt, b64, temperature, keep_alive, ollama_options):
                     print(f"[llm  ] WARNING: {name} failed ({_short(e)}), trying the next model ...")
         if local_fallback() and _ollama_up():
             print(f"[llm  ] OpenRouter failed, using the local model {ollama_model()}")
-            return _ollama(prompt, b64, temperature, keep_alive, ollama_options)
+            return _ollama(prompt, b64, temperature, keep_alive, ollama_options, task=task)
         raise RuntimeError("all LLM models failed: " + "; ".join(errors or ["OPENROUTER_API_KEY is not set"]) + _openrouter_hint())
-    return _ollama(prompt, b64, temperature, keep_alive, ollama_options)
+    return _ollama(prompt, b64, temperature, keep_alive, ollama_options, task=task)
 
 
 # optional callable run right before every local Ollama call, also the fallback after OpenRouter failed
@@ -289,14 +306,18 @@ def _ask(prompt, b64, temperature, keep_alive, ollama_options):
 before_local = None
 
 
-def _ollama(prompt, b64, temperature, keep_alive, ollama_options):
+def _ollama(prompt, b64, temperature, keep_alive, ollama_options, task="auto"):
+    tm = task_model(task, bool(b64))
+    # if task override looks like an ollama model name (no /) or user set it, prefer it for local
+    local_model = tm if tm and "/" not in tm else (ollama_model() if b64 else ollama_text_model())
+
     if before_local:
         before_local()
     msg = {"role": "user", "content": prompt}
     if b64:
         msg["images"] = [b64]
     payload = {
-        "model": ollama_model() if b64 else ollama_text_model(),
+        "model": local_model,
         "messages": [msg],
         "format": "json",
         "stream": False,
@@ -312,7 +333,7 @@ def _ollama(prompt, b64, temperature, keep_alive, ollama_options):
     return _parse_json(res["message"]["content"])
 
 
-def _llamacpp(prompt, b64, temperature):
+def _llamacpp(prompt, b64, temperature, task="auto"):
     """The router's OpenAI-compatible chat endpoint (llama serve). Text-only prompts send a plain
     string, images go as an OpenAI content list - a text-only GGUF rejects them, then Ollama falls back."""
     if b64:
@@ -321,7 +342,7 @@ def _llamacpp(prompt, b64, temperature):
     else:
         content = prompt
     payload = {
-        "model": model(),
+        "model": task_model(task, bool(b64)) or model(),
         "messages": [{"role": "user", "content": content}],
         "temperature": temperature,
         "response_format": {"type": "json_object"},
@@ -474,7 +495,7 @@ def _short(e, limit=220):
     return text if len(text) <= limit else text[:limit - 3] + "..."
 
 
-def _opencode(prompt, b64, temperature):
+def _opencode(prompt, b64, temperature, task="auto"):
     """OpenCode Zen through opencode-wrap (OpenAI-compatible, retries rate limits itself)."""
     content = [{"type": "text", "text": prompt}]
     if b64:
