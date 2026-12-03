@@ -660,7 +660,7 @@ def _scene_keys(plan, venc):
     return keys
 
 
-def encode(plan, workers, preset, crf, tmp, cache, force=False):
+def encode(plan, workers, preset, crf, tmp, cache, force=False, rerender_scenes=None):
     """Renders all frames into tmp/video.mp4 (H.264, no sound). Chunks never cross a scene and are kept in
     `cache`, named by what they show: rendering again only draws the scenes that changed, and a render
     that was cancelled or crashed continues with the chunks it had finished."""
@@ -672,12 +672,16 @@ def encode(plan, workers, preset, crf, tmp, cache, force=False):
     venc = ["-c:v", "libx264", "-preset", preset, "-crf", str(crf)]
     tmp.mkdir(parents=True, exist_ok=True)
     cache.mkdir(parents=True, exist_ok=True)
+    rerender = set(rerender_scenes or [])
     if force:
         for f in cache.glob("*.mp4"):
             f.unlink(missing_ok=True)
         print("[render ] force rerender: cleared scene cache", flush=True)
     jobs = []
     for i, (sc, key) in enumerate(zip(plan["scenes"], _scene_keys(plan, venc))):
+        if rerender and i in rerender:
+            for f in cache.glob(f"{key}_*.mp4"):
+                f.unlink(missing_ok=True)
         a = min(frames, int(math.ceil(sc["t0"] * fps)))
         b = frames if i == len(plan["scenes"]) - 1 else min(frames, int(math.ceil(sc["t1"] * fps)))
         n = max(1, round((b - a) / per))

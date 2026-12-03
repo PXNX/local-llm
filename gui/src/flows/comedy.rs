@@ -71,6 +71,10 @@ pub struct Comedy {
     timeline_script: Option<serde_json::Value>,
     #[serde(skip)]
     timeline_status: String,
+    #[serde(default)]
+    rerender_scenes: String,
+    #[serde(skip)]
+    timeline_selected_scene: Option<usize>,
 }
 
 impl Default for Comedy {
@@ -110,6 +114,8 @@ impl Default for Comedy {
             rig_status: String::new(),
             timeline_script: None,
             timeline_status: String::new(),
+            rerender_scenes: String::new(),
+            timeline_selected_scene: None,
         }
     }
 }
@@ -293,6 +299,7 @@ impl Flow for Comedy {
         flag(&mut a, "--save-cast", self.save_cast);
         flag(&mut a, "--new-backgrounds", self.new_backgrounds && self.draw_missing);
         flag(&mut a, "--force-rerender", self.force_rerender);
+        opt(&mut a, "--rerender-scenes", &self.rerender_scenes);
         flag(&mut a, "--preview", self.preview);
         if self.format != d.format {
             opt(&mut a, "--format", &self.format);
@@ -396,18 +403,17 @@ impl Comedy {
         egui::CollapsingHeader::new(egui::RichText::new("Scene Timeline / Project").strong())
             .default_open(false)
             .show(ui, |ui| {
-                ui.label(egui::RichText::new("Inspect and lightly edit script scenes. Rendering reuses unchanged scene chunks by hash; use Force full rerender only when needed.").small().color(ui.visuals().weak_text_color()));
+                ui.label(egui::RichText::new("Edit scenes/beats, reorder, and selectively rerender segments. Rendering reuses unchanged scene chunks by hash.").small().color(ui.visuals().weak_text_color()));
                 let script_path = if self.from_script && !self.script.trim().is_empty() { PathBuf::from(self.script.trim()) } else { root.join("comedy").join("out").join("script.json") };
                 ui.horizontal(|ui| {
                     if ui.small_button("Load script").clicked() {
                         match std::fs::read_to_string(&script_path).ok().and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok()) {
-                            Some(v) => { self.timeline_script = Some(v); self.timeline_status = format!("Loaded {}", script_path.display()); }
+                            Some(v) => { self.timeline_script = Some(v); self.timeline_status = format!("Loaded {}", script_path.display()); self.timeline_selected_scene = None; }
                             None => { self.timeline_status = format!("Could not load {}", script_path.display()); }
                         }
                     }
                     if ui.small_button("Save script").clicked()
-                        && let Some(v) = &self.timeline_script
-                    {
+                        && let Some(v) = &self.timeline_script {
                         if let Some(parent) = script_path.parent() { let _ = std::fs::create_dir_all(parent); }
                         match std::fs::write(&script_path, serde_json::to_string_pretty(v).unwrap_or_default()) {
                             Ok(_) => self.timeline_status = format!("Saved {}", script_path.display()),
@@ -418,51 +424,153 @@ impl Comedy {
                         && let Some(p) = script_path.parent() { crate::jobs::open_dir(p); }
                     ui.label(egui::RichText::new(script_path.display().to_string()).small().weak());
                 });
+                ui.horizontal(|ui| {
+                    ui.label("Rerender scenes");
+                    ui.add(egui::TextEdit::singleline(&mut self.rerender_scenes).desired_width(120.0).hint_text("1,3-4"));
+                    if ui.small_button("Clear").clicked() { self.rerender_scenes.clear(); }
+                });
                 if !self.timeline_status.is_empty() { ui.label(egui::RichText::new(&self.timeline_status).small()); }
-                let mut move_up = None;
-                let mut move_down = None;
+
+                let mut move_up = None::<usize>;
+                let mut move_down = None::<usize>;
+                let mut delete_scene = None::<usize>;
+                let mut add_scene = false;
+                let mut toggle_rerender = None::<usize>;
+                let mut selected = self.timeline_selected_scene;
+
                 if let Some(script) = self.timeline_script.as_mut() {
                     let scenes_len = script.get("scenes").and_then(|s| s.as_array()).map(|a| a.len()).unwrap_or(0);
                     if scenes_len == 0 { ui.label(egui::RichText::new("No scenes in script.").weak()); }
-                    let scene_info: Vec<(String, String, String, usize)> = script.get("scenes").and_then(|s| s.as_array()).map(|arr| {
-                        arr.iter().map(|sc| {
-                            let kind = sc.get("kind").and_then(|v| v.as_str()).unwrap_or("?").to_string();
-                            let label = sc.get("label").and_then(|v| v.as_str()).unwrap_or("").to_string();
-                            let mood = sc.get("mood").and_then(|v| v.as_str()).unwrap_or("").to_string();
-                            let beats = sc.get("beats").and_then(|v| v.as_array()).map(|a| a.len()).unwrap_or(0);
-                            (kind, label, mood, beats)
-                        }).collect()
-                    }).unwrap_or_default();
-                    for (i, (kind, label, mood, beats)) in scene_info.iter().enumerate() {
+                    for i in 0..scenes_len {
+                        let (kind, label, mood, beats_n) = {
+                            let sc = &script["scenes"][i];
+                            (
+                                sc.get("kind").and_then(|v| v.as_str()).unwrap_or("?").to_string(),
+                                sc.get("label").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                                sc.get("mood").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                                sc.get("beats").and_then(|v| v.as_array()).map(|a| a.len()).unwrap_or(0),
+                            )
+                        };
+                        let is_sel = selected == Some(i);
                         ui.group(|ui| {
                             ui.horizontal(|ui| {
-                                ui.label(egui::RichText::new(format!("#{}", i+1)).strong());
+                                if ui.selectable_label(is_sel, format!("#{}", i+1)).clicked() { selected = Some(i); }
                                 ui.label(format!("{kind}: {label}"));
                                 if !mood.is_empty() { ui.label(egui::RichText::new(mood).small().weak()); }
-                                ui.label(egui::RichText::new(format!("{beats} beats")).small().weak());
+                                ui.label(egui::RichText::new(format!("{beats_n} beats")).small().weak());
                                 if i>0 && ui.small_button("Up").clicked() { move_up = Some(i); }
                                 if i+1<scenes_len && ui.small_button("Down").clicked() { move_down = Some(i); }
+                                if ui.small_button("Rerender").clicked() { toggle_rerender = Some(i); }
+                                if ui.small_button("Delete").clicked() { delete_scene = Some(i); }
                             });
                         });
+                    }
+                    if ui.small_button("+ Add scene").clicked() { add_scene = true; }
+
+                    // Beat-level editor
+                    if let Some(si) = selected.filter(|i| *i < scenes_len) {
+                        ui.add_space(4.0);
+                        ui.separator();
+                        ui.label(egui::RichText::new(format!("Beat editor - scene #{}", si+1)).strong());
+                        // scene fields
+                        let (mut kind, mut label, mut mood) = {
+                            let sc = &script["scenes"][si];
+                            (
+                                sc.get("kind").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                                sc.get("label").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                                sc.get("mood").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                            )
+                        };
+                        ui.horizontal(|ui| { ui.label("Kind"); ui.text_edit_singleline(&mut kind); ui.label("Mood"); ui.text_edit_singleline(&mut mood); });
+                        ui.horizontal(|ui| { ui.label("Label"); ui.add(egui::TextEdit::singleline(&mut label).desired_width(320.0)); });
+                        if let Some(sc) = script["scenes"].get_mut(si).and_then(|v| v.as_object_mut()) {
+                            sc.insert("kind".into(), serde_json::Value::String(kind));
+                            sc.insert("label".into(), serde_json::Value::String(label));
+                            sc.insert("mood".into(), serde_json::Value::String(mood));
+                        }
+
+                        let beats_len = script["scenes"][si].get("beats").and_then(|b| b.as_array()).map(|a| a.len()).unwrap_or(0);
+                        let mut del_beat = None::<usize>;
+                        let mut add_beat = false;
+                        for bi in 0..beats_len {
+                            let beat = script["scenes"][si]["beats"][bi].clone();
+                            let mut who = beat.get("who").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                            let mut say = beat.get("say").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                            let mut doact = beat.get("do").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                            let mut pause = beat.get("pause").and_then(|v| v.as_f64()).unwrap_or(0.0).to_string();
+                            let mut face = beat.get("face").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                            ui.group(|ui| {
+                                ui.horizontal(|ui| {
+                                    ui.label(egui::RichText::new(format!("Beat {}", bi+1)).small().strong());
+                                    if ui.small_button("Delete").clicked() { del_beat = Some(bi); }
+                                });
+                                ui.horizontal(|ui| { ui.label("Who"); ui.add(egui::TextEdit::singleline(&mut who).desired_width(120.0)); ui.label("Face"); ui.add(egui::TextEdit::singleline(&mut face).desired_width(100.0)); ui.label("Pause"); ui.add(egui::TextEdit::singleline(&mut pause).desired_width(50.0)); });
+                                ui.horizontal(|ui| { ui.label("Say"); ui.add(egui::TextEdit::singleline(&mut say).desired_width(300.0)); });
+                                ui.horizontal(|ui| { ui.label("Do"); ui.add(egui::TextEdit::singleline(&mut doact).desired_width(300.0)); });
+                            });
+                            if let Some(b) = script["scenes"][si]["beats"].get_mut(bi).and_then(|v| v.as_object_mut()) {
+                                if who.trim().is_empty() { b.remove("who"); } else { b.insert("who".into(), serde_json::Value::String(who.trim().to_string())); }
+                                if say.trim().is_empty() { b.remove("say"); } else { b.insert("say".into(), serde_json::Value::String(say)); }
+                                if doact.trim().is_empty() { b.remove("do"); } else { b.insert("do".into(), serde_json::Value::String(doact.trim().to_string())); }
+                                if face.trim().is_empty() { b.remove("face"); } else { b.insert("face".into(), serde_json::Value::String(face.trim().to_string())); }
+                                if let Ok(pv) = pause.trim().parse::<f64>() { if pv > 0.0 { b.insert("pause".into(), serde_json::json!(pv)); } else { b.remove("pause"); } }
+                            }
+                        }
+                        if ui.small_button("+ Add beat").clicked() { add_beat = true; }
+                        if let Some(bi) = del_beat
+                            && let Some(arr) = script["scenes"][si].get_mut("beats").and_then(|v| v.as_array_mut())
+                            && bi < arr.len() { arr.remove(bi); self.timeline_status = "Beat deleted (not saved yet).".into(); }
+                        if add_beat
+                            && let Some(arr) = script["scenes"][si].get_mut("beats").and_then(|v| v.as_array_mut()) {
+                            arr.push(serde_json::json!({"who":"","say":""}));
+                            self.timeline_status = "Beat added (not saved yet).".into();
+                        }
                     }
                 } else {
                     ui.label(egui::RichText::new("Load a script.json to view scene timeline.").small().weak());
                 }
+
+                // apply actions
                 if let Some(i) = move_up
-                    && let Some(scenes) = self.timeline_script.as_mut().and_then(|s| s.get_mut("scenes")).and_then(|s| s.as_array_mut())
-                { scenes.swap(i, i-1); self.timeline_status = "Scene moved up (not saved yet).".into(); }
+                    && let Some(scenes) = self.timeline_script.as_mut().and_then(|s| s.get_mut("scenes")).and_then(|s| s.as_array_mut()) {
+                    scenes.swap(i, i-1); self.timeline_status = "Scene moved up (not saved yet).".into();
+                    selected = Some(i-1);
+                }
                 if let Some(i) = move_down
+                    && let Some(scenes) = self.timeline_script.as_mut().and_then(|s| s.get_mut("scenes")).and_then(|s| s.as_array_mut()) {
+                    scenes.swap(i, i+1); self.timeline_status = "Scene moved down (not saved yet).".into();
+                    selected = Some(i+1);
+                }
+                if let Some(i) = delete_scene
                     && let Some(scenes) = self.timeline_script.as_mut().and_then(|s| s.get_mut("scenes")).and_then(|s| s.as_array_mut())
-                { scenes.swap(i, i+1); self.timeline_status = "Scene moved down (not saved yet).".into(); }
+                    && i < scenes.len() { scenes.remove(i); self.timeline_status = "Scene deleted (not saved yet).".into(); selected = None; }
+                if add_scene {
+                    if let Some(scenes) = self.timeline_script.as_mut().and_then(|s| s.get_mut("scenes")).and_then(|s| s.as_array_mut()) {
+                        scenes.push(serde_json::json!({"kind":"dialogue","label":"New scene","mood":"neutral","beats":[{"who":"","say":""}]}));
+                        selected = Some(scenes.len()-1);
+                        self.timeline_status = "Scene added (not saved yet).".into();
+                    } else if self.timeline_script.is_none() {
+                        self.timeline_script = Some(serde_json::json!({"scenes":[{"kind":"dialogue","label":"New scene","mood":"neutral","beats":[{"who":"","say":""}]}]}));
+                        selected = Some(0);
+                    }
+                }
+                if let Some(i) = toggle_rerender {
+                    // toggle scene number in rerender_scenes string
+                    let mut nums: Vec<usize> = self.rerender_scenes.replace(';', ",").split(',').filter_map(|p| p.trim().parse::<usize>().ok()).collect();
+                    let n = i + 1;
+                    if let Some(pos) = nums.iter().position(|x| *x == n) { nums.remove(pos); } else { nums.push(n); nums.sort(); nums.dedup(); }
+                    self.rerender_scenes = nums.into_iter().map(|n| n.to_string()).collect::<Vec<_>>().join(",");
+                    self.timeline_status = format!("Rerender scenes: {}", if self.rerender_scenes.is_empty() { "none".into() } else { self.rerender_scenes.clone() });
+                }
+                self.timeline_selected_scene = selected;
             });
     }
 
-
     fn character_lab(&mut self, ui: &mut egui::Ui, root: &Path) {
-        egui::CollapsingHeader::new(egui::RichText::new("Character Lab · Mouth Test & Rig").strong())
+        egui::CollapsingHeader::new(egui::RichText::new("Character Lab A� Mouth Test & Rig").strong())
             .default_open(false)
             .show(ui, |ui| {
-                ui.label(egui::RichText::new("Detect face/mouth anchors, save rig metadata to the character library, and quickly sanity-check mouth placement before rendering.").small().color(ui.visuals().weak_text_color()));
+                ui.label(egui::RichText::new("Detect face/mouth anchors, save rig metadata, edit character manifest (voice/tags), and preview mouth animation.").small().color(ui.visuals().weak_text_color()));
                 ui.add_space(6.0);
                 let mut names: Vec<String> = self.cast.iter().map(|n| n.trim().to_string()).filter(|n| !n.is_empty()).collect();
                 if names.is_empty() { names.push("(add a cast character first)".into()); }
@@ -472,29 +580,46 @@ impl Comedy {
                     egui::ComboBox::from_id_salt("rig-char").selected_text(self.rig_name.clone()).show_ui(ui, |ui| {
                         for n in &names { ui.selectable_value(&mut self.rig_name, n.clone(), n); }
                     });
-                    if ui::button(ui, icons::REFRESH, "Detect rig").clicked() {
-                        self.detect_rig(root);
-                    }
+                    if ui::button(ui, icons::REFRESH, "Detect rig").clicked() { self.detect_rig(root); }
                     if ui::button(ui, icons::FOLDER_OPEN, "Load saved rig").clicked() {
                         if let Some(rig) = self.library.get_rig(&self.rig_name) { self.rig_json = serde_json::to_string_pretty(&rig).unwrap_or_default(); self.rig_status = format!("Loaded saved rig for {}.", self.rig_name); } else { self.rig_status = "No saved rig for this character.".into(); }
                     }
-                    if ui::button(ui, icons::CONTENT_SAVE_OUTLINE, "Save rig to library").clicked() {
-                        self.save_rig_to_library();
-                    }
-                    if ui.small_button("Export library").on_hover_text("Save the character library JSON").clicked()
-                        && let Some(p) = self.library.export_to()
-                    {
-                        self.rig_status = format!("Exported library to {}", p.display());
-                    }
-                    if ui.small_button("Import library").on_hover_text("Merge characters from a library JSON").clicked()
-                        && let Some(n) = self.library.import_from()
-                    {
-                        self.rig_status = format!("Imported/merged {n} new characters into library.");
-                    }
+                    if ui::button(ui, icons::CONTENT_SAVE_OUTLINE, "Save rig to library").clicked() { self.save_rig_to_library(); }
+                    if ui.small_button("Export library").clicked()
+                        && let Some(p) = self.library.export_to() { self.rig_status = format!("Exported library to {}", p.display()); }
+                    if ui.small_button("Import library").clicked()
+                        && let Some(n) = self.library.import_from() { self.rig_status = format!("Imported/merged {n} new characters into library."); }
                 });
-                if !self.rig_status.is_empty() {
-                    ui.label(egui::RichText::new(&self.rig_status).small());
+
+                // Richer manifest/voice/tags UI
+                let char_name = self.rig_name.trim().to_string();
+                if !char_name.is_empty() && char_name != "(add a cast character first)" {
+                    if self.library.position(&char_name).is_none() {
+                        if ui.small_button("Create library entry for this character").clicked() {
+                            let (img, personality) = self.cast.iter().enumerate().find(|(_, n)| same(n, &char_name))
+                                .map(|(i, _)| (self.cast_images.get(i).cloned().unwrap_or_default(), self.cast_personality.get(i).cloned().unwrap_or_default()))
+                                .unwrap_or_default();
+                            self.library.keep(&char_name, img.trim(), personality.trim());
+                        }
+                    } else {
+                        ui.group(|ui| {
+                            ui.label(egui::RichText::new("Character manifest").small().strong());
+                            let mut voice = self.library.field(&char_name, "voice");
+                            let mut tags = self.library.field(&char_name, "tags");
+                            let mut notes = self.library.field(&char_name, "notes");
+                            ui.horizontal(|ui| { ui.label("Voice"); ui.add(egui::TextEdit::singleline(&mut voice).desired_width(140.0).hint_text("e.g. am_onyx")); ui.label("Tags"); ui.add(egui::TextEdit::singleline(&mut tags).desired_width(180.0).hint_text("politician, male, angry")); });
+                            ui.horizontal(|ui| { ui.label("Notes"); ui.add(egui::TextEdit::singleline(&mut notes).desired_width(360.0).hint_text("manifest notes")); });
+                            if ui.small_button("Save manifest fields").clicked() {
+                                self.library.set_field(&char_name, "voice", &voice);
+                                self.library.set_field(&char_name, "tags", &tags);
+                                self.library.set_field(&char_name, "notes", &notes);
+                                self.rig_status = format!("Saved manifest fields for {char_name}.");
+                            }
+                        });
+                    }
                 }
+
+                if !self.rig_status.is_empty() { ui.label(egui::RichText::new(&self.rig_status).small()); }
                 ui.add_space(4.0);
                 ui.horizontal(|ui| {
                     let img_path = self.cast.iter().enumerate().find(|(_, n)| same(n, &self.rig_name)).and_then(|(i, _)| self.cast_images.get(i)).map(|s| s.trim().to_string()).unwrap_or_default();
@@ -509,6 +634,47 @@ impl Comedy {
                         ui.label(egui::RichText::new("Rig JSON (editable)").strong());
                         ui.add(egui::TextEdit::multiline(&mut self.rig_json).desired_rows(8).desired_width(420.0).font(egui::TextStyle::Monospace));
                         ui.label(egui::RichText::new("Tip: adjust face/mouth arrays [x0,y0,x1,y1] or mouth [cx,cy,w] as fractions of the cropped drawing.").small().weak());
+
+                        // Live animated mouth-test playback
+                        let play_id = ui.scope_id().with("mouth-play");
+                        let mut playing = ui.data(|d| d.get_temp::<bool>(play_id)).unwrap_or(false);
+                        ui.horizontal(|ui| {
+                            if ui.button(if playing { "Stop mouth test" } else { "Play mouth test" }).clicked() { playing = !playing; }
+                            ui.label(egui::RichText::new("Live animated mouth preview from rig").small().weak());
+                        });
+                        ui.data_mut(|d| d.insert_temp(play_id, playing));
+                        let (rect, _) = ui.allocate_exact_size(egui::vec2(220.0, 120.0), egui::Sense::hover());
+                        let painter = ui.painter_at(rect);
+                        painter.rect_filled(rect, 8.0, ui.visuals().extreme_bg_color);
+                        let rig: serde_json::Value = serde_json::from_str(&self.rig_json).unwrap_or_else(|_| serde_json::json!({}));
+                        let mouth = rig.get("mouth");
+                        let (cx, cy, mw) = if let Some(a) = mouth.and_then(|m| m.as_array()) {
+                            (a.first().and_then(|v| v.as_f64()).unwrap_or(0.5) as f32,
+                             a.get(1).and_then(|v| v.as_f64()).unwrap_or(0.75) as f32,
+                             a.get(2).and_then(|v| v.as_f64()).unwrap_or(0.2) as f32)
+                        } else if let Some(o) = mouth.and_then(|m| m.as_object()) {
+                            (o.get("cx").or_else(|| o.get("x")).and_then(|v| v.as_f64()).unwrap_or(0.5) as f32,
+                             o.get("cy").or_else(|| o.get("y")).and_then(|v| v.as_f64()).unwrap_or(0.75) as f32,
+                             o.get("w").or_else(|| o.get("width")).and_then(|v| v.as_f64()).unwrap_or(0.2) as f32)
+                        } else { (0.5, 0.75, 0.2) };
+                        let t = ui.input(|i| i.time);
+                        let open = if playing { (t * 8.0).sin().abs() as f32 } else { 0.15 };
+                        let center = rect.center();
+                        let face_r = rect.height() * 0.35;
+                        painter.circle_stroke(center, face_r, egui::Stroke::new(2.0, ui.visuals().text_color()));
+                        // eyes
+                        let eye_y = center.y - face_r * 0.25;
+                        painter.circle_filled(egui::pos2(center.x - face_r*0.35, eye_y), 3.0, ui.visuals().text_color());
+                        painter.circle_filled(egui::pos2(center.x + face_r*0.35, eye_y), 3.0, ui.visuals().text_color());
+                        // mouth from rig, animated
+                        let mx = rect.left() + rect.width() * cx.clamp(0.1,0.9);
+                        let my = rect.top() + rect.height() * cy.clamp(0.2,0.95);
+                        let mwp = rect.width() * mw.clamp(0.05,0.6);
+                        let mh = (4.0 + open * 18.0).max(2.0);
+                        let mouth_rect = egui::Rect::from_center_size(egui::pos2(mx, my.min(rect.bottom()-10.0)), egui::vec2(mwp, mh));
+                        painter.rect_filled(mouth_rect, mh/2.0, egui::Color32::from_rgb(180, 60, 60));
+                        painter.rect_stroke(mouth_rect, mh/2.0, egui::Stroke::new(1.0, ui.visuals().text_color()), egui::StrokeKind::Inside);
+                        if playing { ui.ctx().request_repaint_after(std::time::Duration::from_millis(33)); }
                     });
                 });
             });
@@ -729,6 +895,17 @@ impl Library {
     fn set_rig(&mut self, name: &str, rig: serde_json::Value) {
         let Some(i) = self.position(name) else { return; };
         self.entries[i].insert("rig".into(), rig);
+        self.write();
+    }
+
+    fn field(&self, name: &str, key: &str) -> String {
+        self.position(name).and_then(|i| self.entries[i].get(key)).and_then(|v| v.as_str()).unwrap_or_default().to_string()
+    }
+
+    fn set_field(&mut self, name: &str, key: &str, value: &str) {
+        let Some(i) = self.position(name) else { return; };
+        if value.trim().is_empty() { self.entries[i].remove(key); }
+        else { self.entries[i].insert(key.into(), serde_json::Value::String(value.trim().to_string())); }
         self.write();
     }
 
