@@ -143,3 +143,12 @@ fn split_clip_seconds_works() {
     assert!((b-5.0).abs() < 0.01);
     assert!(split_clip_seconds(0.8, 0.5).is_none());
 }
+
+
+#[test]
+fn damp_inertia_decays_to_zero() {
+    use crate::app::damp_inertia;
+    let mut v = 2.0;
+    for _ in 0..120 { v = damp_inertia(v, 1.0/60.0); }
+    assert!(v.abs() < 0.001);
+}

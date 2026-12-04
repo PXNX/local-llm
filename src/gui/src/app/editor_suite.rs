@@ -231,7 +231,7 @@ impl App {
                     let track_rect = egui::Rect::from_min_max(egui::pos2(rect.left(), rect.top()+16.0), rect.right_bottom());
                     painter.rect_filled(track_rect, 0.0, egui::Color32::from_rgb(18,22,30));
 
-                    // scrubbing
+                    // scrubbing with inertia
                     if (resp.clicked() || resp.dragged()) && self.editor_trim_drag.is_none()
                         && let Some(pos) = resp.interact_pointer_pos() {
                             let mut np = ((pos.x - rect.left()) / rect.width()).clamp(0.0, 1.0);
@@ -240,20 +240,31 @@ impl App {
                             let before = np;
                             if self.editor_snap { np = crate::app::snap_playhead(np, &marks, 0.015); }
                             if (np - before).abs() > 0.0001 { self.editor_snap_flash = 1.0; }
+                            self.editor_scrub_inertia = resp.drag_delta().x / rect.width().max(1.0) * 18.0;
                             self.editor_playhead_target = np; self.editor_playhead_vel *= 0.35; self.editor_playing = false;
                         }
+                    if resp.drag_stopped() && self.editor_trim_drag.is_none() && self.editor_scrub_inertia.abs() > 0.01 {
+                        self.editor_playhead_target = (self.editor_playhead_target + self.editor_scrub_inertia * 0.08).clamp(0.0, 1.0);
+                    }
+                    if !resp.dragged() && self.editor_trim_drag.is_none() && self.editor_scrub_inertia.abs() > 0.001 {
+                        self.editor_playhead_target = (self.editor_playhead_target + self.editor_scrub_inertia * dt).clamp(0.0, 1.0);
+                        self.editor_scrub_inertia = crate::app::damp_inertia(self.editor_scrub_inertia, dt);
+                        ui.ctx().request_repaint_after(std::time::Duration::from_millis(16));
+                    }
 
                     let mut x0 = rect.left();
                     let mut clicked_clip = None;
                     let mut trim_delta: Option<(usize,f32)> = None;
                     if self.editor_select_pulse > 0.0 { self.editor_select_pulse = (self.editor_select_pulse - dt*2.8).max(0.0); }
+                    if self.editor_trim_bounce > 0.0 { self.editor_trim_bounce = (self.editor_trim_bounce - dt*4.0).max(0.0); }
                     for (i, clip) in self.editor_timeline.iter().enumerate() {
                         let w = rect.width() * (clip.seconds.max(0.5) / total);
                         let r = egui::Rect::from_min_size(egui::pos2(x0 + 2.0, rect.top()+24.0), egui::vec2((w - 4.0).max(24.0), rect.height()-34.0));
                         let selected = self.editor_selected_clip == Some(i);
                         let pulse = if selected { self.editor_select_pulse } else { 0.0 };
                         let c = if i % 2 == 0 { accent() } else { green() };
-                        let rr = if pulse > 0.0 { r.expand(pulse*2.0) } else { r };
+                        let bounce = if selected { self.editor_trim_bounce } else { 0.0 };
+                        let rr = if pulse > 0.0 || bounce > 0.0 { r.expand(pulse*2.0 + bounce*1.5) } else { r };
                         painter.rect_filled(rr, 8.0, c.gamma_multiply(if selected {0.42 + pulse*0.12}else{0.24}));
                         painter.rect_stroke(rr, 8.0, egui::Stroke::new(if selected {2.0 + pulse*1.5}else{1.0}, c.gamma_multiply(if selected{1.0}else{0.8})), egui::StrokeKind::Inside);
                         painter.text(r.left_top()+egui::vec2(8.0,6.0), egui::Align2::LEFT_TOP, clip.name.clone(), egui::FontId::proportional(12.0), text());
@@ -271,7 +282,7 @@ impl App {
                             trim_delta = Some((i, delta_px / rect.width().max(1.0) * total));
                             ui.ctx().request_repaint_after(std::time::Duration::from_millis(16));
                         }
-                        if resp.drag_stopped() && self.editor_trim_drag == Some(i) { self.editor_trim_drag = None; }
+                        if resp.drag_stopped() && self.editor_trim_drag == Some(i) { self.editor_trim_drag = None; self.editor_trim_bounce = 1.0; }
                         if resp.clicked() && resp.interact_pointer_pos().is_some_and(|p| r.contains(p)) && !handle.expand(3.0).contains(resp.interact_pointer_pos().unwrap_or(egui::pos2(-999.0,-999.0))) { clicked_clip = Some(i); }
                         // snap marker
                         let mx = r.right().min(rect.right());

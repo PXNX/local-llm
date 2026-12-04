@@ -132,6 +132,8 @@ pub struct App {
     editor_playing: bool,
     editor_snap_flash: f32,
     editor_select_pulse: f32,
+    editor_scrub_inertia: f32,
+    editor_trim_bounce: f32,
     export_queue: Vec<ExportJob>,
     editor_auto_export: bool,
 }
@@ -223,6 +225,8 @@ impl App {
             editor_playing: false,
             editor_snap_flash: 0.0,
             editor_select_pulse: 0.0,
+            editor_scrub_inertia: 0.0,
+            editor_trim_bounce: 0.0,
             export_queue: Vec::new(),
             editor_auto_export: true,
             mcp_servers: Vec::new(),
@@ -982,6 +986,12 @@ pub fn trim_seconds(seconds: f32, delta_seconds: f32) -> f32 {
 pub fn reorder_clip(len: usize, from: usize, to: usize) -> Option<(usize, usize)> {
     if from >= len || to >= len || from == to { return None; }
     Some((from, to))
+}
+
+pub fn damp_inertia(v: f32, dt: f32) -> f32 {
+    let dt = dt.clamp(0.0, 0.05);
+    let v = v * (1.0 - (6.0 * dt)).max(0.0);
+    if v.abs() < 0.001 { 0.0 } else { v }
 }
 
 pub fn spring_step(pos: f32, vel: f32, target: f32, dt: f32) -> (f32, f32) {
