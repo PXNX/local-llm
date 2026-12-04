@@ -112,8 +112,9 @@ impl App {
                         if ui::button(ui, icons::PLAY, play_label).clicked() { self.editor_playing = !self.editor_playing; if self.editor_playing && self.editor_playhead_target>=0.999 { self.editor_playhead_target=0.0; self.editor_playhead=0.0; } }
                         if ui::button(ui, icons::PLAYLIST_PLAY, "End").clicked() { self.editor_playhead_target=1.0; self.editor_playing=false; }
                         ui.separator();
-                        ui.label(RichText::new(format_timecode(self.editor_playhead*total)).monospace());
+                        ui.label(RichText::new(format_timecode(self.editor_playhead*total)).monospace().color(if self.editor_playing { green() } else { text() }));
                         ui.label(RichText::new(format!("/ {}", format_timecode(total))).monospace().color(muted()));
+                        if self.editor_playing { ui.colored_label(green(), "● LIVE"); }
                     });
                 });
             });
@@ -146,6 +147,23 @@ impl App {
                     if ui::button(ui, icons::PLUS, "Queue export").clicked() {
                         self.export_queue.push(crate::app::ExportJob { name: format!("Export {}", self.export_queue.len()+1), state: crate::app::ExportState::Queued, progress: 0.0 });
                     }
+                    ui.add_space(8.0);
+                    ui.label(RichText::new("Live meters").small().strong());
+                    let t = ui.input(|i| i.time) as f32;
+                    let (mrect, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 34.0), egui::Sense::hover());
+                    let mp = ui.painter_at(mrect);
+                    mp.rect_filled(mrect, 6.0, egui::Color32::from_rgb(12,14,18));
+                    let bars = 18;
+                    let bw = (mrect.width() - 8.0) / bars as f32;
+                    for i in 0..bars {
+                        let phase = t*6.0 + i as f32 * 0.55;
+                        let level = (phase.sin()*0.5 + 0.5) * (0.45 + ((t*1.7 + i as f32*0.2).cos()*0.5+0.5)*0.55);
+                        let h = (mrect.height()-8.0) * level;
+                        let r = egui::Rect::from_min_max(egui::pos2(mrect.left()+4.0+i as f32*bw, mrect.bottom()-4.0-h), egui::pos2(mrect.left()+4.0+(i+1) as f32*bw-2.0, mrect.bottom()-4.0));
+                        let c = if level > 0.85 { amber() } else { green() };
+                        mp.rect_filled(r, 2.0, c.gamma_multiply(0.9));
+                    }
+                    ui.ctx().request_repaint_after(std::time::Duration::from_millis(16));
                 });
                 ui.add_space(8.0);
                 ui::card(ui, |ui| {
