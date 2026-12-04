@@ -114,6 +114,8 @@ pub struct App {
     saved_json: String,
     ollama_was_up: bool,
     anim: crate::anim::AnimState,
+    flow_search: String,
+    show_all_flows: bool,
 }
 
 #[derive(Default)]
@@ -173,6 +175,8 @@ impl App {
             saved_json,
             ollama_was_up: false,
             anim: crate::anim::AnimState::default(),
+            flow_search: String::new(),
+            show_all_flows: false,
             mcp_servers: Vec::new(),
             mcp_name: String::new(),
             mcp_command: String::new(),
@@ -194,7 +198,11 @@ impl App {
         let paths = Paths { root: root.clone() };
         let env = EnvFile::load(&paths.env_file());
         let models = Models::new(&self.ctx, &root);
+        let root_str = root.display().to_string();
         self.cfg.repo = Some(root);
+        self.cfg.recent_workspaces.retain(|p| p != &root_str);
+        self.cfg.recent_workspaces.insert(0, root_str);
+        self.cfg.recent_workspaces.truncate(12);
         self.repo = Some(Repo { paths, env, models });
         self.migrate_model_folders();
         self.configure_models();
@@ -547,80 +555,89 @@ impl App {
     }
 
     fn nav(&mut self, ui: &mut egui::Ui) {
-        let mut clicked = None;
-        let text = ui.visuals().text_color();
-        let nav_item = |ui: &mut egui::Ui, selected: bool, icon: icons::Icon, label: &str| -> bool {
-            let color = if selected { theme::text() } else { text };
-            let icon_color = if selected { ui::accent() } else { theme::muted() };
-            let b = egui::Button::image_and_text(icon.image(18.0, icon_color), RichText::new(label).color(color))
-                .selected(selected)
-                .frame_when_inactive(false)
-                .corner_radius(8)
-                .min_size(egui::vec2(ui.available_width(), 34.0));
-            let resp = ui.add(b);
-            let t = ui.ctx().animate_bool(resp.id.with("nav_sel"), selected);
-            if t > 0.01 {
-                let r = resp.rect;
-                let bar = egui::Rect::from_min_max(r.left_top() + egui::vec2(2.0, 7.0), r.left_top() + egui::vec2(5.0, r.height() - 7.0));
-                let c = ui::accent();
-                ui.painter().rect_filled(bar, 2.0, Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), (180.0 * t) as u8));
-            }
-            resp.clicked()
-        };
-        let section = |ui: &mut egui::Ui, title: &str| {
-            ui.add_space(10.0);
-            ui.label(RichText::new(title).size(10.5).color(theme::faint()).strong());
-            ui.add_space(2.0);
-        };
-        if nav_item(ui, self.cfg.page == Page::Home, icons::HOME, "Start") {
-            clicked = Some(Page::Home);
-        }
-        let wait = if self.held { "⏸" } else { "⏳" };
-        let queue = match (self.running.is_some(), self.queue.len()) {
-            (false, 0) => "Queue".to_owned(),
-            (true, 0) => "Queue  ▶".to_owned(),
-            (false, n) => format!("Queue  {wait}{n}"),
-            (true, n) => format!("Queue  ▶ {wait}{n}"),
-        };
-        if nav_item(ui, self.cfg.page == Page::Queue, icons::PLAYLIST_PLAY, &queue) {
-            clicked = Some(Page::Queue);
-        }
-        ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| {
-            self.nav_footer(ui);
-            // the links scroll, the footer stays pinned to the bottom of the sidebar
-            ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
-                egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-                    ui.set_width(ui.available_width());
-                    section(ui, "CREATE");
-                    for id in FlowId::ALL {
-                        let title = self.cfg.forms.get(id).title();
-                        let running = self.running == Some(id);
-                        let queued = self.queue.iter().any(|(q, _)| *q == id);
-                        let label = if running {
-                            format!("{title}  ▶")
-                        } else if queued {
-                            format!("{title}  ⏳")
-                        } else if !self.ready(id) {
-                            format!("{title}  ⚠")
-                        } else {
-                            title.to_owned()
-                        };
-                        if nav_item(ui, self.cfg.page == Page::Flow(id), id.icon(), &label) {
-                            clicked = Some(Page::Flow(id));
-                        }
-                    }
-                    section(ui, "MANAGE");
-                    for (page, icon, label) in [(Page::Coding, icons::ROBOT, "Coding"), (Page::Models, icons::DATABASE, "Models"), (Page::Settings, icons::COG, "Settings")] {
-                        if nav_item(ui, self.cfg.page == page, icon, label) {
-                            clicked = Some(page);
-                        }
-                    }
-                });
-            });
+        ui.add_space(6.0);
+        ui.horizontal(|ui| {
+            ui.add_space(4.0);
+            ui.add(icons::ROCKET_LAUNCH.image(22.0, ui::accent()));
+            ui.label(RichText::new("local-llm").size(18.0).strong());
         });
-        if let Some(p) = clicked {
-            self.select(p);
-        }
+        ui.add_space(2.0);
+        ui.label(RichText::new("  local AI studio").small().weak());
+        ui.add_space(10.0);
+
+        let mut clicked = None;
+        let current = self.cfg.page;
+        let nav_item = |ui: &mut egui::Ui, clicked: &mut Option<Page>, icon: icons::Icon, label: &str, page: Page, current: Page| {
+            let selected = std::mem::discriminant(&current) == std::mem::discriminant(&page) && matches!(page, Page::Home|Page::Studio|Page::Queue|Page::Coding|Page::Models|Page::Settings);
+            let text = if selected { RichText::new(label).color(theme::text()) } else { RichText::new(label).color(theme::muted()) };
+            let resp = egui::Frame::new().fill(if selected { theme::surface() } else { Color32::TRANSPARENT }).corner_radius(8).inner_margin(egui::Margin::symmetric(10, 8)).show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.set_width(ui.available_width());
+                    let color = if selected { ui::accent() } else { theme::muted() };
+                    ui.add(icon.image(17.0, color));
+                    let r = ui.selectable_label(selected, text);
+                    if selected {
+                        let bar = egui::Rect::from_min_size(egui::pos2(ui.min_rect().left() - 8.0, ui.min_rect().center().y - 8.0), egui::vec2(3.0, 16.0));
+                        ui.painter().rect_filled(bar, 2.0, ui::accent());
+                    }
+                    r
+                }).inner
+            }).inner;
+            let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
+            let t = ui.ctx().animate_bool(resp.id.with("hover"), resp.hovered() || selected);
+            if t > 0.01 {
+                let c = ui::accent();
+                let bg = if selected { theme::surface() } else { Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), (10.0 * t) as u8) };
+                ui.painter().rect_filled(resp.rect.expand(1.0), 8.0, bg);
+            }
+            if resp.clicked() { *clicked = Some(page); }
+        };
+
+        nav_item(ui, &mut clicked, icons::HOME, "Home", Page::Home, current);
+        nav_item(ui, &mut clicked, icons::WRENCH, "Studio", Page::Studio, current);
+        nav_item(ui, &mut clicked, icons::PLAYLIST_PLAY, "Queue", Page::Queue, current);
+        nav_item(ui, &mut clicked, icons::DATABASE, "Models", Page::Models, current);
+        nav_item(ui, &mut clicked, icons::COG, "Settings", Page::Settings, current);
+
+        ui.add_space(8.0);
+        ui.separator();
+        ui.add_space(6.0);
+        ui.label(RichText::new("  QUICK ACCESS").small().weak());
+        ui.add_space(4.0);
+
+        egui::ScrollArea::vertical().id_salt("nav").auto_shrink([false, false]).show(ui, |ui| {
+            let mut quick: Vec<FlowId> = FlowId::ALL.iter().copied().filter(|id| id.featured()).collect();
+            if let Page::Flow(active) = current && !quick.contains(&active) { quick.insert(0, active); }
+            if let Some(r) = self.running && !quick.contains(&r) { quick.insert(0, r); }
+            for id in quick.into_iter().take(10) {
+                let selected = current == Page::Flow(id);
+                let label = self.cfg.forms.get(id).title();
+                let text = if selected { RichText::new(label).color(theme::text()) } else { RichText::new(label).color(theme::muted()) };
+                let resp = egui::Frame::new().fill(Color32::TRANSPARENT).inner_margin(egui::Margin::symmetric(10, 5)).show(ui, |ui| {
+                    ui.horizontal(|ui| {
+                        ui.set_width(ui.available_width());
+                        let color = if selected { ui::accent() } else { theme::muted() };
+                        ui.add(id.icon().image(15.0, color));
+                        let r = ui.selectable_label(selected, text);
+                        if self.running == Some(id) { ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| { ui::dot_pulse(ui, ui::green()); }); }
+                        r
+                    }).inner
+                }).inner;
+                let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
+                let t = ui.ctx().animate_bool(resp.id.with("hover"), resp.hovered() || selected);
+                if t > 0.01 { let c = ui::accent(); ui.painter().rect_filled(resp.rect.expand(1.0), 6.0, Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), (10.0 * t) as u8)); }
+                if resp.clicked() { clicked = Some(Page::Flow(id)); }
+            }
+            ui.add_space(8.0);
+            if ui.small_button("Browse all workflows…").clicked() { clicked = Some(Page::Studio); }
+            ui.add_space(10.0);
+            ui.separator();
+            ui.add_space(6.0);
+            nav_item(ui, &mut clicked, icons::ROBOT, "Coding / LLM", Page::Coding, current);
+            ui.add_space(8.0);
+            self.nav_footer(ui);
+        });
+        if let Some(p) = clicked { self.select(p); }
     }
 
     /// Bottom of the sidebar: what the local model is doing, and how it is tuned.
@@ -957,6 +974,7 @@ impl eframe::App for App {
         egui::CentralPanel::default().frame(page).show(ui, |ui| {
             match self.cfg.page {
                 Page::Home => self.home_page(ui),
+                Page::Studio => self.studio_page(ui),
                 Page::Flow(id) => self.flow_page(ui, id),
                 Page::Queue => self.queue_page(ui),
                 Page::Coding => self.coding_page(ui),
