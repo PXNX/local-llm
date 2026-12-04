@@ -81,18 +81,14 @@ impl App {
                     if ui::button(ui, icons::CLOSE, "Clear").clicked() { self.editor_timeline.clear(); self.editor_playhead=0.0; self.editor_playhead_target=0.0; }
                     if ui::button(ui, icons::PLAY, "Play/Pause mock").clicked() {
                         self.editor_playhead_target = if self.editor_playhead_target > 0.99 { 0.0 } else { 1.0 };
+                        self.editor_playhead_vel += if self.editor_playhead_target > 0.5 { 1.8 } else { -1.8 };
                     }
+                    ui.checkbox(&mut self.editor_snap, "Magnetic snap");
                 });
                 let total: f32 = self.editor_timeline.iter().map(|c| c.seconds.max(0.5)).sum::<f32>().max(1.0);
-                // spring physics for playhead
-                let dt = ui.input(|i| i.stable_dt).clamp(0.0, 0.05);
-                let stiffness = 18.0;
-                let damping = 10.0;
-                let v = (self.editor_playhead_target - self.editor_playhead) * stiffness;
-                self.editor_playhead += (v - (self.editor_playhead * 0.0)) * dt;
-                // damp toward target
-                self.editor_playhead += (self.editor_playhead_target - self.editor_playhead) * (damping * dt).min(1.0);
-                self.editor_playhead = self.editor_playhead.clamp(0.0, 1.0);
+                let dt = ui.input(|i| i.stable_dt);
+                let (p, v) = crate::app::spring_step(self.editor_playhead, self.editor_playhead_vel, self.editor_playhead_target, dt);
+                self.editor_playhead = p; self.editor_playhead_vel = v;
                 let (rect, resp) = ui.allocate_exact_size(egui::vec2(ui.available_width().min(760.0), 54.0), egui::Sense::click_and_drag());
                 if (resp.clicked() || resp.dragged())
                     && let Some(pos) = resp.interact_pointer_pos() {
@@ -100,8 +96,9 @@ impl App {
                         let mut marks = vec![0.0, 1.0];
                         let mut acc=0.0;
                         for c in &self.editor_timeline { acc += c.seconds.max(0.5)/total; marks.push(acc.clamp(0.0,1.0)); }
-                        p = crate::app::snap_playhead(p, &marks, 0.02);
+                        if self.editor_snap { p = crate::app::snap_playhead(p, &marks, 0.02); }
                         self.editor_playhead_target = p;
+                        self.editor_playhead_vel *= 0.35;
                     }
                 let painter = ui.painter_at(rect);
                 painter.rect_filled(rect, 8.0, ui.visuals().extreme_bg_color);

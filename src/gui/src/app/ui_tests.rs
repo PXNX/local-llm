@@ -67,3 +67,14 @@ fn snap_playhead_snaps_near_mark() {
     assert_eq!(snap_playhead(0.24, &marks, 0.02), 0.25);
     assert_eq!(snap_playhead(0.20, &marks, 0.02), 0.20);
 }
+
+
+#[test]
+fn spring_step_moves_toward_target() {
+    use crate::app::spring_step;
+    let (p, v) = spring_step(0.0, 0.0, 1.0, 1.0/60.0);
+    assert!(p > 0.0);
+    assert!(v > 0.0);
+    let (p2, _) = spring_step(0.99, 0.0, 1.0, 1.0/60.0);
+    assert!(p2 >= 0.99);
+}
