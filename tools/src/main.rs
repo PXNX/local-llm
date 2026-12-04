@@ -2,8 +2,10 @@ use clap::{Parser, Subcommand};
 
 mod asset_scan;
 mod chapters;
+mod env;
 mod gallery;
 mod media_qa;
+mod run;
 
 #[derive(Parser)]
 #[command(name="local-llm-tools", version, about="Rust services for local-llm workflows")]
@@ -22,6 +24,8 @@ enum Cmd {
     Chapters(chapters::Args),
     /// Build media gallery manifest and HTML
     Gallery(gallery::Args),
+    /// Run a workflow Python script with repo env resolved
+    Run(run::Args),
 }
 
 fn main() {
@@ -31,6 +35,7 @@ fn main() {
         Cmd::MediaQa(a) => media_qa::run(a),
         Cmd::Chapters(a) => chapters::run(a),
         Cmd::Gallery(a) => gallery::run(a),
+        Cmd::Run(a) => run::run(a),
     };
     std::process::exit(code);
 }
