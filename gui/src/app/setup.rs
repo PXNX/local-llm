@@ -172,62 +172,122 @@ impl App {
         self.configure_models();
     }
 
-    /// First start: no local-llm checkout found next to the exe.
+    fn workspace_marker(dir: &std::path::Path) -> Option<std::path::PathBuf> {
+        std::fs::read_dir(dir).ok()?.flatten().map(|e| e.path()).find(|p| p.extension().and_then(|x| x.to_str()) == Some("workspace"))
+    }
+
+    fn init_workspace(dir: &std::path::Path) -> Result<std::path::PathBuf, String> {
+        if let Some(m) = Self::workspace_marker(dir) { return Ok(m); }
+        let empty = std::fs::read_dir(dir).map_err(|e| e.to_string())?.next().is_none();
+        if !empty && !paths::is_repo(dir) {
+            return Err("Choose an empty folder for a new workspace, or a folder containing a .workspace file.".into());
+        }
+        if paths::is_repo(dir) {
+            let name = dir.file_name().and_then(|x| x.to_str()).unwrap_or("workspace");
+            let marker = dir.join(format!("{name}.workspace"));
+            if !marker.exists() { std::fs::write(&marker, "local-llm workspace\n").map_err(|e| e.to_string())?; }
+            return Ok(marker);
+        }
+        let name = dir.file_name().and_then(|x| x.to_str()).filter(|s| !s.trim().is_empty()).unwrap_or("workspace");
+        let marker = dir.join(format!("{name}.workspace"));
+        std::fs::write(&marker, "local-llm workspace\n").map_err(|e| e.to_string())?;
+        Ok(marker)
+    }
+
+    fn open_workspace_dir(&mut self, dir: std::path::PathBuf) {
+        if paths::is_repo(&dir) || Self::workspace_marker(&dir).is_some() {
+            if Self::workspace_marker(&dir).is_none() {
+                let _ = Self::init_workspace(&dir);
+            }
+            self.open_repo(dir);
+            return;
+        }
+        let empty = std::fs::read_dir(&dir).ok().and_then(|mut d| d.next()).is_none();
+        if empty {
+            match Self::init_workspace(&dir) {
+                Ok(_) => { self.notify(format!("Created workspace in {}", dir.display()), false); self.open_repo(dir); }
+                Err(e) => self.notify(e, true),
+            }
+        } else {
+            self.notify(format!("{} is not a workspace. Use an empty folder or a folder with a .workspace file.", dir.display()), true);
+        }
+    }
+
+    /// First start: pick or create a workspace.
     pub(super) fn setup_screen(&mut self, ui: &mut egui::Ui) {
         use crate::theme;
-        ui.add_space(56.0);
+        ui.add_space(40.0);
         ui.vertical_centered(|ui| {
             ui.label(RichText::new("local-llm").size(30.0).color(theme::text()));
-            ui.label(RichText::new("One window for every flow of your local-llm checkout.").color(theme::muted()));
+            ui.label(RichText::new("Choose a workspace to get started.").color(theme::muted()));
         });
-        ui.add_space(22.0);
-        let width = ui.available_width().min(560.0);
+        ui.add_space(18.0);
+        let width = ui.available_width().min(720.0);
         let margin = ((ui.available_width() - width) / 2.0).max(0.0);
         ui.horizontal(|ui| {
             ui.add_space(margin);
             ui.allocate_ui(egui::vec2(width, 0.0), |ui| {
                 ui::card(ui, |ui| {
-                    ui.label(RichText::new("Where is your local-llm folder?").size(16.0).color(theme::text()));
-                    ui.label(
-                        RichText::new("This app runs the flows of a local-llm checkout: the scripts, ComfyUI and the models folder.")
-                            .color(theme::muted()),
-                    );
-                    ui.add_space(12.0);
-                    if ui.button("Choose the local-llm folder...").clicked()
-                        && let Some(dir) = rfd::FileDialog::new().pick_folder()
-                    {
-                        if paths::is_repo(&dir) {
-                            self.open_repo(dir);
-                        } else {
-                            self.notify(
-                                format!("{} is not a local-llm checkout (stickers/make_stickers.py missing)", dir.display()),
-                                true,
-                            );
-                        }
-                    }
-                    ui.add_space(8.0);
-                    let cloning = self.launched.busy("git-clone", std::time::Duration::ZERO);
-                    if ui
-                        .add_enabled(!cloning, egui::Button::new("Download it from GitHub into..."))
-                        .on_disabled_hover_text("cloning - see its window")
-                        .clicked()
-                        && let Some(parent) = rfd::FileDialog::new().set_title("Folder to clone local-llm into").pick_folder()
-                    {
-                        let target = parent.join("local-llm");
-                        let mut cmd = Command::new("git");
-                        cmd.args(["clone", REPO_URL]).arg(&target);
-                        sys::new_console(&mut cmd);
-                        match self.launched.spawn("git-clone", &mut cmd, std::time::Duration::ZERO) {
-                            Ok(_) => {
-                                self.cfg.repo = Some(target.clone());
-                                self.notify(
-                                    format!("Cloning into {} - then run setup.bat there (Settings)", target.display()),
-                                    false,
-                                );
+                    ui.label(RichText::new("Workspace").size(16.0).color(theme::text()));
+                    ui.label(RichText::new("A workspace is an empty folder (for a new workspace) or a folder containing a .workspace file. Existing local-llm checkouts are also supported.").small().color(theme::muted()));
+                    ui.add_space(10.0);
+                    ui.horizontal_wrapped(|ui| {
+                        if ui::button(ui, icons::FOLDER_OPEN, "Open workspace folder").clicked() {
+                            if let Some(dir) = rfd::FileDialog::new().set_title("Open workspace folder").pick_folder() {
+                                self.open_workspace_dir(dir);
                             }
-                            Err(e) => self.notify(format!("git not found ({e}) - install Git for Windows"), true),
                         }
+                        if ui::button(ui, icons::FOLDER_PLUS, "Create new workspace").clicked() {
+                            if let Some(parent) = rfd::FileDialog::new().set_title("Choose where to create the workspace").pick_folder() {
+                                // create a new folder inside selected parent
+                                let name = "local-llm-workspace";
+                                let mut dir = parent.join(name);
+                                let mut n = 2;
+                                while dir.exists() { dir = parent.join(format!("{name}-{n}")); n += 1; }
+                                if let Err(e) = std::fs::create_dir_all(&dir) { self.notify(format!("Could not create workspace: {e}"), true); }
+                                else { self.open_workspace_dir(dir); }
+                            }
+                        }
+                        if ui::button(ui, icons::DOWNLOAD, "Clone local-llm repo").clicked() {
+                            if let Some(parent) = rfd::FileDialog::new().set_title("Folder to clone local-llm into").pick_folder() {
+                                let target = parent.join("local-llm");
+                                let mut cmd = Command::new("git");
+                                cmd.args(["clone", REPO_URL]).arg(&target);
+                                sys::new_console(&mut cmd);
+                                match self.launched.spawn("git-clone", &mut cmd, std::time::Duration::ZERO) {
+                                    Ok(_) => { self.cfg.repo = Some(target.clone()); self.notify(format!("Cloning into {}. Open it after clone finishes.", target.display()), false); }
+                                    Err(e) => self.notify(format!("git not found ({e}) - install Git for Windows"), true),
+                                }
+                            }
+                        }
+                    });
+
+                    ui.add_space(12.0);
+                    ui.separator();
+                    ui.add_space(8.0);
+                    ui.label(RichText::new("Recently used").strong());
+                    let recents = self.cfg.recent_workspaces.clone();
+                    if recents.is_empty() {
+                        ui.label(RichText::new("No recent workspaces yet.").small().weak());
+                    } else {
+                        let mut open = None;
+                        let mut remove = None;
+                        for p in &recents {
+                            let path = std::path::PathBuf::from(p);
+                            let exists = path.exists();
+                            let marker = Self::workspace_marker(&path).is_some();
+                            let repo = paths::is_repo(&path);
+                            ui.horizontal(|ui| {
+                                let label = if repo { format!("{}  (local-llm repo)", p) } else if marker { format!("{}  (workspace)", p) } else { p.clone() };
+                                if ui.add_enabled(exists, egui::Button::new(label).wrap_mode(egui::TextWrapMode::Truncate)).clicked() { open = Some(path.clone()); }
+                                if !exists { ui.label(RichText::new("missing").small().color(amber())); }
+                                if ui.small_button("Remove").clicked() { remove = Some(p.clone()); }
+                            });
+                        }
+                        if let Some(p) = open { self.open_workspace_dir(p); }
+                        if let Some(p) = remove { self.cfg.recent_workspaces.retain(|x| x != &p); }
                     }
+
                     ui.add_space(10.0);
                     self.notice_ui(ui.ctx());
                 });
