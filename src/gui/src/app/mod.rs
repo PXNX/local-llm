@@ -121,7 +121,15 @@ pub struct App {
     flow_search: String,
     show_all_flows: bool,
     editor_plan: Vec<String>,
-    editor_timeline: Vec<String>,
+    editor_timeline: Vec<EditorClip>,
+    editor_playhead: f32,
+    editor_playhead_target: f32,
+}
+
+#[derive(Clone, Debug)]
+pub struct EditorClip {
+    pub name: String,
+    pub seconds: f32,
 }
 
 #[derive(Default)]
@@ -185,6 +193,8 @@ impl App {
             show_all_flows: false,
             editor_plan: Vec::new(),
             editor_timeline: Vec::new(),
+            editor_playhead: 0.0,
+            editor_playhead_target: 0.0,
             mcp_servers: Vec::new(),
             mcp_name: String::new(),
             mcp_command: String::new(),
@@ -916,6 +926,8 @@ fn copy_dir_all(src: &std::path::Path, dst: &std::path::Path) -> std::io::Result
             });
     }
 }
+
+pub fn clamp_clip_seconds(s:f32)->f32{ s.clamp(0.5,120.0) }
 
 const MAX_RECENT: usize = 20;
 

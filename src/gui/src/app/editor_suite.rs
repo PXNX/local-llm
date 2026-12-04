@@ -73,36 +73,59 @@ impl App {
             });
             ui.add_space(8.0);
             ui::card(ui, |ui| {
-                ui::card_title(ui, icons::PLAYLIST_PLAY, "Timeline / sequence", Some("simple plan for this edit"));
+                ui::card_title(ui, icons::PLAYLIST_PLAY, "Timeline / sequence", Some("interactive clips with springy playhead"));
                 ui.horizontal_wrapped(|ui| {
-                    if ui::button(ui, icons::PLUS, "Add clip marker").clicked() { self.editor_timeline.push(format!("Clip {}: source segment", self.editor_timeline.len()+1)); }
-                    if ui::button(ui, icons::CLOSE, "Clear").clicked() { self.editor_timeline.clear(); }
+                    if ui::button(ui, icons::PLUS, "Add clip").clicked() {
+                        self.editor_timeline.push(crate::app::EditorClip { name: format!("Clip {}", self.editor_timeline.len()+1), seconds: 5.0 });
+                    }
+                    if ui::button(ui, icons::CLOSE, "Clear").clicked() { self.editor_timeline.clear(); self.editor_playhead=0.0; self.editor_playhead_target=0.0; }
+                    if ui::button(ui, icons::PLAY, "Play/Pause mock").clicked() {
+                        self.editor_playhead_target = if self.editor_playhead_target > 0.99 { 0.0 } else { 1.0 };
+                    }
                 });
-                // animated playhead / preview strip
-                let (rect, _) = ui.allocate_exact_size(egui::vec2(ui.available_width().min(720.0), 44.0), egui::Sense::hover());
+                let total: f32 = self.editor_timeline.iter().map(|c| c.seconds.max(0.5)).sum::<f32>().max(1.0);
+                // spring physics for playhead
+                let dt = ui.input(|i| i.stable_dt).clamp(0.0, 0.05);
+                let stiffness = 18.0;
+                let damping = 10.0;
+                let v = (self.editor_playhead_target - self.editor_playhead) * stiffness;
+                self.editor_playhead += (v - (self.editor_playhead * 0.0)) * dt;
+                // damp toward target
+                self.editor_playhead += (self.editor_playhead_target - self.editor_playhead) * (damping * dt).min(1.0);
+                self.editor_playhead = self.editor_playhead.clamp(0.0, 1.0);
+                let (rect, resp) = ui.allocate_exact_size(egui::vec2(ui.available_width().min(760.0), 54.0), egui::Sense::click_and_drag());
+                if resp.clicked() || resp.dragged() {
+                    if let Some(pos) = resp.interact_pointer_pos() {
+                        let p = ((pos.x - rect.left()) / rect.width()).clamp(0.0, 1.0);
+                        self.editor_playhead_target = p;
+                    }
+                }
                 let painter = ui.painter_at(rect);
                 painter.rect_filled(rect, 8.0, ui.visuals().extreme_bg_color);
-                let n = self.editor_timeline.len().max(1);
-                let w = rect.width() / n as f32;
-                for i in 0..n {
-                    let r = egui::Rect::from_min_size(rect.min + egui::vec2(i as f32 * w + 2.0, 4.0), egui::vec2(w - 4.0, rect.height()-8.0));
+                let mut x0 = rect.left();
+                for (i, clip) in self.editor_timeline.iter().enumerate() {
+                    let w = rect.width() * (clip.seconds.max(0.5) / total);
+                    let r = egui::Rect::from_min_size(egui::pos2(x0 + 2.0, rect.top()+5.0), egui::vec2((w - 4.0).max(18.0), rect.height()-10.0));
                     let c = if i % 2 == 0 { ui::accent() } else { ui::green() };
-                    painter.rect_filled(r, 6.0, c.gamma_multiply(0.25));
-                    painter.rect_stroke(r, 6.0, egui::Stroke::new(1.0, c.gamma_multiply(0.7)), egui::StrokeKind::Inside);
+                    painter.rect_filled(r, 7.0, c.gamma_multiply(0.24));
+                    painter.rect_stroke(r, 7.0, egui::Stroke::new(1.0, c.gamma_multiply(0.75)), egui::StrokeKind::Inside);
+                    painter.text(r.left_top()+egui::vec2(6.0,4.0), egui::Align2::LEFT_TOP, format!("{} {:.1}s", clip.name, clip.seconds), egui::FontId::proportional(11.0), ui.visuals().text_color());
+                    x0 += w;
                 }
-                let t = ui.input(|i| i.time) as f32;
-                let speed = if self.cfg.forms.editor.mode == "auto" { 0.18 } else { 0.08 };
-                let phase = (t * speed) % 1.0;
-                let x = rect.left() + rect.width() * phase;
+                let x = rect.left() + rect.width() * self.editor_playhead;
                 painter.line_segment([egui::pos2(x, rect.top()+2.0), egui::pos2(x, rect.bottom()-2.0)], egui::Stroke::new(2.0, ui::amber()));
-                painter.circle_filled(egui::pos2(x, rect.top()+5.0), 4.0, ui::amber());
-                ui.ctx().request_repaint_after(std::time::Duration::from_millis(16));
-                if self.editor_timeline.is_empty() { ui.label(RichText::new("No clips yet. Add markers or import media.").small().weak()); }
+                painter.circle_filled(egui::pos2(x, rect.top()+6.0), 4.5, ui::amber());
+                let moving = (self.editor_playhead - self.editor_playhead_target).abs() > 0.001;
+                if moving || resp.dragged() { ui.ctx().request_repaint_after(std::time::Duration::from_millis(16)); }
+                if self.editor_timeline.is_empty() { ui.label(RichText::new("No clips yet. Add clips, then drag/scrub the playhead.").small().weak()); }
                 let mut remove = None;
-                for (i, item) in self.editor_timeline.iter().enumerate() {
+                for (i, clip) in self.editor_timeline.iter_mut().enumerate() {
                     ui.horizontal(|ui| {
                         ui.label(RichText::new(format!("{}", i+1)).small().weak());
-                        ui.label(item);
+                        ui.label(&clip.name);
+                        if ui.small_button("-0.5s").clicked() { clip.seconds = (clip.seconds - 0.5).max(0.5); }
+                        if ui.small_button("+0.5s").clicked() { clip.seconds = (clip.seconds + 0.5).min(120.0); }
+                        ui.label(RichText::new(format!("{:.1}s", clip.seconds)).small().weak());
                         if ui.small_button("Remove").clicked() { remove = Some(i); }
                     });
                 }
