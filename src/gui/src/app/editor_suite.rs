@@ -24,7 +24,12 @@ impl App {
         let dt = ui.input(|i| i.stable_dt);
         if self.editor_playing {
             self.editor_playhead_target = (self.editor_playhead_target + dt * 0.03).min(1.0);
-            if self.editor_playhead_target >= 1.0 { self.editor_playing = false; }
+            if self.editor_loop_enabled && self.editor_playhead_target >= self.editor_loop_out {
+                self.editor_playhead_target = self.editor_loop_in;
+                self.editor_playhead = self.editor_loop_in;
+                self.editor_playhead_vel = 0.0;
+                self.editor_snap_flash = 1.0;
+            } else if self.editor_playhead_target >= 1.0 { self.editor_playing = false; }
         }
         let (p, v) = crate::app::spring_step(self.editor_playhead, self.editor_playhead_vel, self.editor_playhead_target, dt);
         self.editor_playhead = p; self.editor_playhead_vel = v;
@@ -109,11 +114,16 @@ impl App {
                     ui.horizontal(|ui| {
                         if ui::button(ui, icons::PLAYLIST_PLAY, "Start").clicked() { self.editor_playhead_target=0.0; self.editor_playhead=0.0; self.editor_playhead_vel=0.0; self.editor_playing=false; }
                         let play_label = if self.editor_playing {"Pause"} else {"Play"};
-                        if ui::button(ui, icons::PLAY, play_label).clicked() { self.editor_playing = !self.editor_playing; if self.editor_playing && self.editor_playhead_target>=0.999 { self.editor_playhead_target=0.0; self.editor_playhead=0.0; } }
+                        if ui::button(ui, icons::PLAY, play_label).clicked() { self.editor_playing = !self.editor_playing; if self.editor_playing && self.editor_playhead_target>=0.999 { self.editor_playhead_target= if self.editor_loop_enabled { self.editor_loop_in } else { 0.0 }; self.editor_playhead=self.editor_playhead_target; } }
                         if ui::button(ui, icons::PLAYLIST_PLAY, "End").clicked() { self.editor_playhead_target=1.0; self.editor_playing=false; }
+                        ui.separator();
+                        if ui.small_button("I").on_hover_text("Set loop in").clicked() { self.editor_loop_in = self.editor_playhead; let (a,b)=crate::app::normalize_loop_range(self.editor_loop_in, self.editor_loop_out); self.editor_loop_in=a; self.editor_loop_out=b; self.editor_loop_enabled=true; }
+                        if ui.small_button("O").on_hover_text("Set loop out").clicked() { self.editor_loop_out = self.editor_playhead; let (a,b)=crate::app::normalize_loop_range(self.editor_loop_in, self.editor_loop_out); self.editor_loop_in=a; self.editor_loop_out=b; self.editor_loop_enabled=true; }
+                        ui.checkbox(&mut self.editor_loop_enabled, "Loop");
                         ui.separator();
                         ui.label(RichText::new(format_timecode(self.editor_playhead*total)).monospace().color(if self.editor_playing { green() } else { text() }));
                         ui.label(RichText::new(format!("/ {}", format_timecode(total))).monospace().color(muted()));
+                        if self.editor_loop_enabled { ui.label(RichText::new(format!("[{} - {}]", format_timecode(self.editor_loop_in*total), format_timecode(self.editor_loop_out*total))).small().color(accent())); }
                         if self.editor_playing { ui.colored_label(green(), "● LIVE"); }
                     });
                 });
@@ -230,6 +240,15 @@ impl App {
                     // tracks background
                     let track_rect = egui::Rect::from_min_max(egui::pos2(rect.left(), rect.top()+16.0), rect.right_bottom());
                     painter.rect_filled(track_rect, 0.0, egui::Color32::from_rgb(18,22,30));
+                    // loop range
+                    if self.editor_loop_enabled {
+                        let x1 = rect.left() + rect.width()*self.editor_loop_in.clamp(0.0,1.0);
+                        let x2 = rect.left() + rect.width()*self.editor_loop_out.clamp(0.0,1.0);
+                        let rr = egui::Rect::from_min_max(egui::pos2(x1, rect.top()+16.0), egui::pos2(x2, rect.bottom()));
+                        painter.rect_filled(rr, 0.0, accent().gamma_multiply(0.10));
+                        painter.line_segment([egui::pos2(x1, rect.top()+16.0), egui::pos2(x1, rect.bottom())], egui::Stroke::new(2.0, accent()));
+                        painter.line_segment([egui::pos2(x2, rect.top()+16.0), egui::pos2(x2, rect.bottom())], egui::Stroke::new(2.0, accent()));
+                    }
 
                     // scrubbing with inertia
                     if (resp.clicked() || resp.dragged()) && self.editor_trim_drag.is_none()

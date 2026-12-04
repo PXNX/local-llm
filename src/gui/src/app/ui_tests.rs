@@ -152,3 +152,12 @@ fn damp_inertia_decays_to_zero() {
     for _ in 0..120 { v = damp_inertia(v, 1.0/60.0); }
     assert!(v.abs() < 0.001);
 }
+
+
+#[test]
+fn normalize_loop_range_orders_and_clamps() {
+    use crate::app::normalize_loop_range;
+    assert_eq!(normalize_loop_range(0.8, 0.2), (0.2, 0.8));
+    assert_eq!(normalize_loop_range(-1.0, 2.0), (0.0, 1.0));
+    assert_eq!(normalize_loop_range(0.5, 0.505), (0.0, 1.0));
+}
