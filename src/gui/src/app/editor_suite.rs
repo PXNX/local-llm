@@ -1,307 +1,301 @@
-use eframe::egui::{self, RichText};
+use eframe::egui;
+use egui::RichText;
 
 use super::App;
-use crate::config::Page;
 use crate::flows::FlowId;
 use crate::icons;
-use crate::ui::{self, amber, green};
+use crate::theme::{accent, amber, green, muted, text};
+use crate::ui;
 
 impl App {
-    pub(super) fn editor_suite_page(&mut self, ui: &mut egui::Ui) {
-        let root = self.repo.as_ref().map(|r| r.paths.root.clone());
-        egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            ui::page_header(ui, icons::MOVIE_OPEN_PLAY, "Video Editor Suite", "Edit video, assemble projects, and apply AI tools from one place.");
-            self.workspace_bar(ui);
-            ui.add_space(8.0);
-            ui::card(ui, |ui| {
-                ui::card_title(ui, icons::TUNE, "Editing mode", Some("choose how much AI automation you want"));
-                let mode = self.cfg.forms.editor.mode.clone();
-                ui.horizontal_wrapped(|ui| {
-                    for (id,label,desc) in [("approval","Edit approval mode","AI proposes edits, you approve before export"),("auto","Fully automatic","AI applies edits and exports end-to-end"),("assisted","Assisted AI + manual","Manual timeline/editing with AI tools on demand")] {
-                        let selected = mode==id;
-                        if ui.selectable_label(selected, label).on_hover_text(desc).clicked() { self.cfg.forms.editor.mode = id.to_string(); self.save_config(); }
-                    }
-                });
-                let m = self.cfg.forms.editor.mode.as_str();
-                ui.label(RichText::new(match m { "auto"=>"Fully automatic: best for fast drafts.", "approval"=>"Edit approval mode: review before final export.", _=>"Assisted AI + manual: full control with AI helpers." }).small().weak());
-            });
-            ui.add_space(8.0);
-            ui::card(ui, |ui| {
-                ui::card_title(ui, icons::FOLDER_OPEN, "Project / media bin", Some("workspace files"));
-                if let Some(root) = &root {
-                    let ws = self.active_workspace();
-                    let assets = ws.as_ref().map(|w| if w.assets_dir.is_empty() { root.join("workflows") } else { std::path::PathBuf::from(&w.assets_dir) }).unwrap_or_else(|| root.join("workflows"));
-                    let exports = ws.as_ref().map(|w| if w.exports_dir.is_empty() { root.join("editor").join("out") } else { std::path::PathBuf::from(&w.exports_dir) }).unwrap_or_else(|| root.join("editor").join("out"));
-                    ui.label(RichText::new(format!("Assets: {}", assets.display())).small().weak());
-                    ui.label(RichText::new(format!("Exports: {}", exports.display())).small().weak());
-                    ui.horizontal_wrapped(|ui| {
-                        if ui::button(ui, icons::FOLDER_OPEN, "Open assets").clicked() { crate::sys::open(&assets); }
-                        if ui::button(ui, icons::FOLDER_OPEN, "Open exports").clicked() { crate::sys::open(&exports); }
-                        if ui::button(ui, icons::PLUS, "Import / edit media").clicked() { self.select(Page::Flow(FlowId::Editor)); }
-                    });
-                } else { ui.colored_label(amber(), "Open a workspace first."); }
-            });
-            ui.add_space(8.0);
-            ui::card(ui, |ui| {
-                ui::card_title(ui, icons::TOOLS, "Edit actions", Some("core timeline/export tools"));
-                ui.horizontal_wrapped(|ui| {
-                    for (label, flow, icon) in [
-                        ("Open full editor", FlowId::Editor, icons::MOVIE_OPEN_PLAY),
-                        ("Trim/Cut", FlowId::Trim, icons::CONTENT_CUT),
-                        ("Merge clips", FlowId::Merge, icons::PLAYLIST_PLUS),
-                        ("Transform/crop", FlowId::Transform, icons::CROP_ROTATE),
-                        ("Speed/Reverse", FlowId::Speed, icons::SPEEDOMETER),
-                        ("Text/overlay", FlowId::Overlay, icons::FORMAT_TEXTBOX),
-                        ("Color/filters", FlowId::Adjust, icons::TUNE),
-                        ("Audio edit", FlowId::AudioEdit, icons::WAVEFORM),
-                    ] { if ui::button(ui, icon, label).clicked() { self.select(Page::Flow(flow)); } }
-                });
-            });
-            ui.add_space(8.0);
-            ui::card(ui, |ui| {
-                ui::card_title(ui, icons::ROBOT, "AI tools", Some("sprinkled where useful"));
-                ui.horizontal_wrapped(|ui| {
-                    for (label, flow, icon) in [
-                        ("Auto captions", FlowId::Captions, icons::TEXT_BOX_EDIT),
-                        ("Chapters / highlights", FlowId::Chapters, icons::BOOKMARK_OUTLINE),
-                        ("Thumbnail/poster", FlowId::Thumbnail, icons::FILE_DOCUMENT_EDIT),
-                        ("Audio cleanup/mix", FlowId::AudioMix, icons::VOLUME_HIGH),
-                        ("Remove silence/QA", FlowId::MediaQa, icons::FILE_SEARCH_OUTLINE),
-                        ("Social exports", FlowId::SocialExport, icons::SHARE_VARIANT),
-                    ] { if ui::button(ui, icon, label).clicked() { self.select(Page::Flow(flow)); } }
-                });
-            });
-            ui.add_space(8.0);
-            ui::card(ui, |ui| {
-                ui::card_title(ui, icons::PLAYLIST_PLAY, "Timeline / sequence", Some("interactive clips with springy playhead"));
-                ui.horizontal_wrapped(|ui| {
-                    if ui::button(ui, icons::PLUS, "Add clip").clicked() {
-                        self.editor_timeline.push(crate::app::EditorClip { name: format!("Clip {}", self.editor_timeline.len()+1), seconds: 5.0 });
-                    }
-                    if ui::button(ui, icons::CLOSE, "Clear").clicked() { self.editor_timeline.clear(); self.editor_playhead=0.0; self.editor_playhead_target=0.0; }
-                    if ui::button(ui, icons::PLAY, "Play/Pause mock").clicked() {
-                        self.editor_playhead_target = if self.editor_playhead_target > 0.99 { 0.0 } else { 1.0 };
-                        self.editor_playhead_vel += if self.editor_playhead_target > 0.5 { 1.8 } else { -1.8 };
-                    }
-                    ui.checkbox(&mut self.editor_snap, "Magnetic snap");
-                });
-                let total: f32 = self.editor_timeline.iter().map(|c| c.seconds.max(0.5)).sum::<f32>().max(1.0);
-                let dt = ui.input(|i| i.stable_dt);
-                let (p, v) = crate::app::spring_step(self.editor_playhead, self.editor_playhead_vel, self.editor_playhead_target, dt);
-                self.editor_playhead = p; self.editor_playhead_vel = v;
-                let (rect, resp) = ui.allocate_exact_size(egui::vec2(ui.available_width().min(760.0), 54.0), egui::Sense::click_and_drag());
-                if (resp.clicked() || resp.dragged())
-                    && let Some(pos) = resp.interact_pointer_pos() {
-                        let mut p = ((pos.x - rect.left()) / rect.width()).clamp(0.0, 1.0);
-                        let mut marks = vec![0.0, 1.0];
-                        let mut acc=0.0;
-                        for c in &self.editor_timeline { acc += c.seconds.max(0.5)/total; marks.push(acc.clamp(0.0,1.0)); }
-                        if self.editor_snap { p = crate::app::snap_playhead(p, &marks, 0.02); }
-                        self.editor_playhead_target = p;
-                        self.editor_playhead_vel *= 0.35;
-                    }
-                let painter = ui.painter_at(rect);
-                painter.rect_filled(rect, 8.0, ui.visuals().extreme_bg_color);
-                let mut x0 = rect.left();
-                let mut clicked_clip = None;
-                let mut trim_delta: Option<(usize, f32)> = None;
-                for (i, clip) in self.editor_timeline.iter().enumerate() {
-                    let w = rect.width() * (clip.seconds.max(0.5) / total);
-                    let r = egui::Rect::from_min_size(egui::pos2(x0 + 2.0, rect.top()+5.0), egui::vec2((w - 4.0).max(18.0), rect.height()-10.0));
-                    let selected = self.editor_selected_clip == Some(i);
-                    let c = if i % 2 == 0 { ui::accent() } else { ui::green() };
-                    let fill = if selected { 0.38 } else { 0.24 };
-                    painter.rect_filled(r, 7.0, c.gamma_multiply(fill));
-                    painter.rect_stroke(r, 7.0, egui::Stroke::new(if selected {2.0}else{1.0}, c.gamma_multiply(if selected{1.0}else{0.75})), egui::StrokeKind::Inside);
-                    painter.text(r.left_top()+egui::vec2(6.0,4.0), egui::Align2::LEFT_TOP, format!("{} {:.1}s", clip.name, clip.seconds), egui::FontId::proportional(11.0), ui.visuals().text_color());
-                    // right-edge trim handle (draggable)
-                    let handle = egui::Rect::from_min_max(egui::pos2(r.right()-8.0, r.top()+2.0), egui::pos2(r.right()+2.0, r.bottom()-2.0));
-                    let hovered = resp.hover_pos().is_some_and(|p| handle.expand(2.0).contains(p));
-                    painter.rect_filled(handle, 2.0, if hovered || self.editor_trim_drag==Some(i) { ui::amber() } else { egui::Color32::from_white_alpha(if selected {220}else{120}) });
-                    if hovered { ui.output_mut(|o| o.cursor_icon = egui::CursorIcon::ResizeHorizontal); }
-                    if resp.drag_started() && resp.interact_pointer_pos().is_some_and(|p| handle.expand(3.0).contains(p)) {
-                        self.editor_trim_drag = Some(i); self.editor_selected_clip = Some(i);
-                    }
-                    if self.editor_trim_drag == Some(i) && resp.dragged() {
-                        let delta_px = resp.drag_delta().x;
-                        let secs_delta = delta_px / rect.width().max(1.0) * total;
-                        trim_delta = Some((i, secs_delta));
-                        ui.ctx().request_repaint_after(std::time::Duration::from_millis(16));
-                    }
-                    if resp.drag_stopped() && self.editor_trim_drag == Some(i) { self.editor_trim_drag = None; }
-                    if resp.clicked() && resp.interact_pointer_pos().is_some_and(|p| r.contains(p)) && !handle.expand(3.0).contains(resp.interact_pointer_pos().unwrap_or(egui::pos2(-999.0,-999.0))) { clicked_clip = Some(i); }
-                    x0 += w;
-                }
-                if let Some((i, d)) = trim_delta
-                    && let Some(c) = self.editor_timeline.get_mut(i) { c.seconds = crate::app::trim_seconds(c.seconds, d); }
-                if let Some(i) = clicked_clip { self.editor_selected_clip = Some(i); }
-                let x = rect.left() + rect.width() * self.editor_playhead;
-                let wobble = (self.editor_playhead_vel.abs() * 1.5).min(3.0);
-                let dot_r = 4.5 + wobble;
-                painter.line_segment([egui::pos2(x, rect.top()+2.0), egui::pos2(x, rect.bottom()-2.0)], egui::Stroke::new(2.0, ui::amber()));
-                painter.circle_filled(egui::pos2(x, rect.top()+6.0), dot_r, ui::amber());
-                painter.circle_stroke(egui::pos2(x, rect.top()+6.0), dot_r + 3.0 + (ui.input(|i| i.time) as f32 * 4.0).sin().abs()*1.5, egui::Stroke::new(1.0, ui::amber().gamma_multiply(0.35)));
-                // snap markers
-                let mut acc=0.0f32;
-                for c in &self.editor_timeline { acc += c.seconds.max(0.5)/total; let mx = rect.left()+rect.width()*acc.clamp(0.0,1.0); painter.line_segment([egui::pos2(mx, rect.bottom()-6.0), egui::pos2(mx, rect.bottom()-2.0)], egui::Stroke::new(1.0, ui::green().gamma_multiply(0.7))); }
-                let moving = (self.editor_playhead - self.editor_playhead_target).abs() > 0.001;
-                if moving || resp.dragged() { ui.ctx().request_repaint_after(std::time::Duration::from_millis(16)); }
-                if self.editor_timeline.is_empty() { ui.label(RichText::new("No clips yet. Add clips, then drag/scrub the playhead.").small().weak()); }
-                let mut remove = None;
-                let mut move_up = None;
-                let mut move_down = None;
-                let mut drag_to = None;
-                for (i, clip) in self.editor_timeline.iter_mut().enumerate() {
-                    let selected = self.editor_selected_clip == Some(i);
-                    let row = ui.horizontal(|ui| {
-                        let handle = ui.add(egui::Label::new(RichText::new("↕").small().color(ui::amber())).sense(egui::Sense::drag()));
-                        if handle.drag_started() { self.editor_drag_clip = Some(i); }
-                        if handle.dragged() { ui.output_mut(|o| o.cursor_icon = egui::CursorIcon::Grabbing); }
-                        if handle.drag_stopped() { self.editor_drag_clip = None; }
-                        if ui.selectable_label(selected, format!("{}", i+1)).clicked() { self.editor_selected_clip = Some(i); }
-                        ui.label(&clip.name);
-                        if ui.small_button("↑").clicked() && i>0 { move_up = Some(i); }
-                        if ui.small_button("↓").clicked() { move_down = Some(i); }
-                        let mut secs = clip.seconds;
-                        let drag = ui.add(egui::DragValue::new(&mut secs).speed(0.05).range(0.5..=120.0).suffix("s"));
-                        if drag.changed() { clip.seconds = crate::app::clamp_clip_seconds(secs); self.editor_selected_clip = Some(i); }
-                        if drag.dragged() { ui.ctx().request_repaint_after(std::time::Duration::from_millis(16)); }
-                        if ui.small_button("Remove").clicked() { remove = Some(i); }
-                    });
-                    if let Some(from) = self.editor_drag_clip
-                        && row.response.rect.contains(ui.input(|inp| inp.pointer.interact_pos().unwrap_or(egui::pos2(-999.0,-999.0)))) && from != i {
-                            drag_to = Some((from, i));
-                        }
-                }
-                if let Some((from,to)) = drag_to && let Some((_f,_t)) = crate::app::reorder_clip(self.editor_timeline.len(), from, to) { let item = self.editor_timeline.remove(from); let to = to.min(self.editor_timeline.len()); self.editor_timeline.insert(to, item); self.editor_drag_clip = Some(to); self.editor_selected_clip = Some(to); }
-                if let Some(i) = move_up { self.editor_timeline.swap(i, i-1); self.editor_selected_clip = Some(i-1); }
-                if let Some(i) = move_down && i+1 < self.editor_timeline.len() { self.editor_timeline.swap(i, i+1); self.editor_selected_clip = Some(i+1); }
-                if let Some(i) = remove { self.editor_timeline.remove(i); if self.editor_selected_clip == Some(i) { self.editor_selected_clip = None; } }
-            });
-            ui.add_space(8.0);
-            ui::card(ui, |ui| {
-                ui::card_title(ui, icons::PLAY, "Preview / Export", Some("mode-aware output"));
-                let mode = self.cfg.forms.editor.mode.clone();
-                let total: f32 = self.editor_timeline.iter().map(|c| c.seconds.max(0.5)).sum();
-                ui.label(format!("Mode: {} • Clips: {} • Total: {:.1}s", mode, self.editor_timeline.len(), total));
-                if crate::sys::mock_mode() { ui.label(RichText::new("MOCK_MODE: generation/export actions are simulated").small().color(ui::amber())); }
-                let (rect, _) = ui.allocate_exact_size(egui::vec2(ui.available_width().min(520.0), 14.0), egui::Sense::hover());
-                let p = self.editor_playhead.clamp(0.0,1.0);
-                ui.painter().rect_filled(rect, 7.0, ui.visuals().extreme_bg_color);
-                ui.painter().rect_filled(egui::Rect::from_min_size(rect.min, egui::vec2(rect.width()*p, rect.height())), 7.0, ui::green());
-                if p > 0.001 { ui.ctx().request_repaint_after(std::time::Duration::from_millis(16)); }
-                ui.horizontal_wrapped(|ui| {
-                    if ui::button(ui, icons::PLAY, "Render preview").clicked() { self.editor_playhead_target = 1.0; self.notify("Preview render started (mock/live UI animation).".to_string(), false); }
-                    if ui::button(ui, icons::PLUS, "Queue export").clicked() {
-                        self.export_queue.push(crate::app::ExportJob { name: format!("Export {}", self.export_queue.len()+1), state: crate::app::ExportState::Queued, progress: 0.0 });
-                    }
-                    ui.checkbox(&mut self.editor_auto_export, "Auto-advance queue");
-                    if ui::button(ui, icons::CHECK_CIRCLE, "Open editor flow").clicked() { self.select(Page::Flow(FlowId::Editor)); }
-                });
-                if !self.export_queue.is_empty() {
-                    ui.add_space(6.0);
-                    ui.label(RichText::new("Export queue").small().strong());
-                    let mut advance = None;
-                    let has_rendering = self.export_queue.iter().any(|j| j.state == crate::app::ExportState::Rendering);
-                    let has_queued = self.export_queue.iter().any(|j| j.state == crate::app::ExportState::Queued);
-                    if crate::app::should_auto_start_export(has_rendering, has_queued, self.editor_auto_export) {
-                        advance = self.export_queue.iter().position(|j| j.state == crate::app::ExportState::Queued);
-                    }
-                    for (i, job) in self.export_queue.iter_mut().enumerate() {
-                        if job.state == crate::app::ExportState::Rendering { job.progress = (job.progress + ui.input(|inp| inp.stable_dt)*0.25).min(1.0); if job.progress >= 1.0 { job.state = crate::app::next_export_state(job.state); } ui.ctx().request_repaint_after(std::time::Duration::from_millis(16)); }
-                        ui.horizontal(|ui| {
-                            ui.label(&job.name);
-                            let (label,color) = match job.state { crate::app::ExportState::Queued => ("queued", ui::amber()), crate::app::ExportState::Rendering => ("rendering", ui::accent()), crate::app::ExportState::Done => ("done", ui::green()) };
-                            ui.colored_label(color, label);
-                            ui.add(egui::ProgressBar::new(job.progress).desired_width(120.0));
-                            if job.state == crate::app::ExportState::Queued && ui.small_button("Start").clicked() { advance = Some(i); }
-                        });
-                    }
-                    if let Some(i) = advance
-                        && let Some(j)=self.export_queue.get_mut(i)
-                        && j.state==crate::app::ExportState::Queued { j.state = crate::app::ExportState::Rendering; j.progress = 0.02; }
-                }
-            });
-            ui.add_space(8.0);
-            ui::card(ui, |ui| {
-                ui::card_title(ui, icons::ROBOT, "AI edit plan", Some("approval/auto/manual workflow"));
-                let mode = self.cfg.forms.editor.mode.clone();
-                ui.horizontal_wrapped(|ui| {
-                    if ui::button(ui, icons::ROBOT, "Generate AI suggestions").clicked() {
-                        self.editor_plan = vec![
-                            "Trim dead air at start/end".into(),
-                            "Normalize audio levels".into(),
-                            "Add captions and chapter markers".into(),
-                            "Apply color cleanup and gentle contrast".into(),
-                            "Export master + social cut".into(),
-                        ];
-                        if mode == "auto" { self.notify("Auto mode: suggestions generated and marked ready to run.".to_string(), false); }
-                        else { self.notify("Suggestions generated. Review before running.".to_string(), false); }
-                    }
-                    if mode != "auto" && ui::button(ui, icons::CHECK_CIRCLE, "Approve plan").clicked() {
-                        self.notify("Plan approved. Open the editor/export actions when ready.".to_string(), false);
-                    }
-                    if ui::button(ui, icons::PLAY, "Run selected workflow").clicked() { self.select(Page::Flow(FlowId::Editor)); }
-                });
-                if self.editor_plan.is_empty() { ui.label(RichText::new("No AI plan yet.").small().weak()); }
-                for step in &self.editor_plan {
-                    ui.horizontal(|ui| { ui.label("•"); ui.label(step); });
-                }
-            });
-            ui.add_space(8.0);
-            ui::card(ui, |ui| {
-                ui::card_title(ui, icons::HISTORY, "Recent exports / runs", Some("this workspace"));
-                let mut any = false;
-                for e in self.cfg.run_history.iter().take(8) {
-                    any = true;
-                    ui.horizontal(|ui| {
-                        ui.label(RichText::new(self.cfg.forms.get(e.flow).title()).small().strong());
-                        ui.label(RichText::new(&e.state).small().color(if e.state=="ok"{green()} else {amber()}));
-                        if !e.out_dir.is_empty() && ui.small_button("Open").clicked() { crate::jobs::open_dir(std::path::Path::new(&e.out_dir)); }
-                    });
-                }
-                if !any { ui.label(RichText::new("No runs yet.").small().weak()); }
-            });
-            ui.add_space(10.0);
-            ui::card(ui, |ui| {
-                ui::card_title(ui, icons::INFORMATION_OUTLINE, "How this suite is organized", None);
-                ui.label("• Video Editor: one render for trim/speed/transform/color/text/audio.");
-                ui.label("• Studio: all specialized workflows (generate, publish, tools).");
-                ui.label("• Preferences: workspace defaults, export/import folders, AI/provider/setup.");
-                ui.label("• Models: downloads, storage, cleanup.");
-            });
-        });
-    }
-
-    pub(super) fn active_workspace(&self) -> Option<crate::config::Workspace> {
+    fn active_workspace(&self) -> Option<crate::config::Workspace> {
         let active = self.cfg.active_workspace.trim();
         if !active.is_empty()
             && let Some(w) = self.cfg.workspaces.iter().find(|w| w.name == active) { return Some(w.clone()); }
-        let root = self.repo.as_ref()?.paths.root.display().to_string();
-        self.cfg.workspaces.iter().find(|w| w.path == root).cloned()
+        if let Some(repo) = &self.repo {
+            let path = repo.paths.root.display().to_string();
+            return Some(crate::config::Workspace { name: repo.paths.root.file_name().and_then(|x| x.to_str()).unwrap_or("workspace").to_string(), path, assets_dir: repo.paths.root.join("workflows").display().to_string(), exports_dir: repo.paths.root.join("editor").join("out").display().to_string(), notes: String::new() });
+        }
+        None
     }
 
-    pub(super) fn workspace_bar(&mut self, ui: &mut egui::Ui) {
-        ui::card(ui, |ui| {
-            ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new("Workspace:").strong());
-                let active = if self.cfg.active_workspace.is_empty() { "(none)".to_string() } else { self.cfg.active_workspace.clone() };
-                egui::ComboBox::from_id_salt("active-workspace").selected_text(active).show_ui(ui, |ui| {
-                    let names: Vec<String> = self.cfg.workspaces.iter().map(|w| w.name.clone()).collect();
-                    for name in names {
-                        if ui.selectable_label(self.cfg.active_workspace == name, &name).clicked() {
-                            self.cfg.active_workspace = name.clone();
-                            if let Some(w) = self.cfg.workspaces.iter().find(|w| w.name == name).cloned() {
-                                let p = std::path::PathBuf::from(&w.path);
-                                if p.exists() { self.open_repo(p); }
+    pub(super) fn editor_suite_screen(&mut self, ui: &mut egui::Ui) {
+        let total: f32 = self.editor_timeline.iter().map(|c| c.seconds.max(0.5)).sum::<f32>().max(1.0);
+        let dt = ui.input(|i| i.stable_dt);
+        if self.editor_playing {
+            self.editor_playhead_target = (self.editor_playhead_target + dt * 0.03).min(1.0);
+            if self.editor_playhead_target >= 1.0 { self.editor_playing = false; }
+        }
+        let (p, v) = crate::app::spring_step(self.editor_playhead, self.editor_playhead_vel, self.editor_playhead_target, dt);
+        self.editor_playhead = p; self.editor_playhead_vel = v;
+
+        // Top studio bar
+        ui.horizontal(|ui| {
+            ui.label(RichText::new("LOCAL LLM VIDEO STUDIO").size(20.0).strong().color(text()));
+            ui.label(RichText::new("  full editor + AI tools").small().color(muted()));
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if ui::button(ui, icons::COG, "Preferences").clicked() { self.select(crate::config::Page::Preferences); }
+                if ui::button(ui, icons::FOLDER_OPEN, "Open workspace").clicked() && let Some(w)=self.active_workspace() { crate::sys::open(std::path::Path::new(&w.path)); }
+                let mode = self.cfg.forms.editor.mode.clone();
+                ui.colored_label(accent(), format!("Mode: {}", match mode.as_str() { "auto"=>"Fully automatic", "assisted"=>"Assisted AI + manual", _=>"Edit approval" }));
+            });
+        });
+        ui.add_space(6.0);
+
+        // Main studio area
+        let avail = ui.available_height();
+        let top_h = (avail * 0.58).max(280.0);
+        let bottom_h = (avail - top_h - 10.0).max(180.0);
+
+        ui.allocate_ui_with_layout(egui::vec2(ui.available_width(), top_h), egui::Layout::left_to_right(egui::Align::Min), |ui| {
+            let w = ui.available_width();
+            let left_w = (w * 0.22).clamp(220.0, 320.0);
+            let right_w = (w * 0.26).clamp(260.0, 360.0);
+            let center_w = (w - left_w - right_w - 16.0).max(320.0);
+
+            // Media bin
+            ui.allocate_ui_with_layout(egui::vec2(left_w, top_h), egui::Layout::top_down(egui::Align::Min), |ui| {
+                ui::card(ui, |ui| {
+                    ui::card_title(ui, icons::FOLDER_OPEN, "Media bin", Some("project assets"));
+                    let ws = self.active_workspace();
+                    if let Some(w)=&ws {
+                        ui.label(RichText::new(&w.name).strong());
+                        ui.label(RichText::new(&w.path).small().color(muted()));
+                        ui.horizontal_wrapped(|ui| {
+                            if ui.small_button("Import media...").clicked() && let Some(files)=rfd::FileDialog::new().set_title("Import media").pick_files() {
+                                let dst = std::path::PathBuf::from(&w.assets_dir); let _=std::fs::create_dir_all(&dst);
+                                for f in files { if let Some(name)=f.file_name(){ let _=std::fs::copy(&f, dst.join(name)); } }
+                                self.notify("Imported media into workspace assets.".to_string(), false);
                             }
-                        }
+                            if ui.small_button("Open assets").clicked() { let _=std::fs::create_dir_all(&w.assets_dir); crate::sys::open(std::path::Path::new(&w.assets_dir)); }
+                        });
+                    } else {
+                        ui.label(RichText::new("No workspace selected").color(amber()));
+                        if ui::button(ui, icons::FOLDER_OPEN, "Choose workspace").clicked() { self.select(crate::config::Page::Home); }
+                    }
+                    ui.add_space(6.0);
+                    ui.separator();
+                    ui.label(RichText::new("Quick AI tools").small().strong());
+                    for (label, flow) in [("Captions/Subtitles", FlowId::Captions), ("Audio cleanup/mix", FlowId::AudioMix), ("Thumbnail/Poster", FlowId::Thumbnail), ("Chapters/Highlights", FlowId::Chapters), ("Social export pack", FlowId::SocialExport)] {
+                        if ui.selectable_label(false, label).clicked() { self.select(crate::config::Page::Flow(flow)); }
                     }
                 });
-                if ui::button(ui, icons::FOLDER_OPEN, "Open workspace folder").clicked()
-                    && let Some(w) = self.active_workspace() { crate::sys::open(std::path::Path::new(&w.path)); }
-                if ui::button(ui, icons::COG, "Preferences / setup").clicked() { self.select(Page::Preferences); }
+            });
+            ui.add_space(8.0);
+
+            // Preview / program monitor
+            ui.allocate_ui_with_layout(egui::vec2(center_w, top_h), egui::Layout::top_down(egui::Align::Min), |ui| {
+                ui::card(ui, |ui| {
+                    ui::card_title(ui, icons::MOVIE_OPEN_PLAY, "Program monitor", Some("preview"));
+                    let preview_h = (top_h - 140.0).max(180.0);
+                    let (rect, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), preview_h), egui::Sense::hover());
+                    let p = ui.painter_at(rect);
+                    p.rect_filled(rect, 10.0, egui::Color32::from_rgb(10,12,16));
+                    p.rect_stroke(rect, 10.0, egui::Stroke::new(1.0, egui::Color32::from_rgb(55,65,80)), egui::StrokeKind::Inside);
+                    // fake frame content
+                    let t = ui.input(|i| i.time) as f32;
+                    let cx = rect.center().x + (t*0.8).sin()*40.0;
+                    let cy = rect.center().y + (t*1.2).cos()*20.0;
+                    p.circle_filled(egui::pos2(cx,cy), 38.0, accent().gamma_multiply(0.25));
+                    p.circle_stroke(egui::pos2(cx,cy), 38.0, egui::Stroke::new(2.0, accent()));
+                    p.text(rect.left_top()+egui::vec2(12.0,10.0), egui::Align2::LEFT_TOP, "PREVIEW", egui::FontId::proportional(12.0), muted());
+                    let tc = format_timecode(self.editor_playhead * total);
+                    p.text(rect.left_bottom()+egui::vec2(12.0,-10.0), egui::Align2::LEFT_BOTTOM, tc, egui::FontId::monospace(16.0), egui::Color32::WHITE);
+                    p.text(rect.right_bottom()+egui::vec2(-12.0,-10.0), egui::Align2::RIGHT_BOTTOM, format!("{:.0}%", self.editor_playhead*100.0), egui::FontId::monospace(14.0), amber());
+                    if crate::sys::mock_mode() { p.text(rect.right_top()+egui::vec2(-12.0,10.0), egui::Align2::RIGHT_TOP, "MOCK MODE", egui::FontId::proportional(12.0), amber()); }
+                    ui.ctx().request_repaint_after(std::time::Duration::from_millis(16));
+                    ui.add_space(8.0);
+                    // transport
+                    ui.horizontal(|ui| {
+                        if ui::button(ui, icons::PLAYLIST_PLAY, "Start").clicked() { self.editor_playhead_target=0.0; self.editor_playhead=0.0; self.editor_playhead_vel=0.0; self.editor_playing=false; }
+                        let play_label = if self.editor_playing {"Pause"} else {"Play"};
+                        if ui::button(ui, icons::PLAY, play_label).clicked() { self.editor_playing = !self.editor_playing; if self.editor_playing && self.editor_playhead_target>=0.999 { self.editor_playhead_target=0.0; self.editor_playhead=0.0; } }
+                        if ui::button(ui, icons::PLAYLIST_PLAY, "End").clicked() { self.editor_playhead_target=1.0; self.editor_playing=false; }
+                        ui.separator();
+                        ui.label(RichText::new(format_timecode(self.editor_playhead*total)).monospace());
+                        ui.label(RichText::new(format!("/ {}", format_timecode(total))).monospace().color(muted()));
+                    });
+                });
+            });
+            ui.add_space(8.0);
+
+            // Inspector
+            ui.allocate_ui_with_layout(egui::vec2(right_w, top_h), egui::Layout::top_down(egui::Align::Min), |ui| {
+                ui::card(ui, |ui| {
+                    ui::card_title(ui, icons::TUNE, "Inspector", Some("clip / export"));
+                    let mode = self.cfg.forms.editor.mode.clone();
+                    egui::ComboBox::from_label("Editing mode")
+                        .selected_text(match mode.as_str() { "auto"=>"Fully automatic","assisted"=>"Assisted AI + manual", _=>"Edit approval mode" })
+                        .show_ui(ui, |ui| {
+                            ui.selectable_value(&mut self.cfg.forms.editor.mode, "approval".into(), "Edit approval mode");
+                            ui.selectable_value(&mut self.cfg.forms.editor.mode, "auto".into(), "Fully automatic");
+                            ui.selectable_value(&mut self.cfg.forms.editor.mode, "assisted".into(), "Assisted AI + manual");
+                        });
+                    ui.checkbox(&mut self.editor_snap, "Magnetic snap");
+                    ui.checkbox(&mut self.editor_auto_export, "Auto-advance export queue");
+                    ui.add(egui::Slider::new(&mut self.editor_zoom, 0.5..=3.0).text("Timeline zoom"));
+                    ui.separator();
+                    if let Some(i)=self.editor_selected_clip && let Some(c)=self.editor_timeline.get_mut(i) {
+                        ui.label(RichText::new(format!("Selected: {}", c.name)).strong());
+                        ui.add(egui::Slider::new(&mut c.seconds, 0.5..=120.0).text("Duration (s)"));
+                    } else {
+                        ui.label(RichText::new("No clip selected").small().color(muted()));
+                    }
+                    ui.separator();
+                    if ui::button(ui, icons::PLAY, "Render / open editor flow").clicked() { self.select(crate::config::Page::Flow(FlowId::Editor)); }
+                    if ui::button(ui, icons::PLUS, "Queue export").clicked() {
+                        self.export_queue.push(crate::app::ExportJob { name: format!("Export {}", self.export_queue.len()+1), state: crate::app::ExportState::Queued, progress: 0.0 });
+                    }
+                });
+                ui.add_space(8.0);
+                ui::card(ui, |ui| {
+                    ui::card_title(ui, icons::ROBOT, "AI plan", Some("assistant"));
+                    if ui::button(ui, icons::ROBOT, "Generate suggestions").clicked() {
+                        self.editor_plan = vec!["Trim silence".into(),"Balance audio".into(),"Captions + chapters".into(),"Color cleanup".into(),"Export master + social".into()];
+                    }
+                    for step in &self.editor_plan { ui.label(RichText::new(format!("• {step}")).small()); }
+                    if self.editor_plan.is_empty() { ui.label(RichText::new("No plan yet").small().color(muted())); }
+                });
+            });
+        });
+
+        ui.add_space(8.0);
+
+        // Timeline / bottom
+        ui.allocate_ui_with_layout(egui::vec2(ui.available_width(), bottom_h), egui::Layout::top_down(egui::Align::Min), |ui| {
+            ui::card(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui::card_title(ui, icons::PLAYLIST_PLAY, "Timeline", Some("sequence"));
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if ui.small_button("Clear").clicked() { self.editor_timeline.clear(); self.editor_selected_clip=None; self.editor_playing=false; self.editor_playhead=0.0; self.editor_playhead_target=0.0; }
+                        if ui.small_button("+ Clip").clicked() { self.editor_timeline.push(crate::app::EditorClip { name: format!("Clip {}", self.editor_timeline.len()+1), seconds: 5.0 }); }
+                        ui.label(RichText::new(format!("{} clips • {}", self.editor_timeline.len(), format_timecode(total))).small().color(muted()));
+                    });
+                });
+                let timeline_w = (ui.available_width() * self.editor_zoom).max(ui.available_width());
+                egui::ScrollArea::horizontal().id_salt("timeline_scroll").show(ui, |ui| {
+                    let (rect, resp) = ui.allocate_exact_size(egui::vec2(timeline_w, 84.0), egui::Sense::click_and_drag());
+                    let painter = ui.painter_at(rect);
+                    painter.rect_filled(rect, 8.0, ui.visuals().extreme_bg_color);
+                    // ruler
+                    let seconds_total = total.max(1.0);
+                    let step = if self.editor_zoom > 1.5 { 1.0 } else { 5.0 };
+                    let mut s = 0.0f32;
+                    while s <= seconds_total + 0.01 {
+                        let x = rect.left() + rect.width() * (s/seconds_total);
+                        painter.line_segment([egui::pos2(x, rect.top()), egui::pos2(x, rect.top()+10.0)], egui::Stroke::new(1.0, egui::Color32::from_gray(90)));
+                        painter.text(egui::pos2(x+2.0, rect.top()+1.0), egui::Align2::LEFT_TOP, format_timecode(s), egui::FontId::monospace(9.0), muted());
+                        s += step;
+                    }
+                    // tracks background
+                    let track_rect = egui::Rect::from_min_max(egui::pos2(rect.left(), rect.top()+16.0), rect.right_bottom());
+                    painter.rect_filled(track_rect, 0.0, egui::Color32::from_rgb(18,22,30));
+
+                    // scrubbing
+                    if (resp.clicked() || resp.dragged()) && !self.editor_trim_drag.is_some() {
+                        if let Some(pos) = resp.interact_pointer_pos() {
+                            let mut np = ((pos.x - rect.left()) / rect.width()).clamp(0.0, 1.0);
+                            let mut marks = vec![0.0,1.0]; let mut acc=0.0;
+                            for c in &self.editor_timeline { acc += c.seconds.max(0.5)/total; marks.push(acc.clamp(0.0,1.0)); }
+                            if self.editor_snap { np = crate::app::snap_playhead(np, &marks, 0.015); }
+                            self.editor_playhead_target = np; self.editor_playhead_vel *= 0.35; self.editor_playing = false;
+                        }
+                    }
+
+                    let mut x0 = rect.left();
+                    let mut clicked_clip = None;
+                    let mut trim_delta: Option<(usize,f32)> = None;
+                    for (i, clip) in self.editor_timeline.iter().enumerate() {
+                        let w = rect.width() * (clip.seconds.max(0.5) / total);
+                        let r = egui::Rect::from_min_size(egui::pos2(x0 + 2.0, rect.top()+24.0), egui::vec2((w - 4.0).max(24.0), rect.height()-34.0));
+                        let selected = self.editor_selected_clip == Some(i);
+                        let c = if i % 2 == 0 { accent() } else { green() };
+                        painter.rect_filled(r, 8.0, c.gamma_multiply(if selected {0.42}else{0.24}));
+                        painter.rect_stroke(r, 8.0, egui::Stroke::new(if selected {2.0}else{1.0}, c.gamma_multiply(if selected{1.0}else{0.8})), egui::StrokeKind::Inside);
+                        painter.text(r.left_top()+egui::vec2(8.0,6.0), egui::Align2::LEFT_TOP, clip.name.clone(), egui::FontId::proportional(12.0), text());
+                        painter.text(r.left_top()+egui::vec2(8.0,24.0), egui::Align2::LEFT_TOP, format!("{:.1}s", clip.seconds), egui::FontId::monospace(10.0), muted());
+                        // trim handle
+                        let handle = egui::Rect::from_min_max(egui::pos2(r.right()-8.0, r.top()+3.0), egui::pos2(r.right()+2.0, r.bottom()-3.0));
+                        let hovered = resp.hover_pos().is_some_and(|p| handle.expand(2.0).contains(p));
+                        painter.rect_filled(handle, 3.0, if hovered || self.editor_trim_drag==Some(i) { amber() } else { egui::Color32::from_white_alpha(180) });
+                        if hovered { ui.output_mut(|o| o.cursor_icon = egui::CursorIcon::ResizeHorizontal); }
+                        if resp.drag_started() && resp.interact_pointer_pos().is_some_and(|p| handle.expand(3.0).contains(p)) {
+                            self.editor_trim_drag = Some(i); self.editor_selected_clip = Some(i);
+                        }
+                        if self.editor_trim_drag == Some(i) && resp.dragged() {
+                            let delta_px = resp.drag_delta().x;
+                            trim_delta = Some((i, delta_px / rect.width().max(1.0) * total));
+                            ui.ctx().request_repaint_after(std::time::Duration::from_millis(16));
+                        }
+                        if resp.drag_stopped() && self.editor_trim_drag == Some(i) { self.editor_trim_drag = None; }
+                        if resp.clicked() && resp.interact_pointer_pos().is_some_and(|p| r.contains(p)) && !handle.expand(3.0).contains(resp.interact_pointer_pos().unwrap_or(egui::pos2(-999.0,-999.0))) { clicked_clip = Some(i); }
+                        // snap marker
+                        let mx = r.right().min(rect.right());
+                        painter.line_segment([egui::pos2(mx, rect.bottom()-8.0), egui::pos2(mx, rect.bottom()-2.0)], egui::Stroke::new(1.0, green().gamma_multiply(0.7)));
+                        x0 += w;
+                    }
+                    if let Some((i,d)) = trim_delta && let Some(c)=self.editor_timeline.get_mut(i) { c.seconds = crate::app::trim_seconds(c.seconds, d); }
+                    if let Some(i) = clicked_clip { self.editor_selected_clip = Some(i); }
+
+                    // playhead
+                    let x = rect.left() + rect.width() * self.editor_playhead;
+                    let wobble = (self.editor_playhead_vel.abs()*1.5).min(3.0);
+                    painter.line_segment([egui::pos2(x, rect.top()), egui::pos2(x, rect.bottom())], egui::Stroke::new(2.0, amber()));
+                    painter.circle_filled(egui::pos2(x, rect.top()+8.0), 5.0 + wobble, amber());
+                    painter.circle_stroke(egui::pos2(x, rect.top()+8.0), 8.0 + wobble, egui::Stroke::new(1.0, amber().gamma_multiply(0.35)));
+                    if (self.editor_playhead-self.editor_playhead_target).abs() > 0.0005 || self.editor_playing || resp.dragged() || self.editor_trim_drag.is_some() {
+                        ui.ctx().request_repaint_after(std::time::Duration::from_millis(16));
+                    }
+                });
+
+                ui.add_space(6.0);
+                // clip list / reorder (compact)
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(RichText::new("Clips:").small().strong());
+                    let mut remove=None; let mut up=None; let mut down=None;
+                    for (i, clip) in self.editor_timeline.iter_mut().enumerate() {
+                        let selected = self.editor_selected_clip==Some(i);
+                        ui.group(|ui| {
+                            if ui.selectable_label(selected, format!("{} {}", i+1, clip.name)).clicked() { self.editor_selected_clip=Some(i); }
+                            if ui.small_button("-").clicked() { clip.seconds = crate::app::clamp_clip_seconds(clip.seconds-0.5); }
+                            ui.label(RichText::new(format!("{:.1}s", clip.seconds)).small());
+                            if ui.small_button("+").clicked() { clip.seconds = crate::app::clamp_clip_seconds(clip.seconds+0.5); }
+                            if ui.small_button("◀").clicked() && i>0 { up=Some(i); }
+                            if ui.small_button("▶").clicked() { down=Some(i); }
+                            if ui.small_button("x").clicked() { remove=Some(i); }
+                        });
+                    }
+                    if let Some(i)=up { self.editor_timeline.swap(i,i-1); self.editor_selected_clip=Some(i-1); }
+                    if let Some(i)=down && i+1 < self.editor_timeline.len() { self.editor_timeline.swap(i,i+1); self.editor_selected_clip=Some(i+1); }
+                    if let Some(i)=remove { self.editor_timeline.remove(i); if self.editor_selected_clip==Some(i){ self.editor_selected_clip=None; } }
+                });
+
+                // export queue status
+                if !self.export_queue.is_empty() {
+                    ui.add_space(6.0);
+                    ui.separator();
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label(RichText::new("Export queue").small().strong());
+                        let has_rendering = self.export_queue.iter().any(|j| j.state == crate::app::ExportState::Rendering);
+                        let has_queued = self.export_queue.iter().any(|j| j.state == crate::app::ExportState::Queued);
+                        let mut advance = if crate::app::should_auto_start_export(has_rendering, has_queued, self.editor_auto_export) { self.export_queue.iter().position(|j| j.state==crate::app::ExportState::Queued) } else { None };
+                        for (i, job) in self.export_queue.iter_mut().enumerate() {
+                            if job.state == crate::app::ExportState::Rendering { job.progress = (job.progress + ui.input(|inp| inp.stable_dt)*0.25).min(1.0); if job.progress >= 1.0 { job.state = crate::app::next_export_state(job.state); } ui.ctx().request_repaint_after(std::time::Duration::from_millis(16)); }
+                            let (label,color) = match job.state { crate::app::ExportState::Queued => ("queued", amber()), crate::app::ExportState::Rendering => ("rendering", accent()), crate::app::ExportState::Done => ("done", green()) };
+                            ui.group(|ui| { ui.label(&job.name); ui.colored_label(color,label); ui.add(egui::ProgressBar::new(job.progress).desired_width(90.0)); if job.state==crate::app::ExportState::Queued && ui.small_button("Start").clicked() { advance=Some(i); } });
+                        }
+                        if let Some(i)=advance && let Some(j)=self.export_queue.get_mut(i) && j.state==crate::app::ExportState::Queued { j.state=crate::app::ExportState::Rendering; j.progress=0.02; }
+                    });
+                }
             });
         });
     }
+}
+
+fn format_timecode(seconds: f32) -> String {
+    let s = seconds.max(0.0) as u32;
+    let m = s / 60;
+    let sec = s % 60;
+    let ms = ((seconds.max(0.0) - s as f32) * 10.0) as u32;
+    format!("{m:02}:{sec:02}.{ms}")
 }
