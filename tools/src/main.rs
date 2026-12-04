@@ -1,5 +1,6 @@
 use clap::{Parser, Subcommand};
 
+mod admin;
 mod asset_scan;
 mod chapters;
 mod env;
@@ -35,6 +36,14 @@ enum Cmd {
     Paths(paths_cmd::Args),
     /// Trim/cut a video
     Trim(video::TrimArgs),
+    /// Run repo setup (installs deps/ComfyUI/config)
+    Setup,
+    /// Download all models
+    DownloadAll,
+    /// Run OpenCode wrapper server
+    OpencodeWrap { model: Option<String> },
+    /// Run release flow (patch/minor/major/X.Y.Z)
+    Release { bump: Option<String> },
 }
 
 fn main() {
@@ -48,6 +57,10 @@ fn main() {
         Cmd::StartComfyui(a) => start_comfyui::run(a),
         Cmd::Paths(a) => paths_cmd::run(a),
         Cmd::Trim(a) => video::trim(a),
+        Cmd::Setup => admin::setup(),
+        Cmd::DownloadAll => admin::download_all(),
+        Cmd::OpencodeWrap { model } => admin::opencode_wrap(model),
+        Cmd::Release { bump } => admin::release(bump.unwrap_or_else(|| "patch".into())),
     };
     std::process::exit(code);
 }
