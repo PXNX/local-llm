@@ -126,6 +126,8 @@ pub struct App {
     editor_playhead_target: f32,
     editor_playhead_vel: f32,
     editor_snap: bool,
+    editor_selected_clip: Option<usize>,
+    editor_drag_clip: Option<usize>,
     export_queue: Vec<ExportJob>,
     editor_auto_export: bool,
 }
@@ -211,6 +213,8 @@ impl App {
             editor_playhead_target: 0.0,
             editor_playhead_vel: 0.0,
             editor_snap: true,
+            editor_selected_clip: None,
+            editor_drag_clip: None,
             export_queue: Vec::new(),
             editor_auto_export: true,
             mcp_servers: Vec::new(),
@@ -946,6 +950,11 @@ fn copy_dir_all(src: &std::path::Path, dst: &std::path::Path) -> std::io::Result
 }
 
 pub fn clamp_clip_seconds(s:f32)->f32{ s.clamp(0.5,120.0) }
+
+pub fn reorder_clip(len: usize, from: usize, to: usize) -> Option<(usize, usize)> {
+    if from >= len || to >= len || from == to { return None; }
+    Some((from, to))
+}
 
 pub fn spring_step(pos: f32, vel: f32, target: f32, dt: f32) -> (f32, f32) {
     let dt = dt.clamp(0.0, 0.05);

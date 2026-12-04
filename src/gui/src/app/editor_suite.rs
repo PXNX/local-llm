@@ -103,15 +103,23 @@ impl App {
                 let painter = ui.painter_at(rect);
                 painter.rect_filled(rect, 8.0, ui.visuals().extreme_bg_color);
                 let mut x0 = rect.left();
+                let mut clicked_clip = None;
                 for (i, clip) in self.editor_timeline.iter().enumerate() {
                     let w = rect.width() * (clip.seconds.max(0.5) / total);
                     let r = egui::Rect::from_min_size(egui::pos2(x0 + 2.0, rect.top()+5.0), egui::vec2((w - 4.0).max(18.0), rect.height()-10.0));
+                    let selected = self.editor_selected_clip == Some(i);
                     let c = if i % 2 == 0 { ui::accent() } else { ui::green() };
-                    painter.rect_filled(r, 7.0, c.gamma_multiply(0.24));
-                    painter.rect_stroke(r, 7.0, egui::Stroke::new(1.0, c.gamma_multiply(0.75)), egui::StrokeKind::Inside);
+                    let fill = if selected { 0.38 } else { 0.24 };
+                    painter.rect_filled(r, 7.0, c.gamma_multiply(fill));
+                    painter.rect_stroke(r, 7.0, egui::Stroke::new(if selected {2.0}else{1.0}, c.gamma_multiply(if selected{1.0}else{0.75})), egui::StrokeKind::Inside);
                     painter.text(r.left_top()+egui::vec2(6.0,4.0), egui::Align2::LEFT_TOP, format!("{} {:.1}s", clip.name, clip.seconds), egui::FontId::proportional(11.0), ui.visuals().text_color());
+                    // right-edge trim handle
+                    let handle = egui::Rect::from_min_size(egui::pos2(r.right()-6.0, r.top()+4.0), egui::vec2(4.0, r.height()-8.0));
+                    painter.rect_filled(handle, 2.0, egui::Color32::from_white_alpha(if selected {220}else{120}));
+                    if resp.clicked() && resp.interact_pointer_pos().is_some_and(|p| r.contains(p)) { clicked_clip = Some(i); }
                     x0 += w;
                 }
+                if let Some(i) = clicked_clip { self.editor_selected_clip = Some(i); }
                 let x = rect.left() + rect.width() * self.editor_playhead;
                 let wobble = (self.editor_playhead_vel.abs() * 1.5).min(3.0);
                 let dot_r = 4.5 + wobble;
@@ -127,21 +135,34 @@ impl App {
                 let mut remove = None;
                 let mut move_up = None;
                 let mut move_down = None;
+                let mut drag_to = None;
                 for (i, clip) in self.editor_timeline.iter_mut().enumerate() {
-                    ui.horizontal(|ui| {
-                        ui.label(RichText::new(format!("{}", i+1)).small().weak());
+                    let selected = self.editor_selected_clip == Some(i);
+                    let row = ui.horizontal(|ui| {
+                        let handle = ui.add(egui::Label::new(RichText::new("↕").small().color(ui::amber())).sense(egui::Sense::drag()));
+                        if handle.drag_started() { self.editor_drag_clip = Some(i); }
+                        if handle.dragged() { ui.output_mut(|o| o.cursor_icon = egui::CursorIcon::Grabbing); }
+                        if handle.drag_stopped() { self.editor_drag_clip = None; }
+                        if ui.selectable_label(selected, format!("{}", i+1)).clicked() { self.editor_selected_clip = Some(i); }
                         ui.label(&clip.name);
                         if ui.small_button("↑").clicked() && i>0 { move_up = Some(i); }
                         if ui.small_button("↓").clicked() { move_down = Some(i); }
-                        if ui.small_button("-0.5s").clicked() { clip.seconds = crate::app::clamp_clip_seconds(clip.seconds - 0.5); }
-                        if ui.small_button("+0.5s").clicked() { clip.seconds = crate::app::clamp_clip_seconds(clip.seconds + 0.5); }
-                        ui.label(RichText::new(format!("{:.1}s", clip.seconds)).small().weak());
+                        let mut secs = clip.seconds;
+                        let drag = ui.add(egui::DragValue::new(&mut secs).speed(0.05).range(0.5..=120.0).suffix("s"));
+                        if drag.changed() { clip.seconds = crate::app::clamp_clip_seconds(secs); self.editor_selected_clip = Some(i); }
+                        if drag.dragged() { ui.ctx().request_repaint_after(std::time::Duration::from_millis(16)); }
                         if ui.small_button("Remove").clicked() { remove = Some(i); }
                     });
+                    if let Some(from) = self.editor_drag_clip {
+                        if row.response.rect.contains(ui.input(|inp| inp.pointer.interact_pos().unwrap_or(egui::pos2(-999.0,-999.0)))) && from != i {
+                            drag_to = Some((from, i));
+                        }
+                    }
                 }
-                if let Some(i) = move_up { self.editor_timeline.swap(i, i-1); }
-                if let Some(i) = move_down && i+1 < self.editor_timeline.len() { self.editor_timeline.swap(i, i+1); }
-                if let Some(i) = remove { self.editor_timeline.remove(i); }
+                if let Some((from,to)) = drag_to { if let Some((_f,_t)) = crate::app::reorder_clip(self.editor_timeline.len(), from, to) { let item = self.editor_timeline.remove(from); let to = to.min(self.editor_timeline.len()); self.editor_timeline.insert(to, item); self.editor_drag_clip = Some(to); self.editor_selected_clip = Some(to); } }
+                if let Some(i) = move_up { self.editor_timeline.swap(i, i-1); self.editor_selected_clip = Some(i-1); }
+                if let Some(i) = move_down && i+1 < self.editor_timeline.len() { self.editor_timeline.swap(i, i+1); self.editor_selected_clip = Some(i+1); }
+                if let Some(i) = remove { self.editor_timeline.remove(i); if self.editor_selected_clip == Some(i) { self.editor_selected_clip = None; } }
             });
             ui.add_space(8.0);
             ui::card(ui, |ui| {
