@@ -133,6 +133,23 @@ impl App {
             });
             ui.add_space(8.0);
             ui::card(ui, |ui| {
+                ui::card_title(ui, icons::PLAY, "Preview / Export", Some("mode-aware output"));
+                let mode = self.cfg.forms.editor.mode.clone();
+                let total: f32 = self.editor_timeline.iter().map(|c| c.seconds.max(0.5)).sum();
+                ui.label(format!("Mode: {} • Clips: {} • Total: {:.1}s", mode, self.editor_timeline.len(), total));
+                if crate::sys::mock_mode() { ui.label(RichText::new("MOCK_MODE: generation/export actions are simulated").small().color(ui::amber())); }
+                let (rect, _) = ui.allocate_exact_size(egui::vec2(ui.available_width().min(520.0), 14.0), egui::Sense::hover());
+                let p = self.editor_playhead.clamp(0.0,1.0);
+                ui.painter().rect_filled(rect, 7.0, ui.visuals().extreme_bg_color);
+                ui.painter().rect_filled(egui::Rect::from_min_size(rect.min, egui::vec2(rect.width()*p, rect.height())), 7.0, ui::green());
+                if p > 0.001 { ui.ctx().request_repaint_after(std::time::Duration::from_millis(16)); }
+                ui.horizontal_wrapped(|ui| {
+                    if ui::button(ui, icons::PLAY, "Render preview").clicked() { self.editor_playhead_target = 1.0; self.notify("Preview render started (mock/live UI animation).".to_string(), false); }
+                    if ui::button(ui, icons::CHECK_CIRCLE, "Export").clicked() { self.select(Page::Flow(FlowId::Editor)); }
+                });
+            });
+            ui.add_space(8.0);
+            ui::card(ui, |ui| {
                 ui::card_title(ui, icons::ROBOT, "AI edit plan", Some("approval/auto/manual workflow"));
                 let mode = self.cfg.forms.editor.mode.clone();
                 ui.horizontal_wrapped(|ui| {
