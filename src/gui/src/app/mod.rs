@@ -134,6 +134,9 @@ pub struct App {
     editor_select_pulse: f32,
     editor_scrub_inertia: f32,
     editor_trim_bounce: f32,
+    editor_loop_in: f32,
+    editor_loop_out: f32,
+    editor_loop_enabled: bool,
     export_queue: Vec<ExportJob>,
     editor_auto_export: bool,
 }
@@ -227,6 +230,9 @@ impl App {
             editor_select_pulse: 0.0,
             editor_scrub_inertia: 0.0,
             editor_trim_bounce: 0.0,
+            editor_loop_in: 0.0,
+            editor_loop_out: 1.0,
+            editor_loop_enabled: false,
             export_queue: Vec::new(),
             editor_auto_export: true,
             mcp_servers: Vec::new(),
@@ -986,6 +992,13 @@ pub fn trim_seconds(seconds: f32, delta_seconds: f32) -> f32 {
 pub fn reorder_clip(len: usize, from: usize, to: usize) -> Option<(usize, usize)> {
     if from >= len || to >= len || from == to { return None; }
     Some((from, to))
+}
+
+pub fn normalize_loop_range(a: f32, b: f32) -> (f32, f32) {
+    let a = a.clamp(0.0, 1.0);
+    let b = b.clamp(0.0, 1.0);
+    if (a-b).abs() < 0.01 { return (0.0, 1.0); }
+    if a <= b { (a,b) } else { (b,a) }
 }
 
 pub fn damp_inertia(v: f32, dt: f32) -> f32 {
