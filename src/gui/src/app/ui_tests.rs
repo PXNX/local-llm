@@ -48,3 +48,13 @@ fn export_state_progression() {
     assert_eq!(next_export_state(ExportState::Rendering), ExportState::Done);
     assert_eq!(next_export_state(ExportState::Done), ExportState::Done);
 }
+
+
+#[test]
+fn auto_export_starts_only_when_ready() {
+    use crate::app::should_auto_start_export;
+    assert!(should_auto_start_export(false, true, true));
+    assert!(!should_auto_start_export(true, true, true));
+    assert!(!should_auto_start_export(false, false, true));
+    assert!(!should_auto_start_export(false, true, false));
+}

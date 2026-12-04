@@ -125,6 +125,7 @@ pub struct App {
     editor_playhead: f32,
     editor_playhead_target: f32,
     export_queue: Vec<ExportJob>,
+    editor_auto_export: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -207,6 +208,7 @@ impl App {
             editor_playhead: 0.0,
             editor_playhead_target: 0.0,
             export_queue: Vec::new(),
+            editor_auto_export: true,
             mcp_servers: Vec::new(),
             mcp_name: String::new(),
             mcp_command: String::new(),
@@ -940,6 +942,10 @@ fn copy_dir_all(src: &std::path::Path, dst: &std::path::Path) -> std::io::Result
 }
 
 pub fn clamp_clip_seconds(s:f32)->f32{ s.clamp(0.5,120.0) }
+
+pub fn should_auto_start_export(has_rendering: bool, has_queued: bool, enabled: bool) -> bool {
+    enabled && !has_rendering && has_queued
+}
 
 pub fn next_export_state(s: ExportState) -> ExportState {
     match s { ExportState::Queued => ExportState::Rendering, ExportState::Rendering => ExportState::Done, ExportState::Done => ExportState::Done }
