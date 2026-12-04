@@ -27,6 +27,7 @@ impl Flow for AssetLibrary {
     fn title(&self) -> &'static str { "Asset Library / Tagger" }
     fn blurb(&self) -> &'static str { "Scan output folders, collect metadata/tags, detect duplicates, and write JSON/CSV/Markdown manifests." }
     fn script(&self) -> &'static str { "workflows/assets/scan_assets.py" }
+    fn rust_tool(&self) -> Option<&'static str> { Some("asset-scan") }
 
     fn ui(&mut self, ui: &mut egui::Ui, _root: &Path) {
         w::form(ui, "assetlib", |ui| {

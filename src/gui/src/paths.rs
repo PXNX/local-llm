@@ -1,8 +1,11 @@
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
 
-/// `.env` key of the one folder that holds every model (ComfyUI, Ollama, Hugging Face, torch, rembg, Kokoro).
-pub const MODELS_KEY: &str = "MODELS_DIR";
+// The shared model-folder rules live in `local-llm-core`; the GUI re-exports them so the rest of
+// the app keeps using `crate::paths::...`.
+#[allow(unused_imports)]
+pub use local_llm_core::paths::{
+    current_env, models_env, set_models, OldStore, Previous, HUGGINGFACE, MODELS_KEY, OLLAMA, TORCH, U2NET,
+};
 
 /// Locations inside a local-llm checkout.
 #[derive(Clone)]
@@ -45,103 +48,23 @@ impl Paths {
     }
 }
 
-/// Subfolders of the models folder for the tools that are not ComfyUI (whose folders sit directly in it).
-pub const OLLAMA: &str = "ollama";
-pub const HUGGINGFACE: &str = "huggingface";
-pub const TORCH: &str = "torch";
-pub const U2NET: &str = "u2net";
-
-/// Env vars that point every tool at the models folder (the same as common/models-env.bat and common/storage.py).
-pub fn models_env(dir: &Path) -> Vec<(&'static str, PathBuf)> {
-    vec![
-        (MODELS_KEY, dir.to_path_buf()),
-        ("OLLAMA_MODELS", dir.join(OLLAMA)),
-        ("HF_HOME", dir.join(HUGGINGFACE)),
-        ("TORCH_HOME", dir.join(TORCH)),
-        ("U2NET_HOME", dir.join(U2NET)),
-    ]
-}
-
-static CURRENT: Mutex<Option<PathBuf>> = Mutex::new(None);
-
-/// Sets the models folder that servers and flows started from now on get.
-pub fn set_models(dir: &Path) {
-    *CURRENT.lock().unwrap() = Some(dir.to_path_buf());
-}
-
-pub fn current_env() -> Vec<(&'static str, PathBuf)> {
-    CURRENT.lock().unwrap().as_deref().map(models_env).unwrap_or_default()
-}
-
-/// A folder where a tool kept its models before, and where they belong inside the models folder.
-#[derive(Clone, Debug, PartialEq)]
-pub struct OldStore {
-    pub label: &'static str,
-    pub from: PathBuf,
-    pub to: PathBuf,
-}
-
-/// Case-insensitive on Windows: env vars and dialogs do not agree on drive letter case.
-fn inside(p: &Path, dir: &Path) -> bool {
-    let norm = |p: &Path| p.components().map(|c| c.as_os_str().to_string_lossy().to_lowercase()).collect::<Vec<_>>();
-    norm(p).starts_with(&norm(dir))
-}
-
-/// Folders the models were in before the models folder was changed (same layout) or set by an older GUI version.
-#[derive(Clone, Copy, Default)]
-pub struct Previous<'a> {
-    pub models: Option<&'a Path>,
-    pub ollama: Option<&'a Path>,
-}
-
-/// The old stores that exist and are not the models folder already. `home` is the user profile,
-/// `var` reads the environment (injected for tests).
+/// The old stores that exist and are not the models folder already.
 pub fn old_stores(paths: &Paths, dir: &Path, home: &Path, var: impl Fn(&str) -> Option<PathBuf>, prev: Previous) -> Vec<OldStore> {
-    let store = |label, from: PathBuf, to: PathBuf| OldStore { label, from, to };
-    let mut out = vec![
-        store("ComfyUI", paths.comfy_models(), dir.to_path_buf()),
-        store("Kokoro", paths.root.join("comedy").join("models"), dir.join("kokoro")),
-        // written by an older GUI version that resolved the Kokoro folder against the checkout
-        store("Kokoro", paths.root.join("kokoro"), dir.join("kokoro")),
-    ];
-    if let Some(m) = prev.models {
-        out.push(store("previous models folder", m.to_path_buf(), dir.to_path_buf()));
-    }
-    let ollama = [Some(home.join(".ollama").join("models")), var("OLLAMA_MODELS"), prev.ollama.map(Path::to_path_buf)];
-    for o in ollama.into_iter().flatten() {
-        for sub in ["blobs", "manifests"] {
-            out.push(store("Ollama", o.join(sub), dir.join(OLLAMA).join(sub)));
-        }
-    }
-    let cache = home.join(".cache");
-    // only the model stores of the shared caches: their tokens and settings stay for other programs
-    out.push(store(
-        "Hugging Face",
-        var("HF_HOME").unwrap_or_else(|| cache.join("huggingface")).join("hub"),
-        dir.join(HUGGINGFACE).join("hub"),
-    ));
-    out.push(store("torch", var("TORCH_HOME").unwrap_or_else(|| cache.join("torch")).join("hub"), dir.join(TORCH).join("hub")));
-    out.push(store("rembg", var("U2NET_HOME").unwrap_or_else(|| home.join(".u2net")), dir.join(U2NET)));
-    let mut seen: Vec<PathBuf> = Vec::new();
-    out.retain(|s| {
-        let keep = s.from.is_dir() && !inside(&s.from, dir) && !inside(dir, &s.from) && !seen.iter().any(|p| inside(&s.from, p));
-        seen.push(s.from.clone());
-        keep
-    });
-    out
+    local_llm_core::paths::old_stores(&paths.root, &paths.comfy_models(), dir, home, var, prev)
 }
 
 pub fn is_repo(p: &Path) -> bool {
-    p.join("stickers").join("make_stickers.py").is_file() && p.join("common").join("llm.py").is_file()
+    local_llm_core::paths::is_repo(p)
 }
 
 /// The configured folder, else the first ancestor of the exe or the working directory that is a checkout.
 pub fn find_repo(configured: Option<&Path>) -> Option<PathBuf> {
-    if let Some(p) = configured.filter(|p| is_repo(p)) {
-        return Some(p.to_path_buf());
-    }
-    let starts = [std::env::current_exe().ok(), std::env::current_dir().ok()];
-    starts.into_iter().flatten().find_map(|s| s.ancestors().find(|a| is_repo(a)).map(Path::to_path_buf))
+    local_llm_core::paths::find_repo(configured)
+}
+
+/// Path to the Rust workflow/tools binary.
+pub fn tools_bin(root: &Path) -> PathBuf {
+    local_llm_core::paths::tools_bin(root)
 }
 
 #[cfg(test)]
@@ -176,6 +99,7 @@ mod tests {
         let dir = root.join("models");
         for d in [
             paths.comfy_models(),
+            root.join("workflows/comedy/models"),
             root.join("comedy/models"),
             root.join("kokoro"),
             home.join(".ollama/models/blobs"),
@@ -193,6 +117,7 @@ mod tests {
             pairs,
             vec![
                 ("ComfyUI", paths.comfy_models(), dir.clone()),
+                ("Kokoro", root.join("workflows/comedy/models"), dir.join("kokoro")),
                 ("Kokoro", root.join("comedy/models"), dir.join("kokoro")),
                 ("Kokoro", root.join("kokoro"), dir.join("kokoro")),
                 ("Ollama", home.join(".ollama/models/blobs"), dir.join("ollama/blobs")),
@@ -209,17 +134,4 @@ mod tests {
         assert!(old_stores(&paths, &new, &home, |_| None, prev).iter().any(|s| s.from == dir && s.to == new));
         assert!(old_stores(&paths, &dir.join("sub"), &home, |_| None, prev).iter().all(|s| s.from != dir));
     }
-}
-
-
-/// Path to the Rust workflow/tools binary.
-pub fn tools_bin(root: &Path) -> PathBuf {
-    let name = if cfg!(windows) { "local-llm-tools.exe" } else { "local-llm-tools" };
-    for base in ["src/tools", "tools"] {
-        let release = root.join(base).join("target").join("release").join(name);
-        if release.is_file() { return release; }
-        let debug = root.join(base).join("target").join("debug").join(name);
-        if debug.is_file() { return debug; }
-    }
-    root.join("src").join("tools").join("target").join("release").join(name)
 }

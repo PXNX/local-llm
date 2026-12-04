@@ -8,7 +8,7 @@
 #   release.sh 1.2.3[-rc.1]    exact version (a -suffix makes a GitHub pre-release)
 set -euo pipefail
 cd "$(dirname "$0")"
-TOML=src/gui/Cargo.toml LOCK=src/gui/Cargo.lock
+TOML=src/gui/Cargo.toml LOCK=src/Cargo.lock
 SEMVER='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$'
 
 [ "$(git rev-parse --abbrev-ref HEAD)" = main ] || { echo "Releases are made from main."; exit 1; }
@@ -36,17 +36,17 @@ revert() { git checkout -q -- "$TOML" "$LOCK"; echo "Local build failed - versio
 
 echo "=== Local release build (the same checks as GitHub Actions)"
 (
-  cd src/gui
-  cargo clippy --release --locked -- -D warnings
-  cargo test --release --locked
-  cargo build --release --locked
+  cd src
+  cargo clippy --release --locked -p local-llm-gui -- -D warnings
+  cargo test --release --locked -p local-llm-gui
+  cargo build --release --locked -p local-llm-gui
 ) || revert
 echo "Built src/target/release/local-llm.exe (v$new)"
 
 read -r -p "Commit, tag v$new and push (GitHub Actions publishes the release)? [y/N] " ok
 [ "$ok" = y ] || [ "$ok" = Y ] || { git checkout -q -- "$TOML" "$LOCK"; echo "Cancelled - version bump reverted."; exit 1; }
 git add "$TOML" "$LOCK"
-git commit -q -m "Release v$new"
+git commit -q -m "chore(release): bump gui to v$new"
 git tag -a "v$new" -m "v$new"
 git push -q --atomic origin main "v$new"
 echo "Pushed v$new - build and release: https://github.com/PXNX/local-llm/actions/workflows/gui.yml"

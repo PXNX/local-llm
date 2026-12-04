@@ -45,6 +45,16 @@ impl App {
             } else {
                 ui::pill(ui, "needs setup", amber());
             }
+            if self.cfg.forms.get(id).rust_tool().is_some() {
+                let built = self.repo.as_ref().is_some_and(|r| crate::paths::tools_bin(&r.paths.root).is_file());
+                if built {
+                    ui::pill(ui, "Rust", ui::accent()).on_hover_text("Runs as a native local-llm-tools command, no Python needed");
+                } else {
+                    ui::pill(ui, "Python (tools not built)", amber()).on_hover_text("Build local-llm-tools to run this natively; until then the Python script is used");
+                }
+            } else {
+                ui::pill(ui, "Python", theme::muted());
+            }
         });
         ui.add_space(1.0);
         ui.label(RichText::new(blurb).size(13.0).color(theme::muted()));
@@ -231,6 +241,10 @@ impl App {
             title: flow.title().to_owned(),
             python: r.paths.python(),
             script: r.paths.script(flow.script()),
+            tool: flow
+                .rust_tool()
+                .filter(|_| crate::paths::tools_bin(&r.paths.root).is_file())
+                .map(str::to_string),
             args,
             servers: needs.servers,
             console: flow.console(&root),

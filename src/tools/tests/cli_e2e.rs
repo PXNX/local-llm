@@ -57,7 +57,7 @@ fn media_qa_reports_missing_file() {
     let report = out.join("qa_report.json");
     assert!(report.exists());
     let v: serde_json::Value = serde_json::from_str(&fs::read_to_string(report).unwrap()).unwrap();
-    assert_eq!(v["ok"].as_bool().unwrap(), false);
+    assert!(!v["ok"].as_bool().unwrap());
 }
 
 #[test]

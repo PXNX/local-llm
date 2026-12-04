@@ -2,7 +2,10 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 fn root() -> Result<PathBuf, String> {
-    std::env::current_exe().ok().and_then(|p| p.ancestors().nth(3).map(|x| x.to_path_buf()))
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    local_llm_core::Repo::discover_from(&exe)
+        .or_else(|| local_llm_core::Repo::discover(None))
+        .map(|r| r.root)
         .ok_or_else(|| "could not resolve repo root".into())
 }
 

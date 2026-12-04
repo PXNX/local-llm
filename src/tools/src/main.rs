@@ -1,18 +1,15 @@
+use std::path::PathBuf;
+
 use clap::{Parser, Subcommand};
 
 mod admin;
-mod asset_scan;
-mod chapters;
-mod env;
-mod gallery;
-mod media_qa;
+mod cli;
 mod paths_cmd;
 mod run;
-mod video;
 mod start_comfyui;
 
 #[derive(Parser)]
-#[command(name="local-llm-tools", version, about="Rust services for local-llm workflows")]
+#[command(name = "local-llm-tools", version, about = "Rust services for local-llm workflows")]
 struct Cli {
     #[command(subcommand)]
     cmd: Cmd,
@@ -20,43 +17,71 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Cmd {
-    /// Scan assets and write manifest
-    AssetScan(asset_scan::Args),
-    /// Probe media files and write QA report
-    MediaQa(media_qa::Args),
-    /// Detect chapters from scene/silence
-    Chapters(chapters::Args),
-    /// Build media gallery manifest and HTML
-    Gallery(gallery::Args),
-    /// Run a workflow Python script with repo env resolved
+    /// Cut a section out of a video
+    Trim(cli::Trim),
+    /// Join videos in order
+    Merge(cli::Merge),
+    /// Change speed, reverse or boomerang a video
+    Speed(cli::Speed),
+    /// Resize, crop, rotate, flip or pad a video
+    Transform(cli::Transform),
+    /// Extract frames, optionally as a contact sheet
+    Extract(cli::Extract),
+    /// Put two videos side by side or stacked
+    Compare(cli::Compare),
+    /// Build a slideshow from images
+    Slideshow(cli::Slideshow),
+    /// Probe media and write a QA report
+    MediaQa(cli::Qa),
+    /// Detect chapters from scenes and silences
+    Chapters(cli::Chapters),
+    /// Build a media gallery (HTML + JSON)
+    Gallery(cli::Gallery),
+    /// Scan assets into tagged manifests
+    AssetScan(cli::Assets),
+    /// Run a workflow Python script with the repo env resolved
     Run(run::Args),
-    /// Start ComfyUI with repo model env
+    /// Start ComfyUI with the repo model env
     StartComfyui(start_comfyui::Args),
     /// Print resolved repo/model paths
     Paths(paths_cmd::Args),
-    /// Trim/cut a video
-    Trim(video::TrimArgs),
     /// Run repo setup (installs deps/ComfyUI/config)
     Setup,
     /// Download all models
     DownloadAll,
-    /// Run OpenCode wrapper server
+    /// Run the OpenCode wrapper server
     OpencodeWrap { model: Option<String> },
-    /// Run release flow (patch/minor/major/X.Y.Z)
+    /// Run the release flow (patch/minor/major/X.Y.Z)
     Release { bump: Option<String> },
+}
+
+fn done(result: Result<PathBuf, String>, tag: &str) -> i32 {
+    match result {
+        Ok(p) => { println!("[{tag}] wrote {}", p.display()); 0 }
+        Err(e) => { eprintln!("[{tag}] ERROR: {e}"); 1 }
+    }
 }
 
 fn main() {
     let cli = Cli::parse();
     let code = match cli.cmd {
-        Cmd::AssetScan(a) => asset_scan::run(a),
-        Cmd::MediaQa(a) => media_qa::run(a),
-        Cmd::Chapters(a) => chapters::run(a),
-        Cmd::Gallery(a) => gallery::run(a),
+        Cmd::Trim(a) => done(local_llm_media::trim::run(&a.into()), "trim"),
+        Cmd::Merge(a) => done(local_llm_media::merge::run(&a.into()), "merge"),
+        Cmd::Speed(a) => done(local_llm_media::speed::run(&a.into()), "speed"),
+        Cmd::Transform(a) => done(local_llm_media::transform::run(&a.into()), "transform"),
+        Cmd::Extract(a) => done(local_llm_media::extract::run(&a.into()), "extract"),
+        Cmd::Compare(a) => done(local_llm_media::compare::run(&a.into()), "compare"),
+        Cmd::Slideshow(a) => done(local_llm_media::slideshow::run(&a.into()), "slideshow"),
+        Cmd::Gallery(a) => done(local_llm_media::gallery::run(&a.into()), "gallery"),
+        Cmd::AssetScan(a) => done(local_llm_media::assets::run(&a.into()), "assets"),
+        Cmd::Chapters(a) => done(local_llm_media::chapters::run(&a.into()), "chapters"),
+        Cmd::MediaQa(a) => match local_llm_media::qa::run(&a.into()) {
+            Ok((path, ok)) => { println!("[qa] wrote {}", path.display()); if ok { 0 } else { 1 } }
+            Err(e) => { eprintln!("[qa] ERROR: {e}"); 2 }
+        },
         Cmd::Run(a) => run::run(a),
         Cmd::StartComfyui(a) => start_comfyui::run(a),
         Cmd::Paths(a) => paths_cmd::run(a),
-        Cmd::Trim(a) => video::trim(a),
         Cmd::Setup => admin::setup(),
         Cmd::DownloadAll => admin::download_all(),
         Cmd::OpencodeWrap { model } => admin::opencode_wrap(model),

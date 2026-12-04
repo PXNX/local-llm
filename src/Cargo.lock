@@ -1560,6 +1560,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "02b614978e47ce529faee66579f2b2fe19c94aa96d910a6a9a8043b2b02d8175"
 
 [[package]]
+name = "local-llm-core"
+version = "0.1.0"
+
+[[package]]
 name = "local-llm-gui"
 version = "0.13.2"
 dependencies = [
@@ -1567,6 +1571,7 @@ dependencies = [
  "eframe",
  "egui_extras",
  "egui_kittest",
+ "local-llm-core",
  "material-design-icons",
  "nvml-wrapper",
  "open",
@@ -1582,15 +1587,26 @@ dependencies = [
 ]
 
 [[package]]
-name = "local-llm-tools"
+name = "local-llm-media"
 version = "0.1.0"
 dependencies = [
- "clap",
+ "local-llm-core",
  "serde",
  "serde_json",
  "sha2 0.10.9",
  "tempfile",
  "walkdir",
+]
+
+[[package]]
+name = "local-llm-tools"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "local-llm-core",
+ "local-llm-media",
+ "serde_json",
+ "tempfile",
 ]
 
 [[package]]
