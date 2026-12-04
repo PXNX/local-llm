@@ -36,6 +36,7 @@ Flows are Python scripts with GUI forms and `.bat` wrappers. Most heavy flows ru
 | Edit: Text/Overlay | `overlay/overlay_video.py` | Text/logo/watermark overlay |
 | Edit: Color/Filters | `adjust/adjust_video.py` | Brightness/contrast/saturation/fades |
 | Edit: Audio | `audioedit/audio_edit.py` | Replace/mix/mute/extract audio |
+| Video Editor | `editor/edit_video.py` | All-in-one trim/transform/color/overlay/audio/export |
 | Brand Kit | `video/brand_kit.py` | `brand_kit.json` CI defaults |
 | Video Producer | `video/produce.py` | Template-driven branded videos |
 
