@@ -189,8 +189,14 @@ impl App {
             cfg,
         };
         console::init(cc.egui_ctx.clone());
-        console::tail(app.console.clone(), servers::ollama_log(), "ollama");
-        if let Some(root) = paths::find_repo(app.cfg.repo.as_deref()) {
+        if !crate::sys::mock_mode() {
+            console::tail(app.console.clone(), servers::ollama_log(), "ollama");
+        }
+        if !crate::sys::mock_mode() {
+            if let Some(root) = paths::find_repo(app.cfg.repo.as_deref()) {
+                app.open_repo(root);
+            }
+        } else if let Some(root) = app.cfg.repo.clone().filter(|p| p.exists()) {
             app.open_repo(root);
         }
         app
@@ -600,8 +606,7 @@ impl App {
         nav_item(ui, &mut clicked, icons::WRENCH, "Studio", Page::Studio, current);
         nav_item(ui, &mut clicked, icons::PLAYLIST_PLAY, "Queue", Page::Queue, current);
         nav_item(ui, &mut clicked, icons::DATABASE, "Models", Page::Models, current);
-        nav_item(ui, &mut clicked, icons::COG, "Preferences", Page::Preferences, current);
-        nav_item(ui, &mut clicked, icons::TOOLS, "Settings", Page::Settings, current);
+        nav_item(ui, &mut clicked, icons::COG, "Preferences / Setup", Page::Preferences, current);
 
         ui.add_space(8.0);
         ui.separator();

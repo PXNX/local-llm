@@ -71,6 +71,7 @@ def main():
     # export
     ap.add_argument('--crf', type=int, default=18)
     ap.add_argument('--preset', default='medium')
+    ap.add_argument('--mode', default='assisted')
     ap.add_argument('--out', default='')
     args=ap.parse_args()
 

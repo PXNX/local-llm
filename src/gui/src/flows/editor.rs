@@ -10,6 +10,7 @@ const AUDIO: (&str, &[&str]) = ("Audio", &["mp3","wav","m4a","flac","aac","ogg"]
 #[derive(Serialize, Deserialize)]
 #[serde(default)]
 pub struct Editor {
+    pub mode: String,
     input: String,
     start: String, end: String, duration: String,
     speed: f32, reverse: bool,
@@ -20,7 +21,7 @@ pub struct Editor {
     crf: u32, preset: String, out: String,
 }
 impl Default for Editor {
-    fn default() -> Self { Self { input:String::new(), start:String::new(), end:String::new(), duration:String::new(), speed:1.0, reverse:false, width:0,height:0, fit:"contain".into(), rotate:"0".into(), flip_h:false, flip_v:false, brightness:0.0, contrast:1.0, saturation:1.0, gamma:1.0, grayscale:false, vignette:false, fade_in:0.0, fade_out:0.0, text:String::new(), font_size:48, font_color:"white".into(), image:String::new(), audio:String::new(), audio_mode:"keep".into(), volume:1.0, audio_volume:1.0, normalize:false, crf:18, preset:"medium".into(), out:String::new() } }
+    fn default() -> Self { Self { mode:"assisted".into(), input:String::new(), start:String::new(), end:String::new(), duration:String::new(), speed:1.0, reverse:false, width:0,height:0, fit:"contain".into(), rotate:"0".into(), flip_h:false, flip_v:false, brightness:0.0, contrast:1.0, saturation:1.0, gamma:1.0, grayscale:false, vignette:false, fade_in:0.0, fade_out:0.0, text:String::new(), font_size:48, font_color:"white".into(), image:String::new(), audio:String::new(), audio_mode:"keep".into(), volume:1.0, audio_volume:1.0, normalize:false, crf:18, preset:"medium".into(), out:String::new() } }
 }
 impl Flow for Editor {
     fn title(&self) -> &'static str { "Video Editor" }
@@ -28,6 +29,12 @@ impl Flow for Editor {
     fn script(&self) -> &'static str { "workflows/editor/edit_video.py" }
     fn ui(&mut self, ui: &mut egui::Ui, _root: &Path) {
         w::form(ui, "editor", |ui| {
+            w::label(ui, "Editing mode", "how much AI/control");
+            w::choice(ui, "ed-mode", &mut self.mode, &[("approval","Edit approval mode"),("auto","Fully automatic"),("assisted","Assisted AI + manual")]);
+            ui.end_row();
+            w::label(ui, "Mode behavior", "");
+            ui.label(match self.mode.as_str() { "auto" => "AI applies suggested edits and exports automatically.", "approval" => "AI prepares edits; review settings before running export.", _ => "Manual editing with AI tools available in the suite." });
+            ui.end_row();
             w::label(ui, "Input video", "source clip"); w::file(ui, &mut self.input, VIDEO, "video"); ui.end_row();
             w::label(ui, "Trim start/end/dur", "sec or HH:MM:SS"); ui.horizontal(|ui| { ui.add(egui::TextEdit::singleline(&mut self.start).desired_width(70.0)); ui.add(egui::TextEdit::singleline(&mut self.end).desired_width(70.0)); ui.add(egui::TextEdit::singleline(&mut self.duration).desired_width(70.0)); }); ui.end_row();
             w::label(ui, "Speed / Reverse", ""); ui.horizontal(|ui| { ui.add(egui::DragValue::new(&mut self.speed).range(0.1..=8.0).speed(0.05)); ui.checkbox(&mut self.reverse, "reverse"); }); ui.end_row();
@@ -48,6 +55,7 @@ impl Flow for Editor {
     fn args(&self) -> Result<Vec<String>, String> {
         if self.input.trim().is_empty() { return Err("choose input video".into()); }
         let mut a = vec!["--input".into(), self.input.trim().into()];
+        opt(&mut a,"--mode",&self.mode);
         opt(&mut a,"--start",&self.start); opt(&mut a,"--end",&self.end); opt(&mut a,"--duration",&self.duration);
         if (self.speed-1.0).abs()>0.001 { a.extend(["--speed".into(), format!("{:.3}",self.speed)]); }
         flag(&mut a,"--reverse",self.reverse);
