@@ -153,6 +153,14 @@ impl App {
                     if let Some(i)=self.editor_selected_clip && let Some(c)=self.editor_timeline.get_mut(i) {
                         ui.label(RichText::new(format!("Selected: {}", c.name)).strong());
                         ui.add(egui::Slider::new(&mut c.seconds, 0.5..=120.0).text("Duration (s)"));
+                        ui.horizontal(|ui| {
+                            ui.label("Speed");
+                            if ui.small_button("0.5x").clicked() { c.speed = 0.5; }
+                            if ui.small_button("1x").clicked() { c.speed = 1.0; }
+                            if ui.small_button("2x").clicked() { c.speed = 2.0; }
+                            ui.add(egui::DragValue::new(&mut c.speed).speed(0.01).range(0.25..=4.0).suffix("x"));
+                        });
+                        c.speed = crate::app::clamp_clip_speed(c.speed);
                     } else {
                         ui.label(RichText::new("No clip selected").small().color(muted()));
                     }
@@ -214,12 +222,12 @@ impl App {
                                 let local = (self.editor_playhead * total - start) / c.seconds.max(0.5);
                                 if let Some((a,b)) = crate::app::split_clip_seconds(c.seconds, local) {
                                     self.editor_timeline[i].seconds = a;
-                                    self.editor_timeline.insert(i+1, crate::app::EditorClip { name: format!("{}b", c.name), seconds: b });
+                                    self.editor_timeline.insert(i+1, crate::app::EditorClip { name: format!("{}b", c.name), seconds: b, speed: c.speed });
                                     self.editor_selected_clip = Some(i+1);
                                     self.editor_select_pulse = 1.0;
                                 }
                             }
-                        if ui.small_button("+ Clip").clicked() { self.editor_timeline.push(crate::app::EditorClip { name: format!("Clip {}", self.editor_timeline.len()+1), seconds: 5.0 }); }
+                        if ui.small_button("+ Clip").clicked() { self.editor_timeline.push(crate::app::EditorClip { name: format!("Clip {}", self.editor_timeline.len()+1), seconds: 5.0, speed: 1.0 }); }
                         if ui.small_button("Fit").clicked() { self.editor_zoom = 1.0; }
                         if ui.small_button("+Zoom").clicked() { self.editor_zoom = (self.editor_zoom + 0.25).min(3.0); }
                         if ui.small_button("-Zoom").clicked() { self.editor_zoom = (self.editor_zoom - 0.25).max(0.5); }
@@ -292,7 +300,7 @@ impl App {
                         painter.rect_filled(rr, 8.0, c.gamma_multiply(if selected {0.42 + pulse*0.12}else{0.24}));
                         painter.rect_stroke(rr, 8.0, egui::Stroke::new(if selected {2.0 + pulse*1.5}else{1.0}, c.gamma_multiply(if selected{1.0}else{0.8})), egui::StrokeKind::Inside);
                         painter.text(r.left_top()+egui::vec2(8.0,6.0), egui::Align2::LEFT_TOP, clip.name.clone(), egui::FontId::proportional(12.0), text());
-                        painter.text(r.left_top()+egui::vec2(8.0,24.0), egui::Align2::LEFT_TOP, format!("{:.1}s", clip.seconds), egui::FontId::monospace(10.0), muted());
+                        painter.text(r.left_top()+egui::vec2(8.0,24.0), egui::Align2::LEFT_TOP, format!("{:.1}s  {:.2}x", clip.seconds, clip.speed), egui::FontId::monospace(10.0), muted());
                         // trim handle
                         let handle = egui::Rect::from_min_max(egui::pos2(r.right()-8.0, r.top()+3.0), egui::pos2(r.right()+2.0, r.bottom()-3.0));
                         let hovered = resp.hover_pos().is_some_and(|p| handle.expand(2.0).contains(p));
