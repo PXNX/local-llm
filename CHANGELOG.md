@@ -1,5 +1,8 @@
 # Changelog
 
+## v0.13.0
+- Full video studio UI overhaul: monitor/transport/timecode, media bin, inspector, timeline ruler/zoom, trim handles, export queue.
+
 ## v0.12.3
 - Draggable clip reorder/trim controls, springy playhead wobble, snap markers, browser preview sync.
 
