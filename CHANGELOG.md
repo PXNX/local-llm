@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.13.2
+- Studio overhaul: three-panel editing layout (media bin, monitor, inspector, timeline) and a studio start screen for picking, creating or cloning workspaces.
+- Timeline mechanics: zoom/snap, split/duplicate, scrub inertia, trim settle bounce, loop range, markers, ripple delete, minimap and zoom-to-selected.
+- Clip controls: per-clip speed, mute, solo, rename and preview playback rate.
+- Polish: selection pulse, snap flash, springy playhead and live VU meters.
+
 ## v0.13.1
 - Live VU meters, transport play-state polish, egui_kittest studio smoke test.
 
