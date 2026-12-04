@@ -23,7 +23,8 @@ impl App {
         let total: f32 = self.editor_timeline.iter().map(|c| c.seconds.max(0.5)).sum::<f32>().max(1.0);
         let dt = ui.input(|i| i.stable_dt);
         if self.editor_playing {
-            self.editor_playhead_target = (self.editor_playhead_target + dt * 0.03).min(1.0);
+            let rate = self.editor_playback_rate.clamp(0.25, 4.0);
+            self.editor_playhead_target = (self.editor_playhead_target + dt * 0.03 * rate).min(1.0);
             if self.editor_loop_enabled && self.editor_playhead_target >= self.editor_loop_out {
                 self.editor_playhead_target = self.editor_loop_in;
                 self.editor_playhead = self.editor_loop_in;
@@ -124,6 +125,11 @@ impl App {
                         if ui.small_button("M").on_hover_text("Add marker").clicked() { self.editor_markers.push(self.editor_playhead.clamp(0.0,1.0)); self.editor_markers.sort_by(|a,b| a.partial_cmp(b).unwrap()); self.editor_marker_bounce = 1.0; }
                         if ui.small_button("◀M").on_hover_text("Previous marker").clicked() && let Some(m)=crate::app::nearest_marker(&self.editor_markers, self.editor_playhead, -1) { self.editor_playhead_target=m; self.editor_playhead_vel=0.0; self.editor_marker_bounce=1.0; }
                         if ui.small_button("M▶").on_hover_text("Next marker").clicked() && let Some(m)=crate::app::nearest_marker(&self.editor_markers, self.editor_playhead, 1) { self.editor_playhead_target=m; self.editor_playhead_vel=0.0; self.editor_marker_bounce=1.0; }
+                        ui.separator();
+                        ui.label(RichText::new("Rate").small());
+                        if ui.small_button("0.5x").clicked() { self.editor_playback_rate = 0.5; }
+                        if ui.small_button("1x").clicked() { self.editor_playback_rate = 1.0; }
+                        if ui.small_button("2x").clicked() { self.editor_playback_rate = 2.0; }
                         ui.separator();
                         ui.label(RichText::new(format_timecode(self.editor_playhead*total)).monospace().color(if self.editor_playing { green() } else { text() }));
                         ui.label(RichText::new(format!("/ {}", format_timecode(total))).monospace().color(muted()));
