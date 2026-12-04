@@ -104,6 +104,7 @@ impl App {
                 painter.rect_filled(rect, 8.0, ui.visuals().extreme_bg_color);
                 let mut x0 = rect.left();
                 let mut clicked_clip = None;
+                let mut trim_delta: Option<(usize, f32)> = None;
                 for (i, clip) in self.editor_timeline.iter().enumerate() {
                     let w = rect.width() * (clip.seconds.max(0.5) / total);
                     let r = egui::Rect::from_min_size(egui::pos2(x0 + 2.0, rect.top()+5.0), egui::vec2((w - 4.0).max(18.0), rect.height()-10.0));
@@ -113,12 +114,26 @@ impl App {
                     painter.rect_filled(r, 7.0, c.gamma_multiply(fill));
                     painter.rect_stroke(r, 7.0, egui::Stroke::new(if selected {2.0}else{1.0}, c.gamma_multiply(if selected{1.0}else{0.75})), egui::StrokeKind::Inside);
                     painter.text(r.left_top()+egui::vec2(6.0,4.0), egui::Align2::LEFT_TOP, format!("{} {:.1}s", clip.name, clip.seconds), egui::FontId::proportional(11.0), ui.visuals().text_color());
-                    // right-edge trim handle
-                    let handle = egui::Rect::from_min_size(egui::pos2(r.right()-6.0, r.top()+4.0), egui::vec2(4.0, r.height()-8.0));
-                    painter.rect_filled(handle, 2.0, egui::Color32::from_white_alpha(if selected {220}else{120}));
-                    if resp.clicked() && resp.interact_pointer_pos().is_some_and(|p| r.contains(p)) { clicked_clip = Some(i); }
+                    // right-edge trim handle (draggable)
+                    let handle = egui::Rect::from_min_max(egui::pos2(r.right()-8.0, r.top()+2.0), egui::pos2(r.right()+2.0, r.bottom()-2.0));
+                    let hovered = resp.hover_pos().is_some_and(|p| handle.expand(2.0).contains(p));
+                    painter.rect_filled(handle, 2.0, if hovered || self.editor_trim_drag==Some(i) { ui::amber() } else { egui::Color32::from_white_alpha(if selected {220}else{120}) });
+                    if hovered { ui.output_mut(|o| o.cursor_icon = egui::CursorIcon::ResizeHorizontal); }
+                    if resp.drag_started() && resp.interact_pointer_pos().is_some_and(|p| handle.expand(3.0).contains(p)) {
+                        self.editor_trim_drag = Some(i); self.editor_selected_clip = Some(i);
+                    }
+                    if self.editor_trim_drag == Some(i) && resp.dragged() {
+                        let delta_px = resp.drag_delta().x;
+                        let secs_delta = delta_px / rect.width().max(1.0) * total;
+                        trim_delta = Some((i, secs_delta));
+                        ui.ctx().request_repaint_after(std::time::Duration::from_millis(16));
+                    }
+                    if resp.drag_stopped() && self.editor_trim_drag == Some(i) { self.editor_trim_drag = None; }
+                    if resp.clicked() && resp.interact_pointer_pos().is_some_and(|p| r.contains(p)) && !handle.expand(3.0).contains(resp.interact_pointer_pos().unwrap_or(egui::pos2(-999.0,-999.0))) { clicked_clip = Some(i); }
                     x0 += w;
                 }
+                if let Some((i, d)) = trim_delta
+                    && let Some(c) = self.editor_timeline.get_mut(i) { c.seconds = crate::app::trim_seconds(c.seconds, d); }
                 if let Some(i) = clicked_clip { self.editor_selected_clip = Some(i); }
                 let x = rect.left() + rect.width() * self.editor_playhead;
                 let wobble = (self.editor_playhead_vel.abs() * 1.5).min(3.0);
