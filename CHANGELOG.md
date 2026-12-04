@@ -1,5 +1,8 @@
 # Changelog
 
+## v0.12.2
+- Magnetic timeline snap, spring-damper playhead physics, and browser preview artifact.
+
 ## v0.12.1
 - Interactive editor timeline, preview/export queue auto-advance, and cleaner workspace picker layout.
 
