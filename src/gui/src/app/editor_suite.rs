@@ -113,8 +113,14 @@ impl App {
                     x0 += w;
                 }
                 let x = rect.left() + rect.width() * self.editor_playhead;
+                let wobble = (self.editor_playhead_vel.abs() * 1.5).min(3.0);
+                let dot_r = 4.5 + wobble;
                 painter.line_segment([egui::pos2(x, rect.top()+2.0), egui::pos2(x, rect.bottom()-2.0)], egui::Stroke::new(2.0, ui::amber()));
-                painter.circle_filled(egui::pos2(x, rect.top()+6.0), 4.5, ui::amber());
+                painter.circle_filled(egui::pos2(x, rect.top()+6.0), dot_r, ui::amber());
+                painter.circle_stroke(egui::pos2(x, rect.top()+6.0), dot_r + 3.0 + (ui.input(|i| i.time) as f32 * 4.0).sin().abs()*1.5, egui::Stroke::new(1.0, ui::amber().gamma_multiply(0.35)));
+                // snap markers
+                let mut acc=0.0f32;
+                for c in &self.editor_timeline { acc += c.seconds.max(0.5)/total; let mx = rect.left()+rect.width()*acc.clamp(0.0,1.0); painter.line_segment([egui::pos2(mx, rect.bottom()-6.0), egui::pos2(mx, rect.bottom()-2.0)], egui::Stroke::new(1.0, ui::green().gamma_multiply(0.7))); }
                 let moving = (self.editor_playhead - self.editor_playhead_target).abs() > 0.001;
                 if moving || resp.dragged() { ui.ctx().request_repaint_after(std::time::Duration::from_millis(16)); }
                 if self.editor_timeline.is_empty() { ui.label(RichText::new("No clips yet. Add clips, then drag/scrub the playhead.").small().weak()); }
