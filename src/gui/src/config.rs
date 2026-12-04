@@ -9,6 +9,8 @@ use crate::flows::{FlowId, Forms};
 pub enum Page {
     /// browse workflows by category
     Studio,
+    /// full video editing suite
+    EditorSuite,
     Flow(FlowId),
     /// running, waiting and recently finished runs
     Queue,
@@ -16,6 +18,8 @@ pub enum Page {
     Coding,
     Models,
     Settings,
+    /// preferences / setup
+    Preferences,
     /// overview: quick start + status; also where an unknown saved page lands
     #[serde(other)]
     Home,
@@ -63,9 +67,54 @@ pub struct Config {
     /// Recently opened workspaces.
     #[serde(default)]
     pub recent_workspaces: Vec<String>,
+    /// Named workspaces with their own settings.
+    #[serde(default)]
+    pub workspaces: Vec<Workspace>,
+    /// Active workspace name.
+    #[serde(default)]
+    pub active_workspace: String,
+    /// User preferences.
+    #[serde(default)]
+    pub preferences: Preferences,
 }
 
 fn default_speed_factor() -> f32 { 1.0 }
+
+#[derive(Clone, Serialize, Deserialize, Debug, Default)]
+#[serde(default)]
+pub struct Workspace {
+    pub name: String,
+    pub path: String,
+    pub assets_dir: String,
+    pub exports_dir: String,
+    pub notes: String,
+}
+
+#[derive(Clone, Serialize, Deserialize, Debug)]
+#[serde(default)]
+pub struct Preferences {
+    pub default_export_dir: String,
+    pub default_import_dir: String,
+    pub autosave_projects: bool,
+    pub show_advanced_flows: bool,
+    pub hw_accel: bool,
+    pub preview_proxy: bool,
+    pub auto_open_output: bool,
+}
+
+impl Default for Preferences {
+    fn default() -> Self {
+        Self {
+            default_export_dir: String::new(),
+            default_import_dir: String::new(),
+            autosave_projects: true,
+            show_advanced_flows: false,
+            hw_accel: true,
+            preview_proxy: false,
+            auto_open_output: false,
+        }
+    }
+}
 
 #[derive(Clone, Serialize, Deserialize, Debug)]
 pub struct RunHistoryEntry {
@@ -108,6 +157,9 @@ impl Default for Config {
             benchmarks: Vec::new(),
             bench_speed_factor: 1.0,
             recent_workspaces: Vec::new(),
+            workspaces: Vec::new(),
+            active_workspace: String::new(),
+            preferences: Preferences::default(),
         }
     }
 }
