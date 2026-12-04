@@ -30,7 +30,7 @@ impl Default for Thumbnail {
 impl Flow for Thumbnail {
     fn title(&self) -> &'static str { "Thumbnail / Poster" }
     fn blurb(&self) -> &'static str { "Generate branded thumbnail/poster variants (YouTube, Shorts, square, Twitter) from title + background + brand kit." }
-    fn script(&self) -> &'static str { "thumbnail/make_thumbnail.py" }
+    fn script(&self) -> &'static str { "workflows/thumbnail/make_thumbnail.py" }
 
     fn ui(&mut self, ui: &mut egui::Ui, _root: &Path) {
         w::form(ui, "thumb", |ui| {

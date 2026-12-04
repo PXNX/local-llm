@@ -102,7 +102,7 @@ Detailed docs are in [`docs/`](docs/README.md): [Getting started](docs/getting-s
 | `10-image-to-video.bat` | Image -> short animated MP4 clip (the image is the first frame). Drag & drop an image onto it or double-click and pick one. The vision AI writes the motion prompt unless you give `--prompt`. `--res 480p|720p|1080p|1440p|4k` (above 720p the clip is upscaled from Wan's 720p maximum). Wan 2.2 TI2V 5B in ComfyUI (already downloaded), roughly 10-30 min per clip. Starts Ollama + ComfyUI automatically. Result: `img2video\out\` |
 | `12-comedy.bat` | Topic -> political comedy cartoon sketch in the style of freeonis, **1080p 60 fps**: an LLM writes the sketch, the cast comes from the other flows (caricatures of flow 7, objects of flow 8, optionally the screenshots of flow 6, sounds of flows 5/9), local voices (Kokoro), cutout animation with cuts to close-ups, drones hitting refineries, explosions, subtitles. Double-click and enter a topic, or drag & drop a `script.json` onto it. Starts ComfyUI to draw missing caricatures. Result: `comedy\out\<title>\` |
 | `12-comedy-preview.bat` | The same in **480p 30 fps** for a quick check of jokes and timing (doesn't start ComfyUI, missing drawings become placeholders). Then edit `script.json` and drag it onto `12-comedy.bat` |
-| `13-media-qa.bat` | Media QA / delivery checks (ffprobe/ffmpeg): duration, streams, resolution/fps, loudness, silence, black frames. Writes JSON + Markdown report to `qa/out/`. |
+| `13-media-qa.bat` | Media QA / delivery checks (ffprobe/ffmpeg): duration, streams, resolution/fps, loudness, silence, black frames. Writes JSON + Markdown report to `workflows/qa/out/`. |
 | `14-audio-mix.bat` | Mix voiceover + music bed + SFX with sidechain ducking, fades, and loudness normalization (ffmpeg). |
 | `15-thumbnail.bat` | Generate branded thumbnail/poster variants (YouTube, Shorts, square, Twitter) from title/background/brand kit. |
 | `16-storyboard.bat` | Turn a script into storyboard JSON and a contact sheet PNG. |
@@ -143,8 +143,8 @@ markings, eyes ...) and picks a reaction per sticker - face plus body action to 
 zzz) plus a short text or none at all ("Hi there!", "Nope", "Thank youuuu" ...) - then ComfyUI draws
 that same character as a near-photorealistic sticker acting out the reaction (`--engine`, below;
 the photo only defines who to draw, not the composition), then rembg removes the background, the
-colors are pulled toward the real subject cut out of the photo, then a white die-cut outline plus the text in rounded Fredoka (`stickers/fonts/`, OFL). All stickers of one
-input share the seed and one text style (`TEXT_STYLES` in `stickers/make_stickers.py`), so a batch
+colors are pulled toward the real subject cut out of the photo, then a white die-cut outline plus the text in rounded Fredoka (`workflows/stickers/fonts/`, OFL). All stickers of one
+input share the seed and one text style (`TEXT_STYLES` in `workflows/stickers/make_stickers.py`), so a batch
 reads as one sticker pack. Output: 512x512 WebP < 100 KB (WhatsApp/Telegram), one sticker per file, in
 `stickers\out\<image name>\` plus a `stickers.json` with each sticker's text and pose and `layers\` (character and text separately, for Flow 11).
 
@@ -161,7 +161,7 @@ reads as one sticker pack. Output: 512x512 WebP < 100 KB (WhatsApp/Telegram), on
 - The `.webm` files are ready for Telegram's @Stickers bot (`/newvideo`); the encoder raises the
   compression until each file is under 256 KB.
 
-Stylize engines (`stickers/sticker_workflow_*_api.json`, can also be dragged into ComfyUI):
+Stylize engines (`workflows/stickers/sticker_workflow_*_api.json`, can also be dragged into ComfyUI):
 | engine | needs | notes |
 | --- | --- | --- |
 | `flux1` | `flux1-schnell-Q4_K_S.gguf` + `clip_l.safetensors` + `t5-v1_1-xxl-encoder-Q5_K_M.gguf` + `ae.safetensors` (all already downloaded) | FLUX.1 schnell text-to-image from the vision model's look description, GGUF-quantized, fits the RTX 2060's 6 GB VRAM - SDXL is broken on this ComfyUI build (see Known issue below), FLUX.1 works |
@@ -173,7 +173,7 @@ Stylize engines (`stickers/sticker_workflow_*_api.json`, can also be dragged int
 
 `qwen-image21` and `flux2-klein` are wired up but need the missing text-encoder (and for
 `qwen-image21`, VAE) files placed by hand before they'll run - see the `--engine` help in
-`stickers/make_stickers.py --help` for exact filenames/paths. `iris3b` also works for the caricature/object
+`workflows/stickers/make_stickers.py --help` for exact filenames/paths. `iris3b` also works for the caricature/object
 flows below (`--engine iris3b`, text-to-image only there too).
 
 ### Vectorize options (`4-vectorize.bat photo.jpg [options]`)
@@ -215,7 +215,7 @@ merge by hand. Lowering `--match` merges more but files wrong characters (e.g. a
   white parts inside the drawing, hard alpha for a clean trace) and falls back to rembg otherwise
 
 The look is described in the prompt (flat 2D satire cartoon, big round head, thick outlines, pastel
-colors, `caricatures/caricature_workflow_api.json`, can be dragged into ComfyUI); it draws new caricatures
+colors, `workflows/caricatures/caricature_workflow_api.json`, can be dragged into ComfyUI); it draws new caricatures
 and does not copy any channel's character designs.
 
 **Known issue:** SDXL returns flat gray images in this ComfyUI install - the UNet's noise prediction
@@ -239,7 +239,7 @@ crawls.
 Pipeline: `qwen3-vl:4b` (Ollama, unloaded right after) describes the scene + one motion and camera move
 -> the image is resized to the video size and encoded as the first latent frame (`Wan22ImageToVideoLatent`)
 -> Wan 2.2 TI2V 5B generates the remaining frames (uni_pc, 20 steps, CFG 5, shift 8) -> H.264 MP4 at 24 fps,
-plus a `.txt` with the prompt next to it. The workflow is `img2video/img2video_workflow_api.json` (can be
+plus a `.txt` with the prompt next to it. The workflow is `workflows/img2video/img2video_workflow_api.json` (can be
 dragged into ComfyUI); the 5B fp16 model is bigger than the 6 GB VRAM and gets offloaded to RAM (`--lowvram`).
 
 ### Comedy sketch options (`12-comedy.bat` / `12-comedy-preview.bat`)
@@ -270,7 +270,7 @@ fly_across, explode, hit = a drone/missile flies into its target, which explodes
 (explosion, launch, whoosh, boing, rimshot, crickets, sad_trombone, ding, slap, or any WAV in `soundfx\out\` by name).
 The cast is looked up in `caricatures\out\` (one file per expression, as flow 7 names them; things by name incl.
 sets like `caricatures\out\ww3\<thing>\cutout.png`); missing ones are drawn with FLUX.1 through
-`caricatures/make_caricatures.py` when ComfyUI runs and saved there for the next sketch, other backgrounds too
+`workflows/caricatures/make_caricatures.py` when ComfyUI runs and saved there for the next sketch, other backgrounds too
 (`comedy\cache\bg\`). Kokoro-82M (ONNX on the CPU, ~350 MB downloaded once to the models folder's `kokoro\`) gives every character
 its own voice and pitch (languages Kokoro can't speak use the Windows voices), lines are cached in `comedy\cache\tts\`.
 Stronger voices come from `--voice-engine hf` (Audio8-TTS-Realistic-Air: 0.6B, 23 languages incl. German, ~2.6 GB in

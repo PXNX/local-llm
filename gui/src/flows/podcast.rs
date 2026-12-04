@@ -33,7 +33,7 @@ impl Default for Podcast {
 impl Flow for Podcast {
     fn title(&self) -> &'static str { "Podcast / Voiceover" }
     fn blurb(&self) -> &'static str { "Turn a script into narrated audio with chapters, SRT, optional music bed, and loudness normalization." }
-    fn script(&self) -> &'static str { "podcast/make_podcast.py" }
+    fn script(&self) -> &'static str { "workflows/podcast/make_podcast.py" }
 
     fn ui(&mut self, ui: &mut egui::Ui, _root: &Path) {
         w::form(ui, "podcast", |ui| {

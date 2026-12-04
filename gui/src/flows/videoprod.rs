@@ -53,7 +53,7 @@ impl Default for VideoProd {
 impl Flow for VideoProd {
     fn title(&self) -> &'static str { "Video Producer" }
     fn blurb(&self) -> &'static str { "Template-driven branded videos: promo, explainer, talking head, repurposer, testimonial, internal update, localization. Embeds Brand Kit/CI." }
-    fn script(&self) -> &'static str { "video/produce.py" }
+    fn script(&self) -> &'static str { "workflows/video/produce.py" }
 
     fn ui(&mut self, ui: &mut egui::Ui, _root: &Path) {
         w::form(ui, "videoprod", |ui| {

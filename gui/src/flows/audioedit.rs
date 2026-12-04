@@ -17,7 +17,7 @@ impl Default for AudioEdit {
 impl Flow for AudioEdit {
     fn title(&self) -> &'static str { "Edit: Audio" }
     fn blurb(&self) -> &'static str { "Replace, mix, mute, or extract audio; adjust volume, fades, and normalization." }
-    fn script(&self) -> &'static str { "audioedit/audio_edit.py" }
+    fn script(&self) -> &'static str { "workflows/audioedit/audio_edit.py" }
     fn ui(&mut self, ui: &mut egui::Ui, _root: &Path) {
         w::form(ui, "audioedit", |ui| {
             w::label(ui, "Input video", ""); w::file(ui, &mut self.input, VIDEO, "video"); ui.end_row();

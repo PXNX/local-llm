@@ -16,7 +16,7 @@ impl Default for Transform {
 impl Flow for Transform {
     fn title(&self) -> &'static str { "Edit: Transform" }
     fn blurb(&self) -> &'static str { "Resize, crop, rotate, flip, and pad video." }
-    fn script(&self) -> &'static str { "transform/transform_video.py" }
+    fn script(&self) -> &'static str { "workflows/transform/transform_video.py" }
     fn ui(&mut self, ui: &mut egui::Ui, _root: &Path) {
         w::form(ui, "transform", |ui| {
             w::label(ui, "Input video", ""); w::file(ui, &mut self.input, VIDEO, "video"); ui.end_row();

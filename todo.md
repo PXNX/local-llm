@@ -66,6 +66,8 @@
 
 - [x] **Video editing suite** - Trim/Cut, Merge/Concat, Transform, Speed/Reverse, Text/Overlay, Color/Filters, Audio Edit flows + scripts + bats + tests.
 
+- [x] **Repo restructure** - moved Python workflow directories under `workflows/` and updated GUI/launchers/tests/docs paths.
+
 ## Rust services
 
 - [x] `tools/` Rust CLI crate with asset-scan, media-qa, chapters, gallery services.

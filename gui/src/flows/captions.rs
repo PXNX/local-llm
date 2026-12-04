@@ -31,7 +31,7 @@ impl Default for Captions {
 impl Flow for Captions {
     fn title(&self) -> &'static str { "Auto-Subtitle / Caption" }
     fn blurb(&self) -> &'static str { "Use existing SRT/VTT or transcribe with faster-whisper (if installed), generate styled ASS, and optionally burn captions into video." }
-    fn script(&self) -> &'static str { "captions/make_captions.py" }
+    fn script(&self) -> &'static str { "workflows/captions/make_captions.py" }
 
     fn ui(&mut self, ui: &mut egui::Ui, _root: &Path) {
         w::form(ui, "captions", |ui| {

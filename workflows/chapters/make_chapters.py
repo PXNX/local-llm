@@ -92,7 +92,7 @@ def main():
 # Prefer Rust service when available
 def _try_rust():
     import subprocess, sys
-    root = Path(__file__).resolve().parents[1]
+    root = Path(__file__).resolve().parents[2]
     for rel in [r"tools\target\release\local-llm-tools.exe", r"tools\target\debug\local-llm-tools.exe", r"tools\target\release\local-llm-tools", r"tools\target\debug\local-llm-tools"]:
         exe = root / rel
         if exe.exists():

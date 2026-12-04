@@ -16,7 +16,7 @@ impl Default for Adjust {
 impl Flow for Adjust {
     fn title(&self) -> &'static str { "Edit: Color/Filters" }
     fn blurb(&self) -> &'static str { "Adjust brightness, contrast, saturation, gamma, fades, vignette, and grayscale." }
-    fn script(&self) -> &'static str { "adjust/adjust_video.py" }
+    fn script(&self) -> &'static str { "workflows/adjust/adjust_video.py" }
     fn ui(&mut self, ui: &mut egui::Ui, _root: &Path) {
         w::form(ui, "adjust", |ui| {
             w::label(ui, "Input video", ""); w::file(ui, &mut self.input, VIDEO, "video"); ui.end_row();

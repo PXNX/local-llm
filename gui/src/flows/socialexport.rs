@@ -29,7 +29,7 @@ impl Default for SocialExport {
 impl Flow for SocialExport {
     fn title(&self) -> &'static str { "Social Export Pack" }
     fn blurb(&self) -> &'static str { "Export one video into social presets (vertical/square/landscape/portrait) with crop/pad, captions, title, and brand kit." }
-    fn script(&self) -> &'static str { "social/export_social.py" }
+    fn script(&self) -> &'static str { "workflows/social/export_social.py" }
 
     fn ui(&mut self, ui: &mut egui::Ui, _root: &Path) {
         w::form(ui, "social", |ui| {

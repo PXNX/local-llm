@@ -27,7 +27,7 @@ impl Default for Localize {
 impl Flow for Localize {
     fn title(&self) -> &'static str { "Localization Pack" }
     fn blurb(&self) -> &'static str { "Translate SRT subtitles into target languages via LLM and produce localized SRT + manifest." }
-    fn script(&self) -> &'static str { "localize/localize_pack.py" }
+    fn script(&self) -> &'static str { "workflows/localize/localize_pack.py" }
 
     fn ui(&mut self, ui: &mut egui::Ui, _root: &Path) {
         w::form(ui, "localize", |ui| {

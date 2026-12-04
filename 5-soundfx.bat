@@ -9,11 +9,11 @@ if "%~1"=="" (
 set "TOOLS=%~dp0tools\target\release\local-llm-tools.exe"
 if not exist "%TOOLS%" set "TOOLS=%~dp0tools\target\debug\local-llm-tools.exe"
 if exist "%TOOLS%" (
-  "%TOOLS%" run soundfx/generate_sfx.py -- %*
+  "%TOOLS%" run workflows/soundfx/generate_sfx.py -- %*
 ) else (
   call "%~dp0common\models-env.bat"
   set "PY=%~dp0ComfyUI_windows_portable\python_embeded\python.exe"
-  "%PY%" -s "%~dp0soundfx\generate_sfx.py" %*
+  "%PY%" -s "%~dp0workflows\soundfx\generate_sfx.py" %*
 )
 if errorlevel 1 ( echo. & echo Something went wrong. & pause & exit /b 1 )
 pause
