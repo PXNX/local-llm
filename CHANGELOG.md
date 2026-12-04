@@ -1,5 +1,8 @@
 # Changelog
 
+## v0.12.3
+- Draggable clip reorder/trim controls, springy playhead wobble, snap markers, browser preview sync.
+
 ## v0.12.2
 - Magnetic timeline snap, spring-damper playhead physics, and browser preview artifact.
 
