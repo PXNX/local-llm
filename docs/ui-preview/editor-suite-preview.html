@@ -1,41 +1,82 @@
-<!doctype html><html><head><meta charset="utf-8"><title>local-llm editor suite preview</title>
+<!doctype html><html><head><meta charset="utf-8"><title>Local LLM Video Studio Preview</title>
 <style>
-body{font-family:system-ui;background:#141821;color:#e8ecf3;margin:0;padding:24px}
-.card{background:#1d2430;border:1px solid #344055;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
-h1{margin:0 0 6px 0;font-size:28px} .muted{color:#a8b3c7}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-button{background:#2a3445;color:#e8ecf3;border:1px solid #46536a;border-radius:10px;padding:8px 12px;cursor:pointer}
+*{box-sizing:border-box} body{font-family:system-ui;background:#0f131a;color:#e8ecf3;margin:0}
+.top{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid #2a3342;background:#151a22}
+.brand{font-weight:800;letter-spacing:.5px}.muted{color:#9aa7bc}.pill{margin-left:auto;background:#243049;color:#8ec5ff;padding:6px 10px;border-radius:999px;font-size:12px}
+.main{display:grid;grid-template-columns:260px 1fr 320px;gap:12px;padding:12px;height:58vh}
+.card{background:#171d27;border:1px solid #2d3748;border-radius:14px;padding:12px;min-height:0;overflow:auto}
+.h{font-size:13px;font-weight:700;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+.monitor{background:#05070b;border:1px solid #364152;border-radius:10px;height:calc(100% - 90px);position:relative;overflow:hidden}
+.monitor .tc{position:absolute;left:10px;bottom:10px;font-family:monospace;background:rgba(0,0,0,.45);padding:4px 6px;border-radius:6px}
+.monitor .badge{position:absolute;right:10px;top:10px;color:#ffcf7a;font-size:12px}
+.ball{position:absolute;width:70px;height:70px;border-radius:50%;border:2px solid #6aa0ff;background:rgba(106,160,255,.18);box-shadow:0 0 30px rgba(106,160,255,.25)}
+.transport{display:flex;gap:8px;align-items:center;margin-top:10px}
+button{background:#243042;color:#e8ecf3;border:1px solid #3a465a;border-radius:10px;padding:8px 10px;cursor:pointer}
 button.primary{background:#4f8cff;border-color:#6aa0ff;color:white}
-.timeline{position:relative;height:56px;background:#10141c;border-radius:10px;overflow:hidden;border:1px solid #2e394b}
-.clip{position:absolute;top:6px;height:44px;border-radius:8px;background:rgba(79,140,255,.28);border:1px solid rgba(79,140,255,.8);padding:6px;font-size:12px;box-sizing:border-box}
-.playhead{position:absolute;top:0;bottom:0;width:3px;background:#ffbf5f;box-shadow:0 0 0 2px rgba(255,191,95,.15)}
-.dot{position:absolute;top:4px;width:10px;height:10px;border-radius:50%;background:#ffbf5f;transform:translateX(-3px)}
-.bar{height:14px;background:#10141c;border-radius:999px;overflow:hidden;border:1px solid #2e394b}.fill{height:100%;width:0;background:#4ad295;transition:width .08s linear}
-.badge{display:inline-block;padding:4px 8px;border-radius:999px;background:#3a2f17;color:#ffcf7a;font-size:12px}
+.small{font-size:12px;color:#9aa7bc}
+.timelineWrap{padding:0 12px 12px 12px;height:28vh}
+.timeline{background:#10151d;border:1px solid #2d3748;border-radius:10px;position:relative;height:120px;overflow:hidden}
+.ruler{position:absolute;left:0;right:0;top:0;height:18px;border-bottom:1px solid #2a3342;font-size:10px;color:#8f9bb0}
+.clip{position:absolute;top:34px;height:58px;border-radius:8px;background:rgba(79,140,255,.25);border:1px solid rgba(79,140,255,.85);padding:6px;font-size:12px}
+.clip.alt{background:rgba(74,210,149,.2);border-color:rgba(74,210,149,.8)}
+.clip.sel{outline:2px solid #ffbf5f}
+.handle{position:absolute;right:0;top:0;bottom:0;width:8px;background:rgba(255,191,95,.75);cursor:ew-resize;border-radius:0 8px 8px 0}
+.playhead{position:absolute;top:0;bottom:0;width:2px;background:#ffbf5f}
+.dot{position:absolute;top:5px;width:10px;height:10px;border-radius:50%;background:#ffbf5f;transform:translateX(-4px)}
+.list{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.chip{background:#202938;border:1px solid #364152;border-radius:999px;padding:5px 8px;font-size:12px}
 </style></head><body>
-<h1>Video Editor Suite (UI Preview)</h1>
-<div class="muted">Browser preview of the editor-suite interaction model (timeline scrub, springy playhead, export queue).</div>
-<div style="height:14px"></div>
-<div class="card"><div class="row"><strong>Editing mode</strong><button id="mode">Assisted AI + manual</button><span class="badge">MOCK_MODE preview</span></div></div>
-<div class="card"><strong>Timeline / sequence</strong><div style="height:8px"></div>
-<div class="timeline" id="tl"><div class="playhead" id="ph"></div><div class="dot" id="dot"></div></div>
-<div style="height:10px"></div><div class="row"><button id="add">Add clip</button><button id="play" class="primary">Play/Pause mock</button><button id="snap">Magnetic snap: ON</button><span id="meta" class="muted"></span></div></div>
-<div class="card"><strong>Preview / Export</strong><div style="height:8px"></div><div class="bar"><div class="fill" id="fill"></div></div>
-<div style="height:10px"></div><div class="row"><button id="queue">Queue export</button><span id="q" class="muted"></span></div></div>
+<div class="top"><div class="brand">LOCAL LLM VIDEO STUDIO</div><div class="muted">full editor + AI tools</div><div class="pill" id="modePill">Mode: Assisted AI + manual</div></div>
+<div class="main">
+  <div class="card"><div class="h">Media bin <span class="small">project assets</span></div>
+    <div class="small">Workspace: demo-workspace</div><div style="height:8px"></div>
+    <button id="import">Import media</button> <button id="assets">Open assets</button>
+    <div style="height:12px"></div><div class="h">AI tools</div>
+    <div class="chip">Captions/Subtitles</div><div class="chip">Audio cleanup</div><div class="chip">Thumbnail</div><div class="chip">Chapters</div><div class="chip">Social export</div>
+  </div>
+  <div class="card"><div class="h">Program monitor <span class="small">preview</span></div>
+    <div class="monitor" id="mon"><div class="ball" id="ball"></div><div class="tc" id="tc">00:00.0</div><div class="badge">MOCK MODE</div></div>
+    <div class="transport"><button id="start">Start</button><button class="primary" id="play">Play</button><button id="end">End</button><span class="small" id="timeLabel"></span></div>
+  </div>
+  <div class="card"><div class="h">Inspector <span class="small">clip/export</span></div>
+    <label class="small">Editing mode</label><br><select id="mode"><option>Approval</option><option>Fully automatic</option><option selected>Assisted AI + manual</option></select>
+    <div style="height:8px"></div><label><input type="checkbox" id="snap" checked> Magnetic snap</label><br><label><input type="checkbox" id="autoq" checked> Auto-advance export queue</label>
+    <div style="height:10px"></div><label class="small">Timeline zoom</label><input id="zoom" type="range" min="50" max="200" value="100" style="width:100%">
+    <div style="height:10px"></div><div class="h">Selected clip</div><div id="sel" class="small">None</div>
+    <div style="height:10px"></div><button id="queue">Queue export</button> <button id="gen">Generate AI plan</button>
+    <div id="plan" class="small" style="margin-top:8px"></div>
+  </div>
+</div>
+<div class="timelineWrap"><div class="card" style="height:100%"><div class="h">Timeline <span class="small" id="meta"></span></div>
+  <div class="timeline" id="tl"><div class="ruler" id="ruler"></div><div class="playhead" id="ph"></div><div class="dot" id="dot"></div></div>
+  <div class="list" id="list"></div>
+</div></div>
 <script>
-let clips=[{name:'Clip 1',s:5},{name:'Clip 2',s:4},{name:'Clip 3',s:6}]; let t=0,target=0,vel=0,playing=true,queued=0,done=0,snap=true;
-const tl=document.getElementById('tl'),ph=document.getElementById('ph'),dot=document.getElementById('dot'),fill=document.getElementById('fill'),meta=document.getElementById('meta'),q=document.getElementById('q');
+let clips=[{name:'Clip 1',s:5},{name:'Clip 2',s:4},{name:'Clip 3',s:6}];
+let t=0,target=0,vel=0,playing=false,selected=0,snap=true,autoq=true,queue=[];
+const tl=document.getElementById('tl'),ph=document.getElementById('ph'),dot=document.getElementById('dot');
 function total(){return clips.reduce((a,c)=>a+c.s,0);} 
-let selected=0, dragFrom=null;
-function render(){tl.querySelectorAll('.clip').forEach(n=>n.remove()); let x=0; const tot=total(); const w=tl.clientWidth; clips.forEach((c,i)=>{const el=document.createElement('div'); el.className='clip'; el.style.left=(x/tot*w)+'px'; el.style.width=(c.s/tot*w-4)+'px'; el.style.outline=selected===i?'2px solid #ffbf5f':'none'; el.textContent=c.name+' '+c.s.toFixed(1)+'s'; el.draggable=true; el.ondragstart=()=>{dragFrom=i;}; el.ondragover=(ev)=>{ev.preventDefault();}; el.ondrop=(ev)=>{ev.preventDefault(); if(dragFrom===null||dragFrom===i) return; const it=clips.splice(dragFrom,1)[0]; clips.splice(i,0,it); selected=i; dragFrom=null; render();}; el.onclick=(ev)=>{ev.stopPropagation(); selected=i; render();}; tl.appendChild(el); x+=c.s;}); const px=t*w; ph.style.left=px+'px'; dot.style.left=px+'px'; dot.style.transform=`translateX(-3px) scale(${1+Math.min(0.8,Math.abs(vel)*2)})`; fill.style.width=(t*100)+'%'; meta.textContent=`Clips: ${clips.length} • Total: ${tot.toFixed(1)}s • vel ${vel.toFixed(2)} • selected ${selected+1} (drag clip to reorder)`; q.textContent=`Queue: ${queued} queued, ${done} done`; }
-function tick(){ if(playing) target=Math.min(1,target+0.0025); const dt=1/60; const force=(target-t)*120 - vel*18; vel += force*dt; t = Math.max(0,Math.min(1,t+vel*dt)); if(Math.abs(target-t)<0.0005 && Math.abs(vel)<0.01){t=target; vel=0;} if(t>=0.999 && queued>0){queued--; done++; target=0; t=0; vel=0;} render(); requestAnimationFrame(tick); }
-function snapP(p){ if(!snap) return p; const tot=total(); let marks=[0,1]; let acc=0; for(const c of clips){acc+=c.s/tot; marks.push(acc);} let best=p,bd=0.02; for(const m of marks){const d=Math.abs(m-p); if(d<=bd){best=m;bd=d;}} return best; }
-tl.addEventListener('click',e=>{const r=tl.getBoundingClientRect(); target=snapP(Math.min(1,Math.max(0,(e.clientX-r.left)/r.width))); vel*=0.35;});
-document.getElementById('add').onclick=()=>{clips.push({name:'Clip '+(clips.length+1),s:4}); selected=clips.length-1; render();};
-document.getElementById('trim')?.remove(); const trim=document.createElement('button'); trim.id='trim'; trim.textContent='Trim selected +0.5s'; trim.onclick=()=>{if(clips[selected]){clips[selected].s=Math.min(30,clips[selected].s+0.5); render();}}; document.getElementById('add').after(trim);
-document.getElementById('play').onclick=()=>{playing=!playing;};
-document.getElementById('queue').onclick=()=>{queued++; render();};
-document.getElementById('mode').onclick=(e)=>{const modes=['Edit approval mode','Fully automatic','Assisted AI + manual']; e.target.textContent=modes[(modes.indexOf(e.target.textContent)+1)%modes.length];};
-document.getElementById('snap').onclick=(e)=>{snap=!snap; e.target.textContent='Magnetic snap: '+(snap?'ON':'OFF');};
-render(); requestAnimationFrame(tick);
+function fmt(sec){sec=Math.max(0,sec);const m=Math.floor(sec/60),s=Math.floor(sec%60),ms=Math.floor((sec-Math.floor(sec))*10);return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')+'.'+ms;}
+function snapP(p){if(!snap) return p; const tot=total(); let marks=[0,1],acc=0; for(const c of clips){acc+=c.s/tot; marks.push(acc);} let best=p,bd=0.015; for(const m of marks){const d=Math.abs(m-p); if(d<=bd){best=m;bd=d;}} return best;}
+function render(){const tot=total(); const w=tl.clientWidth; tl.querySelectorAll('.clip').forEach(n=>n.remove()); document.getElementById('ruler').innerHTML=''; for(let s=0;s<=tot+0.01;s+=5){const x=s/tot*w; const d=document.createElement('div'); d.style.position='absolute'; d.style.left=x+'px'; d.style.top='2px'; d.textContent=fmt(s); document.getElementById('ruler').appendChild(d);} 
+ let x=0; clips.forEach((c,i)=>{const el=document.createElement('div'); el.className='clip'+(i%2?' alt':'')+(selected===i?' sel':''); el.style.left=(x/tot*w+2)+'px'; el.style.width=Math.max(28,c.s/tot*w-4)+'px'; el.innerHTML=`<strong>${c.name}</strong><div class=small>${c.s.toFixed(1)}s</div>`; const h=document.createElement('div'); h.className='handle'; h.onmousedown=(ev)=>{ev.stopPropagation(); selected=i; const sx=ev.clientX, ss=c.s; const mv=(m)=>{const dx=m.clientX-sx; c.s=Math.max(0.5,Math.min(120, ss + dx/w*tot)); render();}; const up=()=>{window.removeEventListener('mousemove',mv); window.removeEventListener('mouseup',up);}; window.addEventListener('mousemove',mv); window.addEventListener('mouseup',up);}; el.appendChild(h); el.onclick=(ev)=>{ev.stopPropagation(); selected=i; render();}; tl.appendChild(el); x+=c.s;});
+ const px=t*w; ph.style.left=px+'px'; dot.style.left=px+'px'; dot.style.transform=`translateX(-4px) scale(${1+Math.min(.8,Math.abs(vel)*2)})`;
+ document.getElementById('tc').textContent=fmt(t*tot); document.getElementById('timeLabel').textContent=fmt(t*tot)+' / '+fmt(tot);
+ document.getElementById('meta').textContent=`${clips.length} clips • ${fmt(tot)} • zoom ${document.getElementById('zoom').value}%`;
+ document.getElementById('sel').textContent=clips[selected]?`${clips[selected].name} — ${clips[selected].s.toFixed(1)}s`:'None';
+ const list=document.getElementById('list'); list.innerHTML=''; clips.forEach((c,i)=>{const b=document.createElement('span'); b.className='chip'; b.textContent=`${i+1}. ${c.name} ${c.s.toFixed(1)}s`; b.onclick=()=>{selected=i; render();}; list.appendChild(b);});
+}
+function tick(){ if(playing){target=Math.min(1,target+0.0025); if(target>=1) playing=false;} const dt=1/60; const force=(target-t)*120-vel*18; vel+=force*dt; t=Math.max(0,Math.min(1,t+vel*dt)); if(Math.abs(target-t)<0.0005 && Math.abs(vel)<0.01){t=target; vel=0;} if(queue.length && autoq){queue[0].p=Math.min(1,(queue[0].p||0)+0.004); if(queue[0].p>=1) queue.shift();} const ball=document.getElementById('ball'); const mon=document.getElementById('mon').getBoundingClientRect(); ball.style.left=(40+Math.sin(Date.now()/500)*60)+'px'; ball.style.top=(50+Math.cos(Date.now()/700)*25)+'px'; render(); requestAnimationFrame(tick);} 
+ tl.addEventListener('click',(e)=>{const r=tl.getBoundingClientRect(); target=snapP(Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))); vel*=0.35; playing=false;});
+ document.getElementById('play').onclick=()=>{playing=!playing; if(playing&&target>=0.999){target=0;t=0;vel=0;} document.getElementById('play').textContent=playing?'Pause':'Play';};
+ document.getElementById('start').onclick=()=>{target=0;t=0;vel=0;playing=false;};
+ document.getElementById('end').onclick=()=>{target=1;playing=false;};
+ document.getElementById('snap').onchange=(e)=>{snap=e.target.checked;};
+ document.getElementById('autoq').onchange=(e)=>{autoq=e.target.checked;};
+ document.getElementById('zoom').oninput=()=>{tl.style.width=document.getElementById('zoom').value+'%'; render();};
+ document.getElementById('mode').onchange=(e)=>{document.getElementById('modePill').textContent='Mode: '+e.target.value;};
+ document.getElementById('queue').onclick=()=>{queue.push({p:0}); alert('Queued export (mock)');};
+ document.getElementById('gen').onclick=()=>{document.getElementById('plan').innerHTML='• Trim silence<br>• Balance audio<br>• Captions + chapters<br>• Color cleanup<br>• Export master + social';};
+ document.getElementById('import').onclick=()=>alert('Import media (mock)');
+ render(); requestAnimationFrame(tick);
 </script></body></html>
