@@ -153,13 +153,12 @@ impl App {
                         if drag.dragged() { ui.ctx().request_repaint_after(std::time::Duration::from_millis(16)); }
                         if ui.small_button("Remove").clicked() { remove = Some(i); }
                     });
-                    if let Some(from) = self.editor_drag_clip {
-                        if row.response.rect.contains(ui.input(|inp| inp.pointer.interact_pos().unwrap_or(egui::pos2(-999.0,-999.0)))) && from != i {
+                    if let Some(from) = self.editor_drag_clip
+                        && row.response.rect.contains(ui.input(|inp| inp.pointer.interact_pos().unwrap_or(egui::pos2(-999.0,-999.0)))) && from != i {
                             drag_to = Some((from, i));
                         }
-                    }
                 }
-                if let Some((from,to)) = drag_to { if let Some((_f,_t)) = crate::app::reorder_clip(self.editor_timeline.len(), from, to) { let item = self.editor_timeline.remove(from); let to = to.min(self.editor_timeline.len()); self.editor_timeline.insert(to, item); self.editor_drag_clip = Some(to); self.editor_selected_clip = Some(to); } }
+                if let Some((from,to)) = drag_to && let Some((_f,_t)) = crate::app::reorder_clip(self.editor_timeline.len(), from, to) { let item = self.editor_timeline.remove(from); let to = to.min(self.editor_timeline.len()); self.editor_timeline.insert(to, item); self.editor_drag_clip = Some(to); self.editor_selected_clip = Some(to); }
                 if let Some(i) = move_up { self.editor_timeline.swap(i, i-1); self.editor_selected_clip = Some(i-1); }
                 if let Some(i) = move_down && i+1 < self.editor_timeline.len() { self.editor_timeline.swap(i, i+1); self.editor_selected_clip = Some(i+1); }
                 if let Some(i) = remove { self.editor_timeline.remove(i); if self.editor_selected_clip == Some(i) { self.editor_selected_clip = None; } }
