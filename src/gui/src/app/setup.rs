@@ -232,13 +232,12 @@ impl App {
                     ui.label(RichText::new("A workspace is an empty folder (for a new workspace) or a folder containing a .workspace file. Existing local-llm checkouts are also supported.").small().color(theme::muted()));
                     ui.add_space(10.0);
                     ui.horizontal_wrapped(|ui| {
-                        if ui::button(ui, icons::FOLDER_OPEN, "Open workspace folder").clicked() {
-                            if let Some(dir) = rfd::FileDialog::new().set_title("Open workspace folder").pick_folder() {
+                        if ui::button(ui, icons::FOLDER_OPEN, "Open workspace folder").clicked()
+                            && let Some(dir) = rfd::FileDialog::new().set_title("Open workspace folder").pick_folder() {
                                 self.open_workspace_dir(dir);
                             }
-                        }
-                        if ui::button(ui, icons::FOLDER_PLUS, "Create new workspace").clicked() {
-                            if let Some(parent) = rfd::FileDialog::new().set_title("Choose where to create the workspace").pick_folder() {
+                        if ui::button(ui, icons::FOLDER_PLUS, "Create new workspace").clicked()
+                            && let Some(parent) = rfd::FileDialog::new().set_title("Choose where to create the workspace").pick_folder() {
                                 // create a new folder inside selected parent
                                 let name = "local-llm-workspace";
                                 let mut dir = parent.join(name);
@@ -247,9 +246,8 @@ impl App {
                                 if let Err(e) = std::fs::create_dir_all(&dir) { self.notify(format!("Could not create workspace: {e}"), true); }
                                 else { self.open_workspace_dir(dir); }
                             }
-                        }
-                        if ui::button(ui, icons::DOWNLOAD, "Clone local-llm repo").clicked() {
-                            if let Some(parent) = rfd::FileDialog::new().set_title("Folder to clone local-llm into").pick_folder() {
+                        if ui::button(ui, icons::DOWNLOAD, "Clone local-llm repo").clicked()
+                            && let Some(parent) = rfd::FileDialog::new().set_title("Folder to clone local-llm into").pick_folder() {
                                 let target = parent.join("local-llm");
                                 let mut cmd = Command::new("git");
                                 cmd.args(["clone", REPO_URL]).arg(&target);
@@ -259,7 +257,6 @@ impl App {
                                     Err(e) => self.notify(format!("git not found ({e}) - install Git for Windows"), true),
                                 }
                             }
-                        }
                     });
 
                     ui.add_space(12.0);

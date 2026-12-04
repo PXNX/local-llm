@@ -396,8 +396,8 @@ impl App {
             }
             // common generated output dirs
             let wf = root.join("workflows");
-            if wf.is_dir() {
-                if let Ok(entries) = std::fs::read_dir(&wf) {
+            if wf.is_dir()
+                && let Ok(entries) = std::fs::read_dir(&wf) {
                     for e in entries.flatten() {
                         let p = e.path();
                         if !p.is_dir() { continue; }
@@ -407,7 +407,6 @@ impl App {
                         }
                     }
                 }
-            }
             rows.sort_by_key(|a| std::cmp::Reverse(a.2));
             let total: u64 = rows.iter().map(|(_,_,s)| *s).sum();
             ui.label(RichText::new(format!("Found {} locations, total {}", rows.len(), sys::human(total))).small().weak());
