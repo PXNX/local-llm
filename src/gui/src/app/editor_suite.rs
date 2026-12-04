@@ -214,6 +214,9 @@ impl App {
                                 self.editor_selected_clip = Some(i+1);
                                 self.editor_select_pulse = 1.0;
                             }
+                        if ui.small_button("Ripple Del").clicked() && let Some(i)=self.editor_selected_clip {
+                            if i < self.editor_timeline.len() { self.editor_timeline.remove(i); self.editor_select_pulse = 1.0; self.editor_selected_clip = if self.editor_timeline.is_empty(){None}else{Some(i.min(self.editor_timeline.len()-1))}; self.editor_playhead_target = self.editor_playhead_target.min(1.0); }
+                        }
                         if ui.small_button("Split").clicked()
                             && let Some(i)=self.editor_selected_clip && let Some(c)=self.editor_timeline.get(i).cloned() {
                                 // compute ratio from playhead within clip
