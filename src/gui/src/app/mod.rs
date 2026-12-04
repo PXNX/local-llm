@@ -158,6 +158,7 @@ pub struct EditorClip {
     pub name: String,
     pub seconds: f32,
     pub speed: f32,
+    pub muted: bool,
 }
 
 #[derive(Default)]
