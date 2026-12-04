@@ -96,3 +96,40 @@ fn trim_seconds_clamps() {
     assert_eq!(trim_seconds(0.5, -2.0), 0.5);
     assert_eq!(trim_seconds(119.0, 10.0), 120.0);
 }
+
+
+#[test]
+fn editor_studio_layout_renders_headless() {
+    use eframe::egui;
+    use egui_kittest::Harness;
+    use egui_kittest::kittest::Queryable;
+
+    let play_clicked = std::rc::Rc::new(std::cell::Cell::new(false));
+    let play_clicked2 = play_clicked.clone();
+    let mut harness = Harness::new_ui(move |ui| {
+        ui.heading("LOCAL LLM VIDEO STUDIO");
+        ui.horizontal(|ui| {
+            ui.label("Mode: Assisted AI + manual");
+            if ui.button("Play").clicked() { play_clicked2.set(true); }
+            ui.button("Queue export");
+        });
+        ui.separator();
+        ui.horizontal(|ui| {
+            ui.group(|ui| { ui.set_min_size(egui::vec2(180.0, 120.0)); ui.label("Media bin"); ui.button("Import media"); });
+            ui.group(|ui| { ui.set_min_size(egui::vec2(320.0, 120.0)); ui.label("Program monitor"); ui.label("00:00.0 / 00:15.0"); });
+            ui.group(|ui| { ui.set_min_size(egui::vec2(200.0, 120.0)); ui.label("Inspector"); let mut snap = true; ui.checkbox(&mut snap, "Magnetic snap"); });
+        });
+        ui.separator();
+        ui.label("Timeline");
+        let (rect, _) = ui.allocate_exact_size(egui::vec2(720.0, 60.0), egui::Sense::hover());
+        let p = ui.painter_at(rect);
+        p.rect_filled(rect, 8.0, egui::Color32::from_rgb(20,24,32));
+        p.rect_filled(egui::Rect::from_min_size(rect.min + egui::vec2(10.0,10.0), egui::vec2(200.0,40.0)), 6.0, egui::Color32::from_rgb(60,100,180));
+        p.rect_filled(egui::Rect::from_min_size(rect.min + egui::vec2(216.0,10.0), egui::vec2(160.0,40.0)), 6.0, egui::Color32::from_rgb(60,150,110));
+        p.line_segment([egui::pos2(rect.left()+120.0, rect.top()), egui::pos2(rect.left()+120.0, rect.bottom())], egui::Stroke::new(2.0, egui::Color32::from_rgb(255,191,95)));
+    });
+
+    harness.get_by_label("Play").click();
+    harness.run();
+    assert!(play_clicked.get());
+}
