@@ -60,6 +60,7 @@
 - 2026-12-04: Implemented Slideshow Maker workflow (images to video slideshow).
 - 2026-12-04: Implemented Frame Extractor workflow (frames/contact sheet).
 - 2026-12-04: Released v0.10.0 (Slideshow Maker, Frame Extractor).
+- 2026-12-04: Released v0.11.0 (video editing suite, Rust services/tests).
 - 2026-12-03: Released v0.4.0 (Asset Library, Podcast/Voiceover, tile hover animation).
 
 
