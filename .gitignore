@@ -80,3 +80,6 @@ workflows/*/emoji_cache/
 workflows/*/cache/
 workflows/*/videos/
 workflows/*/scores.json
+
+# per-workspace settings written into the folder by the GUI
+.local-llm/

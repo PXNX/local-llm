@@ -191,6 +191,8 @@ impl App {
         let name = dir.file_name().and_then(|x| x.to_str()).filter(|s| !s.trim().is_empty()).unwrap_or("workspace");
         let marker = dir.join(format!("{name}.workspace"));
         std::fs::write(&marker, "local-llm workspace\n").map_err(|e| e.to_string())?;
+        // Every workspace carries its own settings file.
+        crate::config::WorkspaceSettings::load(dir).save(dir).map_err(|e| e.to_string())?;
         Ok(marker)
     }
 
