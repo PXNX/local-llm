@@ -127,8 +127,9 @@ pub struct App {
     editor_playhead_vel: f32,
     editor_snap: bool,
     editor_selected_clip: Option<usize>,
-    editor_drag_clip: Option<usize>,
     editor_trim_drag: Option<usize>,
+    editor_zoom: f32,
+    editor_playing: bool,
     export_queue: Vec<ExportJob>,
     editor_auto_export: bool,
 }
@@ -215,8 +216,9 @@ impl App {
             editor_playhead_vel: 0.0,
             editor_snap: true,
             editor_selected_clip: None,
-            editor_drag_clip: None,
             editor_trim_drag: None,
+            editor_zoom: 1.0,
+            editor_playing: false,
             export_queue: Vec::new(),
             editor_auto_export: true,
             mcp_servers: Vec::new(),
@@ -957,6 +959,7 @@ pub fn trim_seconds(seconds: f32, delta_seconds: f32) -> f32 {
     clamp_clip_seconds(seconds + delta_seconds)
 }
 
+#[allow(dead_code)]
 pub fn reorder_clip(len: usize, from: usize, to: usize) -> Option<(usize, usize)> {
     if from >= len || to >= len || from == to { return None; }
     Some((from, to))
@@ -1065,7 +1068,7 @@ impl eframe::App for App {
             match self.cfg.page {
                 Page::Home => self.home_page(ui),
                 Page::Studio => self.studio_page(ui),
-                Page::EditorSuite => self.editor_suite_page(ui),
+                Page::EditorSuite => self.editor_suite_screen(ui),
                 Page::Preferences => self.preferences_page(ui),
                 Page::Flow(id) => self.flow_page(ui, id),
                 Page::Queue => self.queue_page(ui),
