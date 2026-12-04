@@ -1,0 +1,33 @@
+use crate::config::{Config, Page, Preferences, Workspace};
+use crate::flows::FlowId;
+
+#[test]
+fn mock_mode_env_parses() {
+    unsafe { std::env::set_var("MOCK_MODE", "true"); }
+    assert!(crate::sys::mock_mode());
+    unsafe { std::env::set_var("MOCK_MODE", "0"); }
+    assert!(!crate::sys::mock_mode());
+    unsafe { std::env::remove_var("MOCK_MODE"); }
+}
+
+#[test]
+fn config_defaults_have_editor_suite_and_preferences() {
+    let cfg = Config::default();
+    assert!(matches!(cfg.page, Page::Home));
+    assert!(cfg.workspaces.is_empty());
+    assert!(cfg.preferences.autosave_projects);
+}
+
+#[test]
+fn workspace_roundtrip_in_config_json() {
+    let mut cfg = Config::default();
+    cfg.active_workspace = "Demo".into();
+    cfg.workspaces.push(Workspace { name: "Demo".into(), path: "C:/tmp/demo".into(), assets_dir: "C:/tmp/demo/assets".into(), exports_dir: "C:/tmp/demo/exports".into(), notes: "n".into() });
+    cfg.preferences = Preferences { default_export_dir: "out".into(), default_import_dir: "in".into(), autosave_projects: true, show_advanced_flows: true, hw_accel: true, preview_proxy: false, auto_open_output: true };
+    let json = cfg.to_json();
+    let back: Config = serde_json::from_str(&json).unwrap();
+    assert_eq!(back.active_workspace, "Demo");
+    assert_eq!(back.workspaces[0].name, "Demo");
+    assert_eq!(back.preferences.default_export_dir, "out");
+    assert!(matches!(FlowId::Editor.category(), crate::flows::Category::Edit));
+}

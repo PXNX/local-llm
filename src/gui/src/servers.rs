@@ -55,6 +55,11 @@ pub struct Servers {
 impl Servers {
     pub fn spawn(ctx: egui::Context) -> Self {
         let s = Self { ollama: Arc::default(), comfy: Arc::default() };
+        if crate::sys::mock_mode() {
+            s.ollama.store(true, Ordering::Relaxed);
+            s.comfy.store(true, Ordering::Relaxed);
+            return s;
+        }
         let t = s.clone();
         std::thread::Builder::new()
             .name("server-poll".into())

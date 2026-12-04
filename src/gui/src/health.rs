@@ -35,6 +35,10 @@ pub struct Health {
 impl Health {
     pub fn spawn(ctx: egui::Context) -> Self {
         let h = Self::default();
+        if crate::sys::mock_mode() {
+            *h.latest.lock().unwrap() = Some(Sample { cpu: 12.0, ram_used: 8 * 1024 * 1024 * 1024, ram_total: 32 * 1024 * 1024 * 1024, gpu: Some(Gpu { name: "Mock GPU".into(), driver: "999.99".into(), cuda: Some((13,0)), util: 7, vram_used: 2 * 1024 * 1024 * 1024, vram_total: 12 * 1024 * 1024 * 1024, temp: Some(42) }) });
+            return h;
+        }
         let latest = h.latest.clone();
         std::thread::Builder::new()
             .name("health".into())

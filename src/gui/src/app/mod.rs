@@ -8,6 +8,8 @@ mod coding_page;
 mod queue_page;
 mod settings_page;
 mod setup;
+#[cfg(test)]
+mod ui_tests;
 
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::PathBuf;

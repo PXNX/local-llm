@@ -176,3 +176,8 @@ mod tests {
         assert!(l.busy("q", Duration::from_secs(60)), "but within the hand-off time");
     }
 }
+
+
+pub fn mock_mode() -> bool {
+    std::env::var("MOCK_MODE").ok().is_some_and(|v| matches!(v.to_ascii_lowercase().as_str(), "1"|"true"|"yes"|"on"))
+}
