@@ -352,6 +352,26 @@ impl App {
                 });
 
                 ui.add_space(6.0);
+                // minimap
+                let (mm, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 18.0), egui::Sense::click());
+                let mp = ui.painter_at(mm);
+                mp.rect_filled(mm, 4.0, egui::Color32::from_rgb(14,16,20));
+                let mut x0 = mm.left();
+                for (i, clip) in self.editor_timeline.iter().enumerate() {
+                    let w = mm.width() * (clip.seconds.max(0.5)/total);
+                    let r = egui::Rect::from_min_size(egui::pos2(x0+1.0, mm.top()+2.0), egui::vec2((w-2.0).max(2.0), mm.height()-4.0));
+                    let c = if i%2==0 { accent() } else { green() };
+                    mp.rect_filled(r, 2.0, c.gamma_multiply(if self.editor_selected_clip==Some(i){0.9}else{0.45}));
+                    x0 += w;
+                }
+                if self.editor_loop_enabled {
+                    let x1 = mm.left()+mm.width()*self.editor_loop_in;
+                    let x2 = mm.left()+mm.width()*self.editor_loop_out;
+                    mp.rect_stroke(egui::Rect::from_min_max(egui::pos2(x1,mm.top()), egui::pos2(x2,mm.bottom())), 2.0, egui::Stroke::new(1.0, accent()), egui::StrokeKind::Inside);
+                }
+                let px = mm.left()+mm.width()*self.editor_playhead;
+                mp.line_segment([egui::pos2(px,mm.top()), egui::pos2(px,mm.bottom())], egui::Stroke::new(1.5, amber()));
+                ui.add_space(6.0);
                 // clip list / reorder (compact)
                 ui.horizontal_wrapped(|ui| {
                     ui.label(RichText::new("Clips:").small().strong());
