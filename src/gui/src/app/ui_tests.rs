@@ -171,3 +171,12 @@ fn nearest_marker_finds_next_and_prev() {
     assert_eq!(nearest_marker(&m, 0.6, -1), Some(0.4));
     assert_eq!(nearest_marker(&m, 0.9, 1), None);
 }
+
+
+#[test]
+fn clamp_clip_speed_limits() {
+    use crate::app::clamp_clip_speed;
+    assert_eq!(clamp_clip_speed(0.1), 0.25);
+    assert_eq!(clamp_clip_speed(2.0), 2.0);
+    assert_eq!(clamp_clip_speed(9.0), 4.0);
+}

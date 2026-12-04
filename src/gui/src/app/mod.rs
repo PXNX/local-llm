@@ -157,6 +157,7 @@ pub enum ExportState { Queued, Rendering, Done }
 pub struct EditorClip {
     pub name: String,
     pub seconds: f32,
+    pub speed: f32,
 }
 
 #[derive(Default)]
@@ -972,6 +973,8 @@ fn copy_dir_all(src: &std::path::Path, dst: &std::path::Path) -> std::io::Result
 }
 
 pub fn clamp_clip_seconds(s:f32)->f32{ s.clamp(0.5,120.0) }
+
+pub fn clamp_clip_speed(s:f32)->f32{ s.clamp(0.25,4.0) }
 
 pub fn split_clip_seconds(seconds: f32, ratio: f32) -> Option<(f32, f32)> {
     let ratio = ratio.clamp(0.1, 0.9);
