@@ -407,9 +407,10 @@ impl App {
                     let mode = self.cfg.forms.editor.mode.clone();
                     ui.horizontal(|ui| {
                         ui.label(RichText::new("Mode").small().color(muted()));
+                        let combo_w = (ui.available_width() - 8.0).max(120.0);
                         egui::ComboBox::from_id_salt("editor_mode")
                             .selected_text(mode_name(&mode))
-                            .width(ui.available_width())
+                            .width(combo_w)
                             .show_ui(ui, |ui| {
                                 for (key, label) in MODES {
                                     ui.selectable_value(&mut self.cfg.forms.editor.mode, key.to_string(), label);
@@ -620,7 +621,7 @@ impl App {
             });
 
             // The canvas takes what is left of the card after header, minimap and clip strip.
-            let canvas_h = (h - 112.0).max(70.0);
+            let canvas_h = (h - 148.0).max(70.0);
             let timeline_w = (ui.available_width() * self.editor_zoom).max(ui.available_width());
             egui::ScrollArea::horizontal()
                 .id_salt("timeline_scroll")
