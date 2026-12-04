@@ -53,6 +53,8 @@ pub struct App {
     ctx: egui::Context,
     cfg: Config,
     repo: Option<Repo>,
+    /// Settings of the active workspace, read from its own `.local-llm/workspace.json`.
+    ws_settings: Option<crate::config::WorkspaceSettings>,
     servers: Servers,
     health: Health,
     /// Latest run of each flow (its log stays visible on the flow's page).
@@ -189,6 +191,7 @@ impl App {
             servers: Servers::spawn(cc.egui_ctx.clone()),
             health: Health::spawn(cc.egui_ctx.clone()),
             repo: None,
+            ws_settings: None,
             jobs: HashMap::new(),
             running: None,
             queue: VecDeque::new(),
@@ -277,11 +280,18 @@ impl App {
         let env = EnvFile::load(&paths.env_file());
         let models = Models::new(&self.ctx, &root);
         let root_str = root.display().to_string();
-        self.cfg.repo = Some(root);
+        self.cfg.repo = Some(root.clone());
         self.cfg.recent_workspaces.retain(|p| p != &root_str);
         self.cfg.recent_workspaces.insert(0, root_str);
         self.cfg.recent_workspaces.truncate(12);
         self.repo = Some(Repo { paths, env, models });
+        // A folder opened as a project is a workspace: register it and read its own settings file.
+        // The source checkout keeps its settings in memory only, so nothing is written into git.
+        self.ws_settings = Some(if paths::is_repo(&root) {
+            crate::config::WorkspaceSettings::load(&root)
+        } else {
+            self.cfg.register_workspace(&root)
+        });
         self.migrate_model_folders();
         self.configure_models();
         self.env_edit.clear();
@@ -512,6 +522,39 @@ impl App {
         if json != self.saved_json {
             Config::save_json(&json);
             self.saved_json = json;
+        }
+    }
+
+    /// Folder of the active workspace, else the open repo.
+    pub(super) fn workspace_dir(&self) -> Option<PathBuf> {
+        self.cfg
+            .active_workspace()
+            .map(|w| w.dir())
+            .filter(|p| p.is_dir())
+            .or_else(|| self.repo.as_ref().map(|r| r.paths.root.clone()))
+    }
+
+    /// Settings read from the active workspace's own file.
+    pub(super) fn workspace_settings(&self) -> Option<crate::config::WorkspaceSettings> {
+        self.ws_settings.clone().or_else(|| self.workspace_dir().map(|d| crate::config::WorkspaceSettings::load(&d)))
+    }
+
+    /// Writes the workspace settings into the workspace folder and keeps the registry in sync.
+    pub(super) fn save_workspace_settings(&mut self, settings: &crate::config::WorkspaceSettings) {
+        let Some(dir) = self.workspace_dir() else { return };
+        match settings.save(&dir) {
+            Ok(_) => {
+                if let Some(w) = self.cfg.workspaces.iter_mut().find(|w| w.dir() == dir) {
+                    w.name = settings.name.clone();
+                    if self.cfg.active_workspace.is_empty() {
+                        self.cfg.active_workspace = settings.name.clone();
+                    }
+                }
+                self.ws_settings = Some(settings.clone());
+                self.save_config();
+                self.notify(format!("Workspace settings saved to {}", crate::config::WorkspaceSettings::file(&dir).display()), false);
+            }
+            Err(e) => self.notify(format!("Could not save workspace settings: {e}"), true),
         }
     }
 

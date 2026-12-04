@@ -1,5 +1,5 @@
 use std::collections::{BTreeMap, HashMap};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
@@ -25,7 +25,9 @@ pub enum Page {
     Home,
 }
 
-/// GUI-only settings, kept outside the repo (%APPDATA%\local-llm-gui) so nothing private is ever committed.
+/// The **general** settings file, kept outside the repo (%APPDATA%\local-llm-gui) so nothing
+/// private is ever committed. Workspace-specific settings live inside each workspace instead
+/// (`WorkspaceSettings`).
 #[derive(Serialize, Deserialize)]
 #[serde(default)]
 pub struct Config {
@@ -64,33 +66,125 @@ pub struct Config {
     /// Speed factor from benchmark (1.0 = baseline), used to scale ETA.
     #[serde(default = "default_speed_factor")]
     pub bench_speed_factor: f32,
-    /// Recently opened workspaces.
+    /// Recently opened workspaces (paths).
     #[serde(default)]
     pub recent_workspaces: Vec<String>,
-    /// Named workspaces with their own settings.
+    /// The known workspaces. Each one keeps its own settings file inside its folder.
     #[serde(default)]
     pub workspaces: Vec<Workspace>,
     /// Active workspace name.
     #[serde(default)]
     pub active_workspace: String,
-    /// User preferences.
+    /// App-wide preferences; a workspace can override them in its own file.
     #[serde(default)]
     pub preferences: Preferences,
 }
 
 fn default_speed_factor() -> f32 { 1.0 }
 
-#[derive(Clone, Serialize, Deserialize, Debug, Default)]
+/// A workspace in the general settings: only the registry entry. The settings live in the folder.
+#[derive(Clone, Serialize, Deserialize, Debug, Default, PartialEq)]
 #[serde(default)]
 pub struct Workspace {
     pub name: String,
     pub path: String,
-    pub assets_dir: String,
-    pub exports_dir: String,
-    pub notes: String,
 }
 
-#[derive(Clone, Serialize, Deserialize, Debug)]
+impl Workspace {
+    pub fn dir(&self) -> PathBuf {
+        PathBuf::from(&self.path)
+    }
+}
+
+/// Settings stored **inside a workspace** at `.local-llm/workspace.json`.
+#[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
+#[serde(default)]
+pub struct WorkspaceSettings {
+    /// Shown in the UI; defaults to the folder name.
+    pub name: String,
+    /// Absolute folder of the workspace (kept in sync on load).
+    pub path: String,
+    /// Media the editor imports from.
+    pub assets_dir: String,
+    /// Where renders and exports go.
+    pub exports_dir: String,
+    /// Free-form notes for the project.
+    pub notes: String,
+    /// `approval`, `auto` or `assisted`.
+    pub edit_mode: String,
+    /// Per-workspace overrides of the general preferences.
+    pub preferences: Preferences,
+}
+
+impl Default for WorkspaceSettings {
+    fn default() -> Self {
+        Self {
+            name: String::new(),
+            path: String::new(),
+            assets_dir: String::new(),
+            exports_dir: String::new(),
+            notes: String::new(),
+            edit_mode: "approval".into(),
+            preferences: Preferences::default(),
+        }
+    }
+}
+
+impl WorkspaceSettings {
+    /// Relative location inside a workspace folder.
+    pub const FILE: &'static str = ".local-llm/workspace.json";
+
+    pub fn file(dir: &Path) -> PathBuf {
+        dir.join(Self::FILE)
+    }
+
+    /// Sensible defaults for a folder: a checkout imports from `workflows/`, a fresh workspace
+    /// from `assets/`.
+    pub fn defaults(dir: &Path) -> Self {
+        let name = dir.file_name().and_then(|x| x.to_str()).unwrap_or("workspace").to_string();
+        let assets = if dir.join("workflows").is_dir() { dir.join("workflows") } else { dir.join("assets") };
+        let exports = if dir.join("exports").is_dir() { dir.join("exports") } else { dir.join("editor").join("out") };
+        Self {
+            name,
+            path: dir.display().to_string(),
+            assets_dir: assets.display().to_string(),
+            exports_dir: exports.display().to_string(),
+            ..Default::default()
+        }
+    }
+
+    /// Loads the workspace file, filling gaps from the folder's defaults.
+    pub fn load(dir: &Path) -> Self {
+        let mut s = Self::defaults(dir);
+        if let Ok(text) = std::fs::read_to_string(Self::file(dir))
+            && let Ok(stored) = serde_json::from_str::<WorkspaceSettings>(&text)
+        {
+            // A renamed folder keeps its settings but adopts the new name.
+            let folder_name = s.name.clone();
+            s = stored;
+            if s.name.trim().is_empty() { s.name = folder_name; }
+        }
+        s.path = dir.display().to_string();
+        if s.assets_dir.trim().is_empty() { s.assets_dir = Self::defaults(dir).assets_dir; }
+        if s.exports_dir.trim().is_empty() { s.exports_dir = Self::defaults(dir).exports_dir; }
+        s
+    }
+
+    /// Atomic write: temp file next to the target, then rename.
+    pub fn save(&self, dir: &Path) -> std::io::Result<PathBuf> {
+        let file = Self::file(dir);
+        if let Some(parent) = file.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        let text = serde_json::to_string_pretty(self).unwrap_or_default();
+        let tmp = file.with_extension("json.tmp");
+        std::fs::write(&tmp, text)?;
+        std::fs::rename(&tmp, &file)?;
+        Ok(file)
+    }
+}
+
+#[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
 #[serde(default)]
 pub struct Preferences {
     pub default_export_dir: String,
@@ -164,7 +258,8 @@ impl Default for Config {
     }
 }
 
-fn file() -> Option<PathBuf> {
+/// Path of the general settings file.
+pub fn file() -> Option<PathBuf> {
     // `LOCAL_LLM_GUI_CONFIG` points the GUI at another config file: visual tests and MOCK_MODE runs
     // start from a blank state without touching the real one.
     if let Some(p) = std::env::var_os("LOCAL_LLM_GUI_CONFIG") {
@@ -192,5 +287,80 @@ impl Config {
         if std::fs::write(&tmp, json).is_ok() {
             let _ = std::fs::rename(tmp, f);
         }
+    }
+
+    /// Registers a folder as a workspace (idempotent) and makes it active.
+    pub fn register_workspace(&mut self, dir: &Path) -> WorkspaceSettings {
+        let path = dir.display().to_string();
+        let name = dir.file_name().and_then(|x| x.to_str()).unwrap_or("workspace").to_string();
+        let mut settings = WorkspaceSettings::load(dir);
+        if settings.name.trim().is_empty() { settings.name = name.clone(); }
+        let _ = settings.save(dir);
+        match self.workspaces.iter_mut().find(|w| w.path == path) {
+            Some(w) => { w.name = settings.name.clone(); }
+            None => self.workspaces.push(Workspace { name: settings.name.clone(), path: path.clone() }),
+        }
+        self.active_workspace = settings.name.clone();
+        self.recent_workspaces.retain(|p| p != &path);
+        self.recent_workspaces.insert(0, path);
+        self.recent_workspaces.truncate(12);
+        settings
+    }
+
+    /// The active workspace registry entry, if it is still known.
+    pub fn active_workspace(&self) -> Option<&Workspace> {
+        let name = self.active_workspace.trim();
+        if name.is_empty() { return None; }
+        self.workspaces.iter().find(|w| w.name == name)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn tmp(name: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("llm-gui-config-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    #[test]
+    fn workspace_settings_default_and_roundtrip() {
+        let dir = tmp("ws");
+        std::fs::create_dir_all(dir.join("assets")).unwrap();
+        std::fs::create_dir_all(dir.join("exports")).unwrap();
+        let mut s = WorkspaceSettings::load(&dir);
+        assert_eq!(s.name, dir.file_name().unwrap().to_string_lossy());
+        assert!(s.assets_dir.ends_with("assets"));
+        assert!(s.exports_dir.ends_with("exports"));
+        s.notes = "cut the intro".into();
+        s.edit_mode = "assisted".into();
+        let file = s.save(&dir).unwrap();
+        assert!(file.is_file());
+        let back = WorkspaceSettings::load(&dir);
+        assert_eq!(back.notes, "cut the intro");
+        assert_eq!(back.edit_mode, "assisted");
+    }
+
+    #[test]
+    fn checkout_defaults_import_from_workflows() {
+        let dir = tmp("repo-ws");
+        std::fs::create_dir_all(dir.join("workflows")).unwrap();
+        let s = WorkspaceSettings::load(&dir);
+        assert!(s.assets_dir.ends_with("workflows"));
+        assert!(s.exports_dir.ends_with("editor/out") || s.exports_dir.ends_with("editor\\out"));
+    }
+
+    #[test]
+    fn register_workspace_is_idempotent_and_active() {
+        let dir = tmp("reg");
+        let mut cfg = Config::default();
+        cfg.register_workspace(&dir);
+        cfg.register_workspace(&dir);
+        assert_eq!(cfg.workspaces.len(), 1);
+        assert_eq!(cfg.active_workspace(), Some(&cfg.workspaces[0]));
+        assert!(WorkspaceSettings::file(&dir).is_file());
     }
 }

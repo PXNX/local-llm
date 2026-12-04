@@ -1,4 +1,4 @@
-use crate::config::{Config, Page, Preferences, Workspace};
+use crate::config::{Config, Page, Preferences, Workspace, WorkspaceSettings};
 use crate::flows::FlowId;
 
 #[test]
@@ -20,9 +20,8 @@ fn config_defaults_have_editor_suite_and_preferences() {
 
 #[test]
 fn workspace_roundtrip_in_config_json() {
-    let mut cfg = Config::default();
-    cfg.active_workspace = "Demo".into();
-    cfg.workspaces.push(Workspace { name: "Demo".into(), path: "C:/tmp/demo".into(), assets_dir: "C:/tmp/demo/assets".into(), exports_dir: "C:/tmp/demo/exports".into(), notes: "n".into() });
+    let mut cfg = Config { active_workspace: "Demo".into(), ..Default::default() };
+    cfg.workspaces.push(Workspace { name: "Demo".into(), path: "C:/tmp/demo".into() });
     cfg.preferences = Preferences { default_export_dir: "out".into(), default_import_dir: "in".into(), autosave_projects: true, show_advanced_flows: true, hw_accel: true, preview_proxy: false, auto_open_output: true };
     let json = cfg.to_json();
     let back: Config = serde_json::from_str(&json).unwrap();
@@ -30,6 +29,22 @@ fn workspace_roundtrip_in_config_json() {
     assert_eq!(back.workspaces[0].name, "Demo");
     assert_eq!(back.preferences.default_export_dir, "out");
     assert!(matches!(FlowId::Editor.category(), crate::flows::Category::Edit));
+}
+
+#[test]
+fn workspace_settings_live_in_the_workspace_folder() {
+    let dir = std::env::temp_dir().join(format!("local-llm-ws-ui-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join("assets")).unwrap();
+    std::fs::create_dir_all(dir.join("exports")).unwrap();
+    let mut s = WorkspaceSettings::load(&dir);
+    s.edit_mode = "auto".into();
+    s.save(&dir).unwrap();
+    let file = WorkspaceSettings::file(&dir);
+    assert!(file.is_file());
+    assert!(file.ends_with(".local-llm/workspace.json") || file.ends_with(".local-llm\\workspace.json"));
+    assert_eq!(WorkspaceSettings::load(&dir).edit_mode, "auto");
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 
@@ -111,11 +126,11 @@ fn editor_studio_layout_renders_headless() {
         ui.horizontal(|ui| {
             ui.label("Mode: Assisted AI + manual");
             if ui.button("Play").clicked() { play_clicked2.set(true); }
-            ui.button("Queue export");
+            let _ = ui.button("Queue export");
         });
         ui.separator();
         ui.horizontal(|ui| {
-            ui.group(|ui| { ui.set_min_size(egui::vec2(180.0, 120.0)); ui.label("Media bin"); ui.button("Import media"); });
+            ui.group(|ui| { ui.set_min_size(egui::vec2(180.0, 120.0)); ui.label("Media bin"); let _ = ui.button("Import media"); });
             ui.group(|ui| { ui.set_min_size(egui::vec2(320.0, 120.0)); ui.label("Program monitor"); ui.label("00:00.0 / 00:15.0"); });
             ui.group(|ui| { ui.set_min_size(egui::vec2(200.0, 120.0)); ui.label("Inspector"); let mut snap = true; ui.checkbox(&mut snap, "Magnetic snap"); });
         });

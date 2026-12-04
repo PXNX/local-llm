@@ -33,23 +33,8 @@ fn mode_hint(mode: &str) -> &'static str {
 }
 
 impl App {
-    fn active_workspace(&self) -> Option<crate::config::Workspace> {
-        let active = self.cfg.active_workspace.trim();
-        if !active.is_empty()
-            && let Some(w) = self.cfg.workspaces.iter().find(|w| w.name == active) {
-            return Some(w.clone());
-        }
-        if let Some(repo) = &self.repo {
-            let path = repo.paths.root.display().to_string();
-            return Some(crate::config::Workspace {
-                name: repo.paths.root.file_name().and_then(|x| x.to_str()).unwrap_or("workspace").to_string(),
-                path,
-                assets_dir: repo.paths.root.join("workflows").display().to_string(),
-                exports_dir: repo.paths.root.join("editor").join("out").display().to_string(),
-                notes: String::new(),
-            });
-        }
-        None
+    fn active_workspace(&self) -> Option<crate::config::WorkspaceSettings> {
+        self.ws_settings.clone().or_else(|| self.workspace_settings())
     }
 
     pub(super) fn editor_suite_screen(&mut self, ui: &mut egui::Ui) {
