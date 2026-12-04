@@ -165,6 +165,11 @@ impl Default for Config {
 }
 
 fn file() -> Option<PathBuf> {
+    // `LOCAL_LLM_GUI_CONFIG` points the GUI at another config file: visual tests and MOCK_MODE runs
+    // start from a blank state without touching the real one.
+    if let Some(p) = std::env::var_os("LOCAL_LLM_GUI_CONFIG") {
+        return Some(PathBuf::from(p));
+    }
     std::env::var_os("APPDATA").map(|d| PathBuf::from(d).join("local-llm-gui").join("config.json"))
 }
 
