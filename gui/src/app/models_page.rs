@@ -32,24 +32,20 @@ impl App {
             ui.horizontal(|ui| {
                 let c = ui.visuals().text_color();
                 ui::icon(ui, icons::HARDDISK, c);
-                ui.label("Models folder:");
-                if ui.link(dir.display().to_string()).on_hover_text("open the folder").clicked() {
-                    sys::open(&dir);
-                }
-                if let Some(free) = sys::free_space(&dir) {
-                    ui.label(RichText::new(format!("{} free", sys::human(free))).weak());
-                }
+                ui.label(RichText::new("Models folder").strong());
+                if ui.link(dir.display().to_string()).on_hover_text("open the folder").clicked() { sys::open(&dir); }
+                if let Some(free) = sys::free_space(&dir) { ui.label(RichText::new(format!("{} free", sys::human(free))).weak()); }
             });
-            ui.label(
-                RichText::new("ComfyUI, Ollama, Hugging Face, torch, rembg and Kokoro all store their models here. Change it under Settings > Model storage.")
-                    .small()
-                    .weak(),
-            );
+            ui.label(RichText::new("All model stores (ComfyUI/Ollama/HF/torch/rembg/Kokoro) live here. Downloads, cleanup, duplicates and storage moves are managed below.").small().weak());
         });
         ui.add_space(6.0);
-        self.model_process_manager(ui);
+        self.download_center(ui, &models);
         ui.add_space(6.0);
         self.storage_overview(ui, &models, &dir);
+        ui.add_space(6.0);
+        self.workflow_storage_card(ui);
+        ui.add_space(6.0);
+        self.model_process_manager(ui);
         ui.add_space(6.0);
         if !self.trash.is_empty() {
             ui::card(ui, |ui| {
@@ -109,26 +105,6 @@ impl App {
             }
         });
         ui.add_space(4.0);
-        ui.horizontal_wrapped(|ui| {
-            ui.label("Download only what this flow needs:");
-            let pick_title = self.cfg.forms.get(self.models_flow_pick).title().to_owned();
-            egui::ComboBox::from_id_salt("models-flow-pick").selected_text(&pick_title).show_ui(ui, |ui| {
-                for id in FlowId::ALL {
-                    let t = self.cfg.forms.get(id).title();
-                    ui.selectable_value(&mut self.models_flow_pick, id, t);
-                }
-            });
-            let flow_needed: Vec<String> = self.needs(self.models_flow_pick).models.into_iter().collect();
-            let flow_missing: Vec<String> = flow_needed.iter().filter(|m| !models.status(m).usable()).cloned().collect();
-            let bytes = models.missing_bytes(&flow_missing);
-            if ui::button_enabled(ui, !flow_missing.is_empty(), icons::DOWNLOAD, &format!("Download for {} ({}, {} missing)", pick_title, sys::human(bytes), flow_missing.len())).clicked() {
-                for m in &flow_missing { models.enqueue(m, Task::Download); }
-            }
-            if flow_missing.is_empty() && !flow_needed.is_empty() {
-                ui.label(RichText::new("All required models present").small().color(green()));
-            }
-        });
-
         // Unused models cleanup
         let all_needed: std::collections::BTreeSet<String> = FlowId::ALL.iter().flat_map(|id| self.needs(*id).models).collect();
         let mut unused: Vec<(String, String, u64, bool)> = Vec::new();
@@ -374,7 +350,84 @@ impl App {
                     self.llama_job("stopping router", |url, _, _| crate::llamacpp::stop(&url));
                 }
             });
-            ui.label(RichText::new(format!("Router: {url}  A�  Model: {}", crate::llamacpp::display_name(&model))).small().weak());
+            ui.label(RichText::new(format!("Router: {url}  •  Model: {}", crate::llamacpp::display_name(&model))).small().weak());
+        });
+    }
+
+    fn download_center(&mut self, ui: &mut egui::Ui, models: &Models) {
+        ui::card(ui, |ui| {
+            ui::card_title(ui, icons::DOWNLOAD, "Downloads", Some("get only what you need"));
+            let needed: Vec<String> = FlowId::ALL.iter().flat_map(|id| self.needs(*id).models).collect::<std::collections::BTreeSet<_>>().into_iter().collect();
+            let missing: Vec<String> = needed.iter().filter(|m| !models.status(m).usable()).cloned().collect();
+            let bytes = models.missing_bytes(&missing);
+            ui.horizontal_wrapped(|ui| {
+                if ui::button_enabled(ui, !missing.is_empty(), icons::DOWNLOAD, &format!("Download all required ({}, {} files)", sys::human(bytes), missing.len())).clicked() {
+                    for m in &missing { models.enqueue(m, Task::Download); }
+                }
+                if ui::button(ui, icons::REFRESH, "Rescan").clicked() { models.rescan(); models.scan_storage(); }
+            });
+            ui.add_space(6.0);
+            ui.horizontal_wrapped(|ui| {
+                ui.label("Selected workflow:");
+                let pick_title = self.cfg.forms.get(self.models_flow_pick).title().to_owned();
+                egui::ComboBox::from_id_salt("models-flow-pick-top").selected_text(&pick_title).show_ui(ui, |ui| {
+                    for id in FlowId::ALL { ui.selectable_value(&mut self.models_flow_pick, id, self.cfg.forms.get(id).title()); }
+                });
+                let flow_needed: Vec<String> = self.needs(self.models_flow_pick).models.into_iter().collect();
+                let flow_missing: Vec<String> = flow_needed.iter().filter(|m| !models.status(m).usable()).cloned().collect();
+                let fbytes = models.missing_bytes(&flow_missing);
+                if ui::button_enabled(ui, !flow_missing.is_empty(), icons::DOWNLOAD, &format!("Download selected ({})", sys::human(fbytes))).clicked() {
+                    for m in &flow_missing { models.enqueue(m, Task::Download); }
+                }
+                if flow_missing.is_empty() && !flow_needed.is_empty() { ui.label(RichText::new("Ready").small().color(green())); }
+                else if !flow_missing.is_empty() { ui.label(RichText::new(format!("{} missing", flow_missing.len())).small().color(amber())); }
+            });
+        });
+    }
+
+    fn workflow_storage_card(&mut self, ui: &mut egui::Ui) {
+        let Some(root) = self.repo.as_ref().map(|r| r.paths.root.clone()) else { return; };
+        ui::card(ui, |ui| {
+            ui::card_title(ui, icons::FOLDER_OPEN, "Workflow storage / cleanup", Some("outputs, caches, downloads"));
+            let mut rows: Vec<(String, std::path::PathBuf, u64)> = Vec::new();
+            for name in ["workflows","ComfyUI_windows_portable/output","ComfyUI_windows_portable/input","ComfyUI_windows_portable/temp"] {
+                let p = root.join(name);
+                if p.exists() { rows.push((name.to_string(), p.clone(), crate::models::store::dir_size(&p))); }
+            }
+            // common generated output dirs
+            let wf = root.join("workflows");
+            if wf.is_dir() {
+                if let Ok(entries) = std::fs::read_dir(&wf) {
+                    for e in entries.flatten() {
+                        let p = e.path();
+                        if !p.is_dir() { continue; }
+                        for sub in ["out","downloads","cache","emoji_cache"] {
+                            let sp = p.join(sub);
+                            if sp.exists() { rows.push((format!("workflows/{}/{}", e.file_name().to_string_lossy(), sub), sp.clone(), crate::models::store::dir_size(&sp))); }
+                        }
+                    }
+                }
+            }
+            rows.sort_by_key(|a| std::cmp::Reverse(a.2));
+            let total: u64 = rows.iter().map(|(_,_,s)| *s).sum();
+            ui.label(RichText::new(format!("Found {} locations, total {}", rows.len(), sys::human(total))).small().weak());
+            egui::Grid::new("workflow_storage_grid").num_columns(4).striped(true).spacing([10.0,4.0]).show(ui, |ui| {
+                ui.label(RichText::new("Location").strong()); ui.label(RichText::new("Size").strong()); ui.label(RichText::new("Action").strong()); ui.label(""); ui.end_row();
+                for (name, path, size) in rows.into_iter().take(30) {
+                    ui.label(name);
+                    ui.label(sys::human(size));
+                    if ui.small_button("Open").clicked() { sys::open(&path); }
+                    if ui.small_button("Trash").clicked() {
+                        let label = path.file_name().map(|x| x.to_string_lossy().to_string()).unwrap_or_else(|| "item".into());
+                        match self.move_to_trash(&path, label) {
+                            Ok(_) => { self.notify(format!("Moved {} to trash", path.display()), false); }
+                            Err(e) => { self.notify(format!("Trash failed: {e}"), true); }
+                        }
+                    }
+                    ui.end_row();
+                }
+            });
+            ui.label(RichText::new("Trash uses the same restore window as model deletes. Move only generated outputs/caches you don't need.").small().weak());
         });
     }
 
