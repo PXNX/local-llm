@@ -22,7 +22,7 @@ class TestWorkflowSmoke(unittest.TestCase):
             out = Path(d)/"out"; out.mkdir()
             for i,c in enumerate([(200,50,50),(50,200,50),(50,50,200)]):
                 Image.new("RGB",(320,180),c).save(src/f"img{i}.png")
-            r = py_script("slideshow/make_slideshow.py", "--input", str(src), "--duration", "0.3", "--out", str(out))
+            r = py_script("workflows/slideshow/make_slideshow.py", "--input", str(src), "--duration", "0.3", "--out", str(out))
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
             self.assertTrue((out/"slideshow.mp4").exists())
             self.assertGreater((out/"slideshow.mp4").stat().st_size, 1000)
@@ -39,7 +39,7 @@ class TestWorkflowSmoke(unittest.TestCase):
             r = run(["ffmpeg","-y","-framerate","5","-i",str(src/"f%02d.png"),"-c:v","libx264","-pix_fmt","yuv420p",str(vid)])
             self.assertEqual(r.returncode, 0, r.stderr[-500:])
             out = Path(d)/"out"
-            r = py_script("extract/extract_frames.py", "--input", str(vid), "--mode", "fps", "--fps", "2", "--max-frames", "5", "--out", str(out))
+            r = py_script("workflows/extract/extract_frames.py", "--input", str(vid), "--mode", "fps", "--fps", "2", "--max-frames", "5", "--out", str(out))
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
             frames = list((out/"frames").glob("*.jpg"))
             self.assertGreaterEqual(len(frames), 1)
@@ -52,7 +52,7 @@ class TestWorkflowSmoke(unittest.TestCase):
             from PIL import Image
             Image.new("RGB",(64,64),(255,0,0)).save(src/"img.png")
             out = Path(d)/"out"
-            r = py_script("gallery/make_gallery.py", "--scan-dir", str(src), "--out", str(out))
+            r = py_script("workflows/gallery/make_gallery.py", "--scan-dir", str(src), "--out", str(out))
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
             self.assertTrue((out/"gallery_manifest.json").exists())
 
@@ -61,7 +61,7 @@ class TestWorkflowSmoke(unittest.TestCase):
             src = Path(d)/"src"; src.mkdir()
             (src/"a.txt").write_text("hello", encoding="utf-8")
             out = Path(d)/"out"
-            r = py_script("assets/scan_assets.py", "--scan-dir", str(src), "--out", str(out))
+            r = py_script("workflows/assets/scan_assets.py", "--scan-dir", str(src), "--out", str(out))
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
             m = json.loads((out/"assets_manifest.json").read_text(encoding="utf-8"))
             self.assertGreaterEqual(m["count"], 1)
@@ -70,12 +70,12 @@ class TestWorkflowSmoke(unittest.TestCase):
 class TestScriptHelp(unittest.TestCase):
     def test_help_flags(self):
         scripts = [
-            "slideshow/make_slideshow.py",
-            "extract/extract_frames.py",
-            "gallery/make_gallery.py",
-            "assets/scan_assets.py",
-            "qa/check_media.py",
-            "chapters/make_chapters.py",
+            "workflows/slideshow/make_slideshow.py",
+            "workflows/extract/extract_frames.py",
+            "workflows/gallery/make_gallery.py",
+            "workflows/assets/scan_assets.py",
+            "workflows/qa/check_media.py",
+            "workflows/chapters/make_chapters.py",
         ]
         for s in scripts:
             with self.subTest(s=s):

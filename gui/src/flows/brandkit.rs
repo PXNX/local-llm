@@ -61,7 +61,7 @@ impl Default for BrandKit {
 impl Flow for BrandKit {
     fn title(&self) -> &'static str { "Brand Kit / CI" }
     fn blurb(&self) -> &'static str { "Define your brand identity once: colors, fonts, logo, handle, outro and CTA. Other video flows can reuse it for consistent CI." }
-    fn script(&self) -> &'static str { "video/brand_kit.py" }
+    fn script(&self) -> &'static str { "workflows/video/brand_kit.py" }
 
     fn ui(&mut self, ui: &mut egui::Ui, _root: &Path) {
         w::form(ui, "brandkit", |ui| {

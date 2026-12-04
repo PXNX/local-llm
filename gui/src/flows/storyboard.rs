@@ -17,7 +17,7 @@ pub struct Storyboard {
 impl Flow for Storyboard {
     fn title(&self) -> &'static str { "Storyboard / Shotlist" }
     fn blurb(&self) -> &'static str { "Turn a script/topic into a scene-by-scene storyboard JSON and contact sheet PNG." }
-    fn script(&self) -> &'static str { "storyboard/make_storyboard.py" }
+    fn script(&self) -> &'static str { "workflows/storyboard/make_storyboard.py" }
     fn ui(&mut self, ui: &mut egui::Ui, _root: &Path) {
         w::form(ui, "storyboard", |ui| {
             w::label(ui, "Script/text", "file path or inline text file"); w::file(ui, &mut self.input, ("Text", &["txt","md","json"]), "script"); ui.end_row();

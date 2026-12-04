@@ -17,7 +17,7 @@ pub struct Pipeline {
 impl Flow for Pipeline {
     fn title(&self) -> &'static str { "Batch Pipeline Presets" }
     fn blurb(&self) -> &'static str { "Run a JSON-defined sequence of local-llm scripts step by step, with logs and a report." }
-    fn script(&self) -> &'static str { "pipeline/run_pipeline.py" }
+    fn script(&self) -> &'static str { "workflows/pipeline/run_pipeline.py" }
 
     fn ui(&mut self, ui: &mut egui::Ui, _root: &Path) {
         w::form(ui, "pipeline", |ui| {

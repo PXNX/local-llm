@@ -9,11 +9,11 @@ if "%~1"=="" (
 set "TOOLS=%~dp0tools\target\release\local-llm-tools.exe"
 if not exist "%TOOLS%" set "TOOLS=%~dp0tools\target\debug\local-llm-tools.exe"
 if exist "%TOOLS%" (
-  "%TOOLS%" run captions/make_captions.py -- %*
+  "%TOOLS%" run workflows/captions/make_captions.py -- %*
 ) else (
   call "%~dp0common\models-env.bat"
   set "PY=%~dp0ComfyUI_windows_portable\python_embeded\python.exe"
-  "%PY%" -s "%~dp0captions\make_captions.py" %*
+  "%PY%" -s "%~dp0workflows\captions\make_captions.py" %*
 )
 if errorlevel 1 ( echo. & echo Something went wrong. & pause & exit /b 1 )
 pause

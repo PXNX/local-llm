@@ -32,7 +32,7 @@ impl Default for AudioMix {
 impl Flow for AudioMix {
     fn title(&self) -> &'static str { "Audio Mix / Ducking" }
     fn blurb(&self) -> &'static str { "Mix voiceover with music bed and SFX. Sidechain ducking, fades, loudness normalization. ffmpeg-based." }
-    fn script(&self) -> &'static str { "audio/mix_audio.py" }
+    fn script(&self) -> &'static str { "workflows/audio/mix_audio.py" }
 
     fn ui(&mut self, ui: &mut egui::Ui, _root: &Path) {
         w::form(ui, "audiomix", |ui| {

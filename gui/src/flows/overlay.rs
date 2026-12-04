@@ -18,7 +18,7 @@ impl Default for Overlay {
 impl Flow for Overlay {
     fn title(&self) -> &'static str { "Edit: Text/Overlay" }
     fn blurb(&self) -> &'static str { "Add text, logo, or image overlay/watermark to a video." }
-    fn script(&self) -> &'static str { "overlay/overlay_video.py" }
+    fn script(&self) -> &'static str { "workflows/overlay/overlay_video.py" }
     fn ui(&mut self, ui: &mut egui::Ui, _root: &Path) {
         w::form(ui, "overlay", |ui| {
             w::label(ui, "Input video", ""); w::file(ui, &mut self.input, VIDEO, "video"); ui.end_row();

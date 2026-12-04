@@ -6,7 +6,7 @@ See `AGENTS.md` for repository conventions. Key areas:
 
 - `gui/` - Rust/egui GUI
 - `common/` - shared Python helpers
-- flow dirs - `img2video/`, `stickers/`, `comedy/`, `topvideos/`, etc.
+- flow dirs - `workflows/img2video/`, `workflows/stickers/`, `workflows/comedy/`, `workflows/topvideos/`, etc.
 - `models.json` - model catalog
 - `config/` - LLM/MCP/router configs
 - `.github/workflows/gui.yml` - GUI CI and release publishing

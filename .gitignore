@@ -73,3 +73,9 @@ Thumbs.db
 desktop.ini
 
 tools/target/
+# workflow generated outputs
+workflows/*/out/
+workflows/*/downloads/
+workflows/*/emoji_cache/
+workflows/*/cache/
+workflows/*/videos/

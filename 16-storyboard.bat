@@ -9,11 +9,11 @@ if "%~1"=="" (
 set "TOOLS=%~dp0tools\target\release\local-llm-tools.exe"
 if not exist "%TOOLS%" set "TOOLS=%~dp0tools\target\debug\local-llm-tools.exe"
 if exist "%TOOLS%" (
-  "%TOOLS%" run storyboard/make_storyboard.py -- %*
+  "%TOOLS%" run workflows/storyboard/make_storyboard.py -- %*
 ) else (
   call "%~dp0common\models-env.bat"
   set "PY=%~dp0ComfyUI_windows_portable\python_embeded\python.exe"
-  "%PY%" -s "%~dp0storyboard\make_storyboard.py" %*
+  "%PY%" -s "%~dp0workflows\storyboard\make_storyboard.py" %*
 )
 if errorlevel 1 ( echo. & echo Something went wrong. & pause & exit /b 1 )
 pause

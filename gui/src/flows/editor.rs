@@ -25,7 +25,7 @@ impl Default for Editor {
 impl Flow for Editor {
     fn title(&self) -> &'static str { "Video Editor" }
     fn blurb(&self) -> &'static str { "All-in-one edit: trim, speed, transform, color, overlay, audio, and export in one render." }
-    fn script(&self) -> &'static str { "editor/edit_video.py" }
+    fn script(&self) -> &'static str { "workflows/editor/edit_video.py" }
     fn ui(&mut self, ui: &mut egui::Ui, _root: &Path) {
         w::form(ui, "editor", |ui| {
             w::label(ui, "Input video", "source clip"); w::file(ui, &mut self.input, VIDEO, "video"); ui.end_row();
