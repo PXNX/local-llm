@@ -19,13 +19,13 @@ The same rules, spelled out for every agent, live in `AGENTS.md` - keep both in 
   (Python, `import common` routes HF/torch/rembg), `common/models-env.bat` (.bat) or `gui/src/paths.rs` (GUI).
   Folders models used to be in are listed in `paths::old_stores` so the GUI offers to move them.
 - `models.json` is the model manifest for the GUI (also embedded into the exe).
-- GUI: Rust/egui in `gui/`. Check with `cargo clippy --release --locked -- -D warnings` and
-  `cargo test --release --locked` from `gui/`.
+- GUI: Rust/egui in `src/gui/`. Check with `cargo clippy --release --locked -- -D warnings` and
+  `cargo test --release --locked` from `src/gui/`.
 - Flows are Python scripts run with ComfyUI's embedded Python
   (`ComfyUI_windows_portable/python_embeded/python.exe`); there is no system Python.
-- Releases (semver): `release.bat [patch|minor|major|X.Y.Z[-pre]]` bumps `gui/Cargo.toml`, builds the exe
+- Releases (semver): `release.bat [patch|minor|major|X.Y.Z[-pre]]` bumps `src/gui/Cargo.toml`, builds the exe
   locally with the release profile (clippy, tests, build), then tags `vX.Y.Z` and pushes. Only
-  `.github/workflows/gui.yml` publishes the GitHub release: every push to main whose `gui/Cargo.toml` version
+  `.github/workflows/gui.yml` publishes the GitHub release: every push to main whose `src/gui/Cargo.toml` version
   has no release yet gets one (tagged there if needed) - never upload one by hand.
 - Line endings follow `.gitattributes` (`.bat` CRLF, everything else LF).
 - Commit messages: `type(scope): what it does`, types `feat`, `fix`, `refactor`, `docs`, `chore`, e.g.

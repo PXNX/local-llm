@@ -17,19 +17,19 @@ Other agent sessions may be working in this same checkout at the same time and m
 |---|---|---|
 | Models (all tools) | `models/` = `MODELS_DIR` | ComfyUI checkpoints directly inside; `ollama/`, `huggingface/`, `torch/`, `u2net/`, `kokoro/` for the other tools. Resolve it with `common/storage.py`, `common/models-env.bat` or `gui/src/paths.rs`. |
 | Model manifest | `models.json` | Model list for the GUI, also embedded into the exe. |
-| GUI | `gui/` (Rust/egui) | Pages in `gui/src/app/`, one module per flow in `gui/src/flows/`, servers in `servers.rs`, llama.cpp router in `llamacpp.rs`, model store in `models/`. |
+| GUI | `src/gui/` (Rust/egui) | Pages in `gui/src/app/`, one module per flow in `gui/src/flows/`, servers in `servers.rs`, llama.cpp router in `llamacpp.rs`, model store in `models/`. |
 | Flow scripts | `img2video/`, `stickers/`, `comedy/`, `characters/`, `caricatures/`, `vectorize/`, `soundfx/`, `topvideos/` | Python, run with ComfyUI's embedded Python. The `*_workflow_api.json` files are ComfyUI graphs. |
 | Shared Python | `common/` | `storage.py` (paths, routes HF/torch/rembg), `console_run.py`, `llm.py`, `log.py`. |
 | Agent configs | `config/` | `llama-models.ini`, `opencode*.json`, `pi-*.{md,json,ts}`, `*.Modelfile`. |
 | Entry points | `*.bat` in the root | `0-download-all.bat` … `12-comedy.bat`, `start-comfyui.bat`, `setup.bat`, `release.bat`. |
 | ComfyUI | `ComfyUI_windows_portable/` | Local install, not tracked in git. |
-| Release CI | `.github/workflows/gui.yml` | Builds and publishes on every new `gui/Cargo.toml` version on `main`. |
+| Release CI | `.github/workflows/gui.yml` | Builds and publishes on every new `src/gui/Cargo.toml` version on `main`. |
 
 Conventions:
 
 - Every model download goes into `MODELS_DIR`. Never download into another place; the folders models used to live in are listed in `paths::old_stores` so the GUI can offer to move them.
 - Python is only ever `ComfyUI_windows_portable/python_embeded/python.exe`, there is no system Python.
-- Check GUI work with `cargo clippy --release --locked -- -D warnings` and `cargo test --release --locked` from `gui/`.
+- Check GUI work with `cargo clippy --release --locked -- -D warnings` and `cargo test --release --locked` from `src/gui/`.
 - New flow = Python script + a `.bat` wrapper + a page in `gui/src/flows/`, plus an entry in `models.json` when models are involved.
 - Releases go through `release.bat [patch|minor|major|X.Y.Z[-pre]]`; never upload a GitHub release by hand.
 - Line endings follow `.gitattributes` (`.bat` CRLF, everything else LF).

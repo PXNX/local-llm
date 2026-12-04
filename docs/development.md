@@ -4,7 +4,7 @@
 
 See `AGENTS.md` for repository conventions. Key areas:
 
-- `gui/` - Rust/egui GUI
+- `src/gui/` - Rust/egui GUI
 - `common/` - shared Python helpers
 - flow dirs - `workflows/img2video/`, `workflows/stickers/`, `workflows/comedy/`, `workflows/topvideos/`, etc.
 - `models.json` - model catalog
@@ -16,7 +16,7 @@ See `AGENTS.md` for repository conventions. Key areas:
 GUI:
 
 ```bat
-cd gui
+cd src/gui
 cargo clippy --release --locked -- -D warnings
 cargo test --release --locked
 cargo build --release --locked
@@ -38,5 +38,5 @@ ComfyUI_windows_portable\python_embeded\python.exe -m py_compile <files>
 ## Releases
 
 - Use `release.bat [patch|minor|major|X.Y.Z[-pre]]` (or equivalent release.sh flow) on `main`.
-- CI publishes GitHub release when `gui/Cargo.toml` version has no existing release.
+- CI publishes GitHub release when `src/gui/Cargo.toml` version has no existing release.
 - Release assets should include the Windows exe; changelog notes come from `docs/releases/vX.Y.Z.md`.

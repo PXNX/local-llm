@@ -1,6 +1,6 @@
 name: GUI
 
-# Builds gui/ (local-llm.exe) on every push/PR that touches it. A push to main whose gui/Cargo.toml version
+# Builds src/gui/ (local-llm.exe) on every push/PR that touches it. A push to main whose src/gui/Cargo.toml version
 # (semver: 1.2.0, 1.3.0-rc.1) has no GitHub release yet publishes one as vX.Y.Z (pre-release for a -suffix),
 # tagging the commit if release.bat didn't already. Releases come only from here - release.bat just bumps,
 # builds locally, tags and pushes. Nothing private is used or embedded: keys live in the user's local .env.
@@ -8,9 +8,9 @@ name: GUI
 on:
   push:
     branches: [main]
-    paths: ["gui/**", "models.json", ".github/workflows/gui.yml"]
+    paths: ["src/gui/**", "models.json", ".github/workflows/gui.yml"]
   pull_request:
-    paths: ["gui/**", "models.json", ".github/workflows/gui.yml"]
+    paths: ["src/gui/**", "models.json", ".github/workflows/gui.yml"]
   workflow_dispatch:
 
 permissions:
@@ -21,7 +21,7 @@ jobs:
     runs-on: windows-latest
     defaults:
       run:
-        working-directory: gui
+        working-directory: src
     steps:
       - uses: actions/checkout@v5
 
@@ -33,7 +33,7 @@ jobs:
         run: |
           semver='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$'
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
-          [[ $version =~ $semver ]] || { echo "::error::gui/Cargo.toml version $version is no semver (X.Y.Z[-pre])"; exit 1; }
+          [[ $version =~ $semver ]] || { echo "::error::src/gui/Cargo.toml version $version is no semver (X.Y.Z[-pre])"; exit 1; }
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
           if [ "$GITHUB_EVENT_NAME" != pull_request ] && [ "$GITHUB_REF" = refs/heads/main ] \
              && ! gh release view "v$version" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
@@ -50,13 +50,13 @@ jobs:
           workspaces: gui
 
       - name: Lint
-        run: cargo clippy --release --locked -- -D warnings
+        run: cargo clippy --release --locked -p local-llm-gui -- -D warnings
 
       - name: Test
-        run: cargo test --release --locked
+        run: cargo test --release --locked -p local-llm-gui
 
       - name: Build
-        run: cargo build --release --locked
+        run: cargo build --release --locked -p local-llm-gui
 
       - name: Package
         shell: pwsh
@@ -67,7 +67,7 @@ jobs:
       - uses: actions/upload-artifact@v5
         with:
           name: local-llm-windows-x64
-          path: gui/dist/local-llm.exe
+          path: src/gui/dist/local-llm.exe
 
       - name: Release
         if: steps.version.outputs.release == 'true'
@@ -75,7 +75,7 @@ jobs:
         with:
           tag_name: ${{ steps.version.outputs.tag }}
           target_commitish: ${{ github.sha }}
-          files: gui/dist/local-llm.exe
+          files: src/gui/dist/local-llm.exe
           body_path: docs/releases/${{ steps.version.outputs.tag }}.md
           generate_release_notes: false
           prerelease: ${{ contains(steps.version.outputs.tag, '-') }}

@@ -25,7 +25,7 @@ use crate::paths::OldStore;
 
 pub use store::remove_extra_paths;
 
-const EMBEDDED: &str = include_str!("../../../models.json");
+const EMBEDDED: &str = include_str!("../../../../models.json");
 
 #[derive(Deserialize, Clone)]
 pub struct ComfyModel {

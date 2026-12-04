@@ -1,6 +1,6 @@
 # GUI guide
 
-The GUI (`gui/`, Rust/egui) is the main control surface for flows, models, queue, and coding tools.
+The GUI (`src/gui/`, Rust/egui) is the main control surface for flows, models, queue, and coding tools.
 
 ## Key pages
 
