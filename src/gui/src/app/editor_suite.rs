@@ -121,6 +121,10 @@ impl App {
                         if ui.small_button("O").on_hover_text("Set loop out").clicked() { self.editor_loop_out = self.editor_playhead; let (a,b)=crate::app::normalize_loop_range(self.editor_loop_in, self.editor_loop_out); self.editor_loop_in=a; self.editor_loop_out=b; self.editor_loop_enabled=true; }
                         ui.checkbox(&mut self.editor_loop_enabled, "Loop");
                         ui.separator();
+                        if ui.small_button("M").on_hover_text("Add marker").clicked() { self.editor_markers.push(self.editor_playhead.clamp(0.0,1.0)); self.editor_markers.sort_by(|a,b| a.partial_cmp(b).unwrap()); self.editor_marker_bounce = 1.0; }
+                        if ui.small_button("◀M").on_hover_text("Previous marker").clicked() && let Some(m)=crate::app::nearest_marker(&self.editor_markers, self.editor_playhead, -1) { self.editor_playhead_target=m; self.editor_playhead_vel=0.0; self.editor_marker_bounce=1.0; }
+                        if ui.small_button("M▶").on_hover_text("Next marker").clicked() && let Some(m)=crate::app::nearest_marker(&self.editor_markers, self.editor_playhead, 1) { self.editor_playhead_target=m; self.editor_playhead_vel=0.0; self.editor_marker_bounce=1.0; }
+                        ui.separator();
                         ui.label(RichText::new(format_timecode(self.editor_playhead*total)).monospace().color(if self.editor_playing { green() } else { text() }));
                         ui.label(RichText::new(format!("/ {}", format_timecode(total))).monospace().color(muted()));
                         if self.editor_loop_enabled { ui.label(RichText::new(format!("[{} - {}]", format_timecode(self.editor_loop_in*total), format_timecode(self.editor_loop_out*total))).small().color(accent())); }
@@ -256,6 +260,7 @@ impl App {
                             let mut np = ((pos.x - rect.left()) / rect.width()).clamp(0.0, 1.0);
                             let mut marks = vec![0.0,1.0]; let mut acc=0.0;
                             for c in &self.editor_timeline { acc += c.seconds.max(0.5)/total; marks.push(acc.clamp(0.0,1.0)); }
+                            marks.extend(self.editor_markers.iter().copied());
                             let before = np;
                             if self.editor_snap { np = crate::app::snap_playhead(np, &marks, 0.015); }
                             if (np - before).abs() > 0.0001 { self.editor_snap_flash = 1.0; }
@@ -311,6 +316,15 @@ impl App {
                     if let Some((i,d)) = trim_delta && let Some(c)=self.editor_timeline.get_mut(i) { c.seconds = crate::app::trim_seconds(c.seconds, d); }
                     if let Some(i) = clicked_clip { self.editor_selected_clip = Some(i); self.editor_select_pulse = 1.0; }
 
+                    // markers
+                    if self.editor_marker_bounce > 0.0 { self.editor_marker_bounce = (self.editor_marker_bounce - dt*3.0).max(0.0); }
+                    for m in &self.editor_markers {
+                        let mx = rect.left() + rect.width() * (*m).clamp(0.0,1.0);
+                        let bounce = self.editor_marker_bounce * 3.0;
+                        painter.line_segment([egui::pos2(mx, rect.top()+16.0), egui::pos2(mx, rect.bottom())], egui::Stroke::new(1.0, egui::Color32::from_rgb(120,200,255).gamma_multiply(0.5)));
+                        let top = egui::pos2(mx, rect.top()+14.0 - bounce);
+                        painter.add(egui::Shape::convex_polygon(vec![top, egui::pos2(mx-5.0, top.y+6.0), egui::pos2(mx, top.y+12.0), egui::pos2(mx+5.0, top.y+6.0)], egui::Color32::from_rgb(120,200,255), egui::Stroke::NONE));
+                    }
                     // playhead
                     let x = rect.left() + rect.width() * self.editor_playhead;
                     let wobble = (self.editor_playhead_vel.abs()*1.5).min(3.0);
