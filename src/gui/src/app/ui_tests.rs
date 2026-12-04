@@ -58,3 +58,12 @@ fn auto_export_starts_only_when_ready() {
     assert!(!should_auto_start_export(false, false, true));
     assert!(!should_auto_start_export(false, true, false));
 }
+
+
+#[test]
+fn snap_playhead_snaps_near_mark() {
+    use crate::app::snap_playhead;
+    let marks = [0.0, 0.25, 0.5, 1.0];
+    assert_eq!(snap_playhead(0.24, &marks, 0.02), 0.25);
+    assert_eq!(snap_playhead(0.20, &marks, 0.02), 0.20);
+}

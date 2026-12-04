@@ -96,7 +96,11 @@ impl App {
                 let (rect, resp) = ui.allocate_exact_size(egui::vec2(ui.available_width().min(760.0), 54.0), egui::Sense::click_and_drag());
                 if (resp.clicked() || resp.dragged())
                     && let Some(pos) = resp.interact_pointer_pos() {
-                        let p = ((pos.x - rect.left()) / rect.width()).clamp(0.0, 1.0);
+                        let mut p = ((pos.x - rect.left()) / rect.width()).clamp(0.0, 1.0);
+                        let mut marks = vec![0.0, 1.0];
+                        let mut acc=0.0;
+                        for c in &self.editor_timeline { acc += c.seconds.max(0.5)/total; marks.push(acc.clamp(0.0,1.0)); }
+                        p = crate::app::snap_playhead(p, &marks, 0.02);
                         self.editor_playhead_target = p;
                     }
                 let painter = ui.painter_at(rect);
