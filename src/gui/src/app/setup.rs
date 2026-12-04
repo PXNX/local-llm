@@ -10,7 +10,7 @@ use crate::models::Dl;
 use crate::models::Task;
 use crate::paths;
 use crate::sys;
-use crate::ui::{self, amber, green};
+use crate::ui::{self, accent, amber, green};
 
 pub const REPO_WEB: &str = "https://github.com/PXNX/local-llm";
 pub const REPO_URL: &str = const_format::concatcp!(REPO_WEB, ".git");
@@ -194,7 +194,7 @@ impl App {
         Ok(marker)
     }
 
-    fn open_workspace_dir(&mut self, dir: std::path::PathBuf) {
+    pub(super) fn open_workspace_dir(&mut self, dir: std::path::PathBuf) {
         if paths::is_repo(&dir) || Self::workspace_marker(&dir).is_some() {
             if Self::workspace_marker(&dir).is_none() {
                 let _ = Self::init_workspace(&dir);
@@ -213,87 +213,181 @@ impl App {
         }
     }
 
-    /// First start: pick or create a workspace.
+    /// First start: pick or create a workspace, studio splash style.
     pub(super) fn setup_screen(&mut self, ui: &mut egui::Ui) {
         use crate::theme;
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            ui.add_space(28.0);
-            let width = ui.available_width().min(760.0);
-            let margin = ((ui.available_width() - width) / 2.0).max(0.0);
-            ui.horizontal(|ui| {
-                ui.add_space(margin);
+            let width = (ui.available_width() - 40.0).clamp(360.0, 1040.0);
+            let pad = ((ui.available_width() - width) / 2.0).max(0.0);
+            ui.add_space(36.0);
+            ui.horizontal_top(|ui| {
+                ui.add_space(pad);
                 ui.vertical(|ui| {
-                    ui.set_max_width(width);
-                    ui.label(RichText::new("local-llm").size(30.0).strong().color(theme::text()));
-                    ui.add_space(4.0);
-                    ui.label(RichText::new("Video editing suite workspace").size(15.0).color(theme::muted()));
-                    ui.label(RichText::new("Pick an empty folder, a folder with a .workspace file, or an existing local-llm repo.").small().color(theme::muted()));
-                    ui.add_space(16.0);
-                    ui::card(ui, |ui| {
-                        ui::card_title(ui, icons::FOLDER_OPEN, "Choose workspace", Some("simple and explicit"));
-                        ui.horizontal_wrapped(|ui| {
-                            if ui::button(ui, icons::FOLDER_OPEN, "Open workspace folder").clicked()
-                                && let Some(dir) = rfd::FileDialog::new().set_title("Open workspace folder").pick_folder() {
+                    ui.set_width(width);
+
+                    // Hero: brand, what this is, version.
+                    ui.horizontal(|ui| {
+                        ui.add(icons::MOVIE_OPEN_PLAY.image(40.0, accent()));
+                        ui.vertical(|ui| {
+                            ui.label(RichText::new("local-llm studio").size(30.0).strong().color(theme::text()));
+                            ui.label(RichText::new("A local video editing suite with AI tools built in.").size(14.0).color(theme::muted()));
+                        });
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            ui.label(RichText::new(format!("v{}", VERSION)).small().color(theme::muted()));
+                        });
+                    });
+                    ui.add_space(6.0);
+                    ui.label(RichText::new("Every workspace is just a folder: an empty one becomes a new workspace, a folder with a .workspace file opens as-is, and an existing local-llm repo works too.").small().color(theme::muted()));
+                    ui.add_space(18.0);
+
+                    let gap = 14.0;
+                    let left_w = ((width - gap) * 0.54).floor();
+                    let right_w = width - gap - left_w;
+                    ui.horizontal_top(|ui| {
+                        // Start actions.
+                        ui.vertical(|ui| {
+                            ui.set_width(left_w);
+                            ui::card(ui, |ui| {
+                                ui::card_title(ui, icons::FOLDER_OPEN, "Start", Some("pick one"));
+                                let mut open_pick = false;
+                                let mut create_pick = false;
+                                let mut clone_pick = false;
+                                if action_row(ui, icons::FOLDER_OPEN, "Open workspace folder", "Use a folder with a .workspace file, an empty folder or a local-llm repo.", "Open", accent()) {
+                                    open_pick = true;
+                                }
+                                if action_row(ui, icons::FOLDER_PLUS, "Create new workspace", "Pick where it should live; the folder and its .workspace file are created for you.", "Create", green()) {
+                                    create_pick = true;
+                                }
+                                if action_row(ui, icons::DOWNLOAD, "Clone local-llm repo", "Get the full repo with all workflows and the studio, then open it.", "Clone", amber()) {
+                                    clone_pick = true;
+                                }
+                                if open_pick
+                                    && let Some(dir) = rfd::FileDialog::new().set_title("Open workspace folder").pick_folder() {
                                     self.open_workspace_dir(dir);
                                 }
-                            if ui::button(ui, icons::FOLDER_PLUS, "Create new workspace").clicked()
-                                && let Some(parent) = rfd::FileDialog::new().set_title("Choose where to create the workspace").pick_folder() {
+                                if create_pick
+                                    && let Some(parent) = rfd::FileDialog::new().set_title("Choose where to create the workspace").pick_folder() {
                                     let name = "local-llm-workspace";
                                     let mut dir = parent.join(name);
                                     let mut n = 2;
                                     while dir.exists() { dir = parent.join(format!("{name}-{n}")); n += 1; }
-                                    if let Err(e) = std::fs::create_dir_all(&dir) { self.notify(format!("Could not create workspace: {e}"), true); }
-                                    else { self.open_workspace_dir(dir); }
+                                    if let Err(e) = std::fs::create_dir_all(&dir) {
+                                        self.notify(format!("Could not create workspace: {e}"), true);
+                                    } else {
+                                        self.open_workspace_dir(dir);
+                                    }
                                 }
-                            if ui::button(ui, icons::DOWNLOAD, "Clone local-llm repo").clicked()
-                                && let Some(parent) = rfd::FileDialog::new().set_title("Folder to clone local-llm into").pick_folder() {
+                                if clone_pick
+                                    && let Some(parent) = rfd::FileDialog::new().set_title("Folder to clone local-llm into").pick_folder() {
                                     let target = parent.join("local-llm");
                                     let mut cmd = Command::new("git");
                                     cmd.args(["clone", REPO_URL]).arg(&target);
                                     sys::new_console(&mut cmd);
                                     match self.launched.spawn("git-clone", &mut cmd, std::time::Duration::ZERO) {
-                                        Ok(_) => { self.cfg.repo = Some(target.clone()); self.notify(format!("Cloning into {}. Open it after clone finishes.", target.display()), false); }
+                                        Ok(_) => {
+                                            self.cfg.repo = Some(target.clone());
+                                            self.notify(format!("Cloning into {}. Open it after the clone finishes.", target.display()), false);
+                                        }
                                         Err(e) => self.notify(format!("git not found ({e}) - install Git for Windows"), true),
                                     }
                                 }
+                                ui.add_space(6.0);
+                                ui.label(RichText::new("Tip: you can also drop a folder onto this window.").small().color(theme::muted()));
+                            });
                         });
-                    });
-                    ui.add_space(12.0);
-                    ui::card(ui, |ui| {
-                        ui::card_title(ui, icons::HISTORY, "Recent workspaces", Some("click to open"));
-                        let recents = self.cfg.recent_workspaces.clone();
-                        if recents.is_empty() {
-                            ui.label(RichText::new("No recent workspaces yet.").small().weak());
-                        } else {
-                            let mut open = None;
-                            let mut remove = None;
-                            for p in &recents {
-                                let path = std::path::PathBuf::from(p);
-                                let exists = path.exists();
-                                let marker = Self::workspace_marker(&path).is_some();
-                                let repo = paths::is_repo(&path);
-                                ui.group(|ui| {
+                        ui.add_space(gap);
+                        // Recent workspaces.
+                        ui.vertical(|ui| {
+                            ui.set_width(right_w);
+                            ui::card(ui, |ui| {
+                                ui::card_title(ui, icons::HISTORY, "Recent workspaces", Some("click to open"));
+                                let recents = self.cfg.recent_workspaces.clone();
+                                if recents.is_empty() {
+                                    ui.add_space(6.0);
+                                    ui.label(RichText::new("Nothing here yet — open or create a workspace on the left.").small().color(theme::muted()));
+                                    return;
+                                }
+                                let mut open = None;
+                                let mut remove = None;
+                                for p in &recents {
+                                    let path = std::path::PathBuf::from(p);
+                                    let exists = path.exists();
+                                    let marker = Self::workspace_marker(&path).is_some();
+                                    let repo = paths::is_repo(&path);
+                                    let name = path.file_name().and_then(|x| x.to_str()).unwrap_or(p).to_string();
+                                    let kind = if !exists { "missing" } else if repo { "local-llm repo" } else if marker { "workspace" } else { "folder" };
+                                    let kind_color = if exists { theme::muted() } else { amber() };
                                     ui.horizontal(|ui| {
-                                        let label = if repo { "Repo" } else if marker { "Workspace" } else { "Folder" };
-                                        ui.label(RichText::new(label).small().color(theme::muted()));
-                                        if !exists { ui.label(RichText::new("missing").small().color(amber())); }
+                                        ui.add(icons::FOLDER_OPEN.image(18.0, if exists { accent() } else { theme::muted() }));
+                                        ui.vertical(|ui| {
+                                            ui.horizontal(|ui| {
+                                                ui.label(RichText::new(name).strong());
+                                                ui.label(RichText::new(kind).small().color(kind_color));
+                                            });
+                                            ui.add(egui::Label::new(RichText::new(p).small().color(theme::muted())).truncate());
+                                        });
                                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                             if ui.small_button("Remove").clicked() { remove = Some(p.clone()); }
                                             if ui.add_enabled(exists, egui::Button::new("Open")).clicked() { open = Some(path.clone()); }
                                         });
                                     });
-                                    ui.label(RichText::new(p).small());
-                                });
-                                ui.add_space(4.0);
-                            }
-                            if let Some(p) = open { self.open_workspace_dir(p); }
-                            if let Some(p) = remove { self.cfg.recent_workspaces.retain(|x| x != &p); self.save_config(); }
-                        }
+                                    ui.add_space(2.0);
+                                    ui.separator();
+                                }
+                                if let Some(p) = open { self.open_workspace_dir(p); }
+                                if let Some(p) = remove {
+                                    self.cfg.recent_workspaces.retain(|x| x != &p);
+                                    self.save_config();
+                                }
+                            });
+                        });
                     });
+
+                    ui.add_space(14.0);
+                    ui::card(ui, |ui| {
+                        ui::card_title(ui, icons::CHECK_CIRCLE, "How it works", None);
+                        ui.columns(3, |cols| {
+                            for (col, (step, text)) in cols.iter_mut().zip([
+                                ("1 · Pick a folder", "An empty folder becomes a new workspace; the marker file is created for you."),
+                                ("2 · Bring your media", "Import clips, audio and images into the workspace's assets folder."),
+                                ("3 · Edit and export", "Timeline, AI tools and the export queue live in the studio."),
+                            ]) {
+                                col.label(RichText::new(step).strong());
+                                col.label(RichText::new(text).small().color(theme::muted()));
+                            }
+                        });
+                    });
+
                     ui.add_space(10.0);
                     self.notice_ui(ui.ctx());
                 });
             });
         });
     }
+}
+
+/// One action in the start card: icon, title, description and a button on the right.
+fn action_row(ui: &mut egui::Ui, icon: crate::icons::Icon, title: &str, desc: &str, button: &str, color: egui::Color32) -> bool {
+    use crate::theme;
+    let mut clicked = false;
+    egui::Frame::new()
+        .fill(theme::surface_high())
+        .stroke(egui::Stroke::new(1.0, theme::border()))
+        .corner_radius(8)
+        .inner_margin(egui::Margin::symmetric(10, 8))
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.horizontal(|ui| {
+                ui.add(icon.image(20.0, color));
+                ui.vertical(|ui| {
+                    ui.label(RichText::new(title).strong());
+                    ui.label(RichText::new(desc).small().color(theme::muted()));
+                });
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    clicked = ui::button(ui, icon, button).clicked();
+                });
+            });
+        });
+    ui.add_space(6.0);
+    clicked
 }
