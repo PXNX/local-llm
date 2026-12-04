@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.12.0
+- Video editor suite hub, editing modes, timeline/AI plan, multi-workspace preferences/setup, MOCK_MODE UI smoke support.
+
+
 Release notes for GitHub releases are kept in [`docs/releases/`](docs/releases/).
 
 ## Releases
