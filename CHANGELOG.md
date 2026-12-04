@@ -1,5 +1,8 @@
 # Changelog
 
+## v0.13.1
+- Live VU meters, transport play-state polish, egui_kittest studio smoke test.
+
 ## v0.13.0
 - Full video studio UI overhaul: monitor/transport/timecode, media bin, inspector, timeline ruler/zoom, trim handles, export queue.
 
