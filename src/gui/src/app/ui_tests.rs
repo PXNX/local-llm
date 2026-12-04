@@ -31,3 +31,11 @@ fn workspace_roundtrip_in_config_json() {
     assert_eq!(back.preferences.default_export_dir, "out");
     assert!(matches!(FlowId::Editor.category(), crate::flows::Category::Edit));
 }
+
+
+#[test]
+fn clamp_clip_seconds_limits_range() {
+    assert_eq!(crate::app::clamp_clip_seconds(0.1), 0.5);
+    assert_eq!(crate::app::clamp_clip_seconds(5.0), 5.0);
+    assert_eq!(crate::app::clamp_clip_seconds(999.0), 120.0);
+}
