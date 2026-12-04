@@ -78,3 +78,12 @@ fn spring_step_moves_toward_target() {
     let (p2, _) = spring_step(0.99, 0.0, 1.0, 1.0/60.0);
     assert!(p2 >= 0.99);
 }
+
+
+#[test]
+fn reorder_clip_bounds() {
+    use crate::app::reorder_clip;
+    assert_eq!(reorder_clip(3, 0, 2), Some((0,2)));
+    assert_eq!(reorder_clip(3, 1, 1), None);
+    assert_eq!(reorder_clip(3, 5, 1), None);
+}
