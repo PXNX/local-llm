@@ -4,22 +4,28 @@
 
 See `AGENTS.md` for repository conventions. Key areas:
 
-- `src/gui/` - Rust/egui GUI
+- `src/` - Rust workspace: `core/`, `media/`, `tools/`, `gui/`
 - `common/` - shared Python helpers
 - flow dirs - `workflows/img2video/`, `workflows/stickers/`, `workflows/comedy/`, `workflows/topvideos/`, etc.
 - `models.json` - model catalog
 - `config/` - LLM/MCP/router configs
 - `.github/workflows/gui.yml` - GUI CI and release publishing
 
+## Settings files
+
+- General: `%APPDATA%\local-llm-gui\config.json` (theme, sounds, preferences, workspace registry, history).
+- Per workspace: `<workspace>\.local-llm\workspace.json` (assets/exports folders, notes, editing mode).
+- `LOCAL_LLM_GUI_CONFIG` overrides the general file path for isolated runs.
+
 ## Checks
 
-GUI:
+Workspace:
 
 ```bat
-cd src/gui
-cargo clippy --release --locked -- -D warnings
-cargo test --release --locked
-cargo build --release --locked
+cd src
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test --workspace --locked
+cargo build --release --locked -p local-llm-gui
 ```
 
 Python (touched scripts):
@@ -37,6 +43,6 @@ ComfyUI_windows_portable\python_embeded\python.exe -m py_compile <files>
 
 ## Releases
 
-- Use `release.bat [patch|minor|major|X.Y.Z[-pre]]` (or equivalent release.sh flow) on `main`.
-- CI publishes GitHub release when `src/gui/Cargo.toml` version has no existing release.
+- Use `release.sh [patch|minor|major|X.Y.Z[-pre]]` on `main`.
+- CI publishes the GitHub release when `src/gui/Cargo.toml` has no release yet.
 - Release assets should include the Windows exe; changelog notes come from `docs/releases/vX.Y.Z.md`.

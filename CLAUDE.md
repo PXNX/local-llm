@@ -16,14 +16,20 @@ The same rules, spelled out for every agent, live in `AGENTS.md` - keep both in 
 - **One models folder.** Every model lives in `MODELS_DIR` (`.env`; relative = inside the repo; default
   `models/`). ComfyUI folders sit directly in it, other tools in subfolders: `ollama/`, `huggingface/`,
   `torch/`, `u2net/`, `kokoro/`. Never download into another place. Resolve it with `common/storage.py`
-  (Python, `import common` routes HF/torch/rembg), `common/models-env.bat` (.bat) or `gui/src/paths.rs` (GUI).
-  Folders models used to be in are listed in `paths::old_stores` so the GUI offers to move them.
+  (Python, `import common` routes HF/torch/rembg) or `local_llm_core::Repo` (Rust).
 - `models.json` is the model manifest for the GUI (also embedded into the exe).
-- GUI: Rust/egui in `src/gui/`. Check with `cargo clippy --release --locked -- -D warnings` and
-  `cargo test --release --locked` from `src/gui/`.
-- Flows are Python scripts run with ComfyUI's embedded Python
-  (`ComfyUI_windows_portable/python_embeded/python.exe`); there is no system Python.
-- Releases (semver): `release.bat [patch|minor|major|X.Y.Z[-pre]]` bumps `src/gui/Cargo.toml`, builds the exe
+- **Rust workspace** in `src/`, four crates: `core` (paths, models, process helpers), `media` (ffmpeg
+  workflows: trim, merge, speed, transform, extract, compare, slideshow, QA, chapters, gallery, assets),
+  `tools` (the `local-llm-tools` CLI), `gui` (Rust/egui app). Check with
+  `cargo clippy --workspace --all-targets --locked -- -D warnings` and `cargo test --workspace --locked`
+  from `src/`.
+- **Two settings files.** The general one is `%APPDATA%\local-llm-gui\config.json` (app-wide preferences,
+  workspace registry, history). Every workspace also keeps `.local-llm/workspace.json` in its own folder
+  (assets/exports dirs, notes, editing mode).
+- Flows are Python scripts in `workflows/` run with ComfyUI's embedded Python
+  (`ComfyUI_windows_portable/python_embeded/python.exe`); there is no system Python. Pure ffmpeg work lives in
+  `src/media` and runs through `local-llm-tools`.
+- Releases (semver): `release.sh [patch|minor|major|X.Y.Z[-pre]]` bumps `src/gui/Cargo.toml`, builds the exe
   locally with the release profile (clippy, tests, build), then tags `vX.Y.Z` and pushes. Only
   `.github/workflows/gui.yml` publishes the GitHub release: every push to main whose `src/gui/Cargo.toml` version
   has no release yet gets one (tagged there if needed) - never upload one by hand.
