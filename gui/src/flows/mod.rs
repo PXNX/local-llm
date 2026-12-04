@@ -24,6 +24,13 @@ mod chapters;
 mod compare;
 mod slideshow;
 mod extract;
+mod trim;
+mod merge;
+mod transform;
+mod speed;
+mod overlay;
+mod adjust;
+mod audioedit;
 pub mod widgets;
 
 use std::path::{Path, PathBuf};
@@ -228,6 +235,13 @@ pub enum FlowId {
     Compare,
     Slideshow,
     Extract,
+    Trim,
+    Merge,
+    Transform,
+    Speed,
+    Overlay,
+    Adjust,
+    AudioEdit,
 }
 
 impl FlowId {
@@ -261,10 +275,17 @@ impl FlowId {
             FlowId::Compare => COMPARE,
             FlowId::Slideshow => ANIMATION_PLAY,
             FlowId::Extract => VIEW_GRID,
+            FlowId::Trim => CONTENT_CUT,
+            FlowId::Merge => PLAYLIST_PLUS,
+            FlowId::Transform => CROP_ROTATE,
+            FlowId::Speed => SPEEDOMETER,
+            FlowId::Overlay => FORMAT_TEXTBOX,
+            FlowId::Adjust => TUNE,
+            FlowId::AudioEdit => VOLUME_HIGH,
         }
     }
 
-    pub const ALL: [FlowId; 27] = [
+    pub const ALL: [FlowId; 34] = [
         FlowId::Stickers,
         FlowId::Animate,
         FlowId::Caricatures,
@@ -292,6 +313,13 @@ impl FlowId {
         FlowId::Compare,
         FlowId::Slideshow,
         FlowId::Extract,
+        FlowId::Trim,
+        FlowId::Merge,
+        FlowId::Transform,
+        FlowId::Speed,
+        FlowId::Overlay,
+        FlowId::Adjust,
+        FlowId::AudioEdit,
     ];
 }
 
@@ -326,6 +354,13 @@ pub struct Forms {
     compare: compare::Compare,
     slideshow: slideshow::Slideshow,
     extract: extract::Extract,
+    trim: trim::Trim,
+    merge: merge::Merge,
+    transform: transform::Transform,
+    speed: speed::Speed,
+    overlay: overlay::Overlay,
+    adjust: adjust::Adjust,
+    audioedit: audioedit::AudioEdit,
 }
 
 impl Default for Forms {
@@ -358,6 +393,13 @@ impl Default for Forms {
             compare: Default::default(),
             slideshow: Default::default(),
             extract: Default::default(),
+            trim: Default::default(),
+            merge: Default::default(),
+            transform: Default::default(),
+            speed: Default::default(),
+            overlay: Default::default(),
+            adjust: Default::default(),
+            audioedit: Default::default(),
         }
     }
 }
@@ -392,6 +434,13 @@ impl Forms {
             FlowId::Compare => &self.compare,
             FlowId::Slideshow => &self.slideshow,
             FlowId::Extract => &self.extract,
+            FlowId::Trim => &self.trim,
+            FlowId::Merge => &self.merge,
+            FlowId::Transform => &self.transform,
+            FlowId::Speed => &self.speed,
+            FlowId::Overlay => &self.overlay,
+            FlowId::Adjust => &self.adjust,
+            FlowId::AudioEdit => &self.audioedit,
         }
     }
 
@@ -425,6 +474,13 @@ impl Forms {
             FlowId::Compare => serde_json::to_value(&self.compare),
             FlowId::Slideshow => serde_json::to_value(&self.slideshow),
             FlowId::Extract => serde_json::to_value(&self.extract),
+            FlowId::Trim => serde_json::to_value(&self.trim),
+            FlowId::Merge => serde_json::to_value(&self.merge),
+            FlowId::Transform => serde_json::to_value(&self.transform),
+            FlowId::Speed => serde_json::to_value(&self.speed),
+            FlowId::Overlay => serde_json::to_value(&self.overlay),
+            FlowId::Adjust => serde_json::to_value(&self.adjust),
+            FlowId::AudioEdit => serde_json::to_value(&self.audioedit),
         };
         v.unwrap_or_default()
     }
@@ -463,6 +519,13 @@ impl Forms {
             FlowId::Compare => load(&mut self.compare, v),
             FlowId::Slideshow => load(&mut self.slideshow, v),
             FlowId::Extract => load(&mut self.extract, v),
+            FlowId::Trim => load(&mut self.trim, v),
+            FlowId::Merge => load(&mut self.merge, v),
+            FlowId::Transform => load(&mut self.transform, v),
+            FlowId::Speed => load(&mut self.speed, v),
+            FlowId::Overlay => load(&mut self.overlay, v),
+            FlowId::Adjust => load(&mut self.adjust, v),
+            FlowId::AudioEdit => load(&mut self.audioedit, v),
         }
     }
 
@@ -495,6 +558,13 @@ impl Forms {
             FlowId::Compare => &mut self.compare,
             FlowId::Slideshow => &mut self.slideshow,
             FlowId::Extract => &mut self.extract,
+            FlowId::Trim => &mut self.trim,
+            FlowId::Merge => &mut self.merge,
+            FlowId::Transform => &mut self.transform,
+            FlowId::Speed => &mut self.speed,
+            FlowId::Overlay => &mut self.overlay,
+            FlowId::Adjust => &mut self.adjust,
+            FlowId::AudioEdit => &mut self.audioedit,
         }
     }
 }

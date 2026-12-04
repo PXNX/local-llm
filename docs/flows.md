@@ -29,6 +29,13 @@ Flows are Python scripts with GUI forms and `.bat` wrappers. Most heavy flows ru
 | Video Compare | `compare/make_compare.py` | Side-by-side/stacked video comparison |
 | Slideshow Maker | `slideshow/make_slideshow.py` | Image slideshow video with optional music |
 | Frame Extractor | `extract/extract_frames.py` | Video frames + optional contact sheet |
+| Edit: Trim/Cut | `trim/trim_video.py` | Trim video by start/end/duration |
+| Edit: Merge/Concat | `merge/merge_videos.py` | Join videos in order |
+| Edit: Transform | `transform/transform_video.py` | Resize/crop/rotate/flip video |
+| Edit: Speed/Reverse | `speed/speed_video.py` | Speed, reverse, boomerang |
+| Edit: Text/Overlay | `overlay/overlay_video.py` | Text/logo/watermark overlay |
+| Edit: Color/Filters | `adjust/adjust_video.py` | Brightness/contrast/saturation/fades |
+| Edit: Audio | `audioedit/audio_edit.py` | Replace/mix/mute/extract audio |
 | Brand Kit | `video/brand_kit.py` | `brand_kit.json` CI defaults |
 | Video Producer | `video/produce.py` | Template-driven branded videos |
 

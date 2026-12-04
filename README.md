@@ -117,6 +117,13 @@ Detailed docs are in [`docs/`](docs/README.md): [Getting started](docs/getting-s
 | `25-compare.bat` | Compare two videos side-by-side or stacked with labels and audio selection. |
 | `26-slideshow.bat` | Turn images/folders into a slideshow video with optional music, timing, and fit mode. |
 | `27-extract-frames.bat` | Extract frames from video by interval/fps/scene and optionally build a contact sheet. |
+| `28-trim.bat` | Trim/cut video by start/end/duration. |
+| `29-merge.bat` | Merge/concat multiple videos in order. |
+| `30-transform.bat` | Resize, crop, rotate, or flip video. |
+| `31-speed.bat` | Change speed, reverse, or boomerang a video. |
+| `32-overlay.bat` | Add text, logo, or image overlay to video. |
+| `33-adjust.bat` | Adjust color, filters, fades, vignette, grayscale. |
+| `34-audio-edit.bat` | Replace, mix, mute, or extract audio. |
 | `11-animate-stickers.bat` | Stickers from Flow 2 -> animated Telegram video stickers (WebM VP9 with transparency, 512 px, max 3 s, max 256 KB). Drag & drop a sticker folder (`stickers\out\<image name>\`) or `.webp` files onto it, or double-click and pick a folder. Each character acts out its own pose (the raised paw waves, the hug squeezes tighter, the dancer dances ...) with Wan 2.2 in ComfyUI, roughly 5-15 min per sticker; `--mode loop` is a quick CPU-only fallback. Result: `<sticker>.webm` next to each sticker |
 
 ### Sticker options (`2-stickers.bat photo.jpg [options]`)
