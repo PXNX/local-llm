@@ -39,3 +39,12 @@ fn clamp_clip_seconds_limits_range() {
     assert_eq!(crate::app::clamp_clip_seconds(5.0), 5.0);
     assert_eq!(crate::app::clamp_clip_seconds(999.0), 120.0);
 }
+
+
+#[test]
+fn export_state_progression() {
+    use crate::app::{next_export_state, ExportState};
+    assert_eq!(next_export_state(ExportState::Queued), ExportState::Rendering);
+    assert_eq!(next_export_state(ExportState::Rendering), ExportState::Done);
+    assert_eq!(next_export_state(ExportState::Done), ExportState::Done);
+}

@@ -124,7 +124,18 @@ pub struct App {
     editor_timeline: Vec<EditorClip>,
     editor_playhead: f32,
     editor_playhead_target: f32,
+    export_queue: Vec<ExportJob>,
 }
+
+#[derive(Clone, Debug)]
+pub struct ExportJob {
+    pub name: String,
+    pub state: ExportState,
+    pub progress: f32,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ExportState { Queued, Rendering, Done }
 
 #[derive(Clone, Debug)]
 pub struct EditorClip {
@@ -195,6 +206,7 @@ impl App {
             editor_timeline: Vec::new(),
             editor_playhead: 0.0,
             editor_playhead_target: 0.0,
+            export_queue: Vec::new(),
             mcp_servers: Vec::new(),
             mcp_name: String::new(),
             mcp_command: String::new(),
@@ -928,6 +940,10 @@ fn copy_dir_all(src: &std::path::Path, dst: &std::path::Path) -> std::io::Result
 }
 
 pub fn clamp_clip_seconds(s:f32)->f32{ s.clamp(0.5,120.0) }
+
+pub fn next_export_state(s: ExportState) -> ExportState {
+    match s { ExportState::Queued => ExportState::Rendering, ExportState::Rendering => ExportState::Done, ExportState::Done => ExportState::Done }
+}
 
 const MAX_RECENT: usize = 20;
 
