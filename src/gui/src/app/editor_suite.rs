@@ -186,15 +186,14 @@ impl App {
                     ui::card_title(ui, icons::PLAYLIST_PLAY, "Timeline", Some("sequence"));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if ui.small_button("Clear").clicked() { self.editor_timeline.clear(); self.editor_selected_clip=None; self.editor_playing=false; self.editor_playhead=0.0; self.editor_playhead_target=0.0; }
-                        if ui.small_button("Duplicate").clicked() {
-                            if let Some(i)=self.editor_selected_clip && let Some(c)=self.editor_timeline.get(i).cloned() {
+                        if ui.small_button("Duplicate").clicked()
+                            && let Some(i)=self.editor_selected_clip && let Some(c)=self.editor_timeline.get(i).cloned() {
                                 self.editor_timeline.insert((i+1).min(self.editor_timeline.len()), c);
                                 self.editor_selected_clip = Some(i+1);
                                 self.editor_select_pulse = 1.0;
                             }
-                        }
-                        if ui.small_button("Split").clicked() {
-                            if let Some(i)=self.editor_selected_clip && let Some(c)=self.editor_timeline.get(i).cloned() {
+                        if ui.small_button("Split").clicked()
+                            && let Some(i)=self.editor_selected_clip && let Some(c)=self.editor_timeline.get(i).cloned() {
                                 // compute ratio from playhead within clip
                                 let mut start = 0.0f32;
                                 for (idx, cc) in self.editor_timeline.iter().enumerate() { if idx==i { break; } start += cc.seconds.max(0.5); }
@@ -206,7 +205,6 @@ impl App {
                                     self.editor_select_pulse = 1.0;
                                 }
                             }
-                        }
                         if ui.small_button("+ Clip").clicked() { self.editor_timeline.push(crate::app::EditorClip { name: format!("Clip {}", self.editor_timeline.len()+1), seconds: 5.0 }); }
                         if ui.small_button("Fit").clicked() { self.editor_zoom = 1.0; }
                         if ui.small_button("+Zoom").clicked() { self.editor_zoom = (self.editor_zoom + 0.25).min(3.0); }
