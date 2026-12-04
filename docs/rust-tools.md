@@ -5,6 +5,16 @@
 ## Commands
 
 ```bat
+local-llm-tools.exe run <script> -- [args...]
+local-llm-tools.exe start-comfyui
+local-llm-tools.exe paths
+local-llm-tools.exe asset-scan --scan-dir assets --out assets/out
+local-llm-tools.exe media-qa --input video.mp4 --out qa/out
+local-llm-tools.exe chapters --input video.mp4 --out chapters/out
+local-llm-tools.exe gallery --scan-dir assets/out --out gallery/out
+```
+
+```bat
 cargo run --manifest-path tools/Cargo.toml -- asset-scan --scan-dir assets --out assets/out
 cargo run --manifest-path tools/Cargo.toml -- media-qa --input video.mp4 --out qa/out
 cargo run --manifest-path tools/Cargo.toml -- chapters --input video.mp4 --out chapters/out
