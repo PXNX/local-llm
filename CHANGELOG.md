@@ -1,5 +1,8 @@
 # Changelog
 
+## v0.12.1
+- Interactive editor timeline, preview/export queue auto-advance, and cleaner workspace picker layout.
+
 ## v0.12.0
 - Video editor suite hub, editing modes, timeline/AI plan, multi-workspace preferences/setup, MOCK_MODE UI smoke support.
 

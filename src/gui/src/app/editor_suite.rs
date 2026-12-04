@@ -94,12 +94,11 @@ impl App {
                 self.editor_playhead += (self.editor_playhead_target - self.editor_playhead) * (damping * dt).min(1.0);
                 self.editor_playhead = self.editor_playhead.clamp(0.0, 1.0);
                 let (rect, resp) = ui.allocate_exact_size(egui::vec2(ui.available_width().min(760.0), 54.0), egui::Sense::click_and_drag());
-                if resp.clicked() || resp.dragged() {
-                    if let Some(pos) = resp.interact_pointer_pos() {
+                if (resp.clicked() || resp.dragged())
+                    && let Some(pos) = resp.interact_pointer_pos() {
                         let p = ((pos.x - rect.left()) / rect.width()).clamp(0.0, 1.0);
                         self.editor_playhead_target = p;
                     }
-                }
                 let painter = ui.painter_at(rect);
                 painter.rect_filled(rect, 8.0, ui.visuals().extreme_bg_color);
                 let mut x0 = rect.left();
@@ -134,7 +133,7 @@ impl App {
                     });
                 }
                 if let Some(i) = move_up { self.editor_timeline.swap(i, i-1); }
-                if let Some(i) = move_down { if i+1 < self.editor_timeline.len() { self.editor_timeline.swap(i, i+1); } }
+                if let Some(i) = move_down && i+1 < self.editor_timeline.len() { self.editor_timeline.swap(i, i+1); }
                 if let Some(i) = remove { self.editor_timeline.remove(i); }
             });
             ui.add_space(8.0);
@@ -176,7 +175,9 @@ impl App {
                             if job.state == crate::app::ExportState::Queued && ui.small_button("Start").clicked() { advance = Some(i); }
                         });
                     }
-                    if let Some(i) = advance { if let Some(j)=self.export_queue.get_mut(i) { if j.state==crate::app::ExportState::Queued { j.state = crate::app::ExportState::Rendering; j.progress = 0.02; } } }
+                    if let Some(i) = advance
+                        && let Some(j)=self.export_queue.get_mut(i)
+                        && j.state==crate::app::ExportState::Queued { j.state = crate::app::ExportState::Rendering; j.progress = 0.02; }
                 }
             });
             ui.add_space(8.0);
