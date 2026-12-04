@@ -943,6 +943,17 @@ fn copy_dir_all(src: &std::path::Path, dst: &std::path::Path) -> std::io::Result
 
 pub fn clamp_clip_seconds(s:f32)->f32{ s.clamp(0.5,120.0) }
 
+pub fn snap_playhead(p: f32, marks: &[f32], radius: f32) -> f32 {
+    let p = p.clamp(0.0, 1.0);
+    let mut best = p;
+    let mut best_d = radius;
+    for m in marks.iter().copied() {
+        let d = (m - p).abs();
+        if d <= best_d { best = m; best_d = d; }
+    }
+    best
+}
+
 pub fn should_auto_start_export(has_rendering: bool, has_queued: bool, enabled: bool) -> bool {
     enabled && !has_rendering && has_queued
 }
