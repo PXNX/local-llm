@@ -152,6 +152,7 @@ impl App {
                     ui.separator();
                     if let Some(i)=self.editor_selected_clip && let Some(c)=self.editor_timeline.get_mut(i) {
                         ui.label(RichText::new(format!("Selected: {}", c.name)).strong());
+                        ui.horizontal(|ui| { ui.label("Name"); ui.text_edit_singleline(&mut c.name); });
                         ui.add(egui::Slider::new(&mut c.seconds, 0.5..=120.0).text("Duration (s)"));
                         ui.horizontal(|ui| {
                             ui.label("Speed");
