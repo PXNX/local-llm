@@ -27,11 +27,11 @@ setups (ComfyUI's own folder, `%USERPROFILE%\.ollama\models`, the Hugging Face /
 `comedy\models`, `kokoro\` in the repo root) are offered to be moved on the GUI's Models page (the Start page flags
 them too); `download-models.sh` moves ComfyUI files over by itself.
 
-## GUI - one window for all flows (`gui/`)
+## GUI - one window for all flows (`src/gui/`)
 `local-llm.exe` runs every flow below with a form instead of command-line options. Download it from the
 [GitHub releases](https://github.com/PXNX/local-llm/releases) (built by `.github/workflows/gui.yml` on every
-semver tag `vX.Y.Z` - `release.bat [patch|minor|major|X.Y.Z[-pre]]` bumps `gui/Cargo.toml`, builds the exe locally
-with the release profile, then tags and pushes) or build it: `cd gui && cargo build --release` -> `gui\target\release\local-llm.exe`. Put it anywhere; it
+semver tag `vX.Y.Z` - `release.bat [patch|minor|major|X.Y.Z[-pre]]` bumps `src/gui/Cargo.toml`, builds the exe locally
+with the release profile, then tags and pushes) or build it: `cd src/gui && cargo build --release` -> `gui\target\release\local-llm.exe`. Put it anywhere; it
 finds this folder next to itself or asks for it (and can clone it on a fresh PC).
 - **Start page**: setup checklist (ComfyUI/Python, NVIDIA driver >= 580, vision AI key, models, Telegram) with one-click fixes, a short line about what is running and CPU/RAM/GPU/VRAM usage.
 - **Queue**: one flow runs at a time (the GPU gets everything). "Add to queue" works on any flow at any time - also the running one, e.g. a second sticker batch with other input; each waiting run keeps the settings it was added with. The Queue page shows the running run (progress, ETA, cancel), the waiting runs (reorder, remove, clear) and the runs finished this session with their result; the top bar has one compact progress indicator that links there.
@@ -503,10 +503,10 @@ Note: ComfyUI and Ollama share the 6 GB of VRAM. Don't run both at the same time
 
 ## Rust services
 
-Selected workflows can use the Rust `tools/` CLI for faster asset scanning, gallery generation, media QA, and chapter detection.
+Selected workflows can use the Rust `src/tools/` CLI for faster asset scanning, gallery generation, media QA, and chapter detection.
 
-- Build: `cargo build --manifest-path tools/Cargo.toml`
-- Test: `cargo test --manifest-path tools/Cargo.toml`
+- Build: `cargo build --manifest-path src/tools/Cargo.toml`
+- Test: `cargo test --manifest-path src/tools/Cargo.toml`
 - Python smoke tests: `ComfyUI_windows_portable\python_embeded\python.exe -m unittest discover -s tests -v`
 
-When the built binary exists at `tools/target/debug/local-llm-tools.exe` or `tools/target/release/local-llm-tools.exe`, the corresponding Python workflow scripts delegate to it automatically.
+When the built binary exists at `src/tools/target/debug/local-llm-tools.exe` or `src/tools/target/release/local-llm-tools.exe`, the corresponding Python workflow scripts delegate to it automatically.

@@ -24,11 +24,12 @@ setup.bat
 - Or build locally:
 
 ```bat
-cd gui
+cd src/gui
 cargo build --release --locked
 ```
 
-The exe is at `gui	argetelease\local-llm.exe`. It can be placed next to the repo or will ask for the repo location.
+The exe is at `gui	arget
+elease\local-llm.exe`. It can be placed next to the repo or will ask for the repo location.
 
 ## Model storage
 

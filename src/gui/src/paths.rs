@@ -215,9 +215,11 @@ mod tests {
 /// Path to the Rust workflow/tools binary.
 pub fn tools_bin(root: &Path) -> PathBuf {
     let name = if cfg!(windows) { "local-llm-tools.exe" } else { "local-llm-tools" };
-    let release = root.join("tools").join("target").join("release").join(name);
-    if release.is_file() { return release; }
-    let debug = root.join("tools").join("target").join("debug").join(name);
-    if debug.is_file() { return debug; }
-    release
+    for base in ["src/tools", "tools"] {
+        let release = root.join(base).join("target").join("release").join(name);
+        if release.is_file() { return release; }
+        let debug = root.join(base).join("target").join("debug").join(name);
+        if debug.is_file() { return debug; }
+    }
+    root.join("src").join("tools").join("target").join("release").join(name)
 }
