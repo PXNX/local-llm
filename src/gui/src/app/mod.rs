@@ -128,6 +128,7 @@ pub struct App {
     editor_snap: bool,
     editor_selected_clip: Option<usize>,
     editor_drag_clip: Option<usize>,
+    editor_trim_drag: Option<usize>,
     export_queue: Vec<ExportJob>,
     editor_auto_export: bool,
 }
@@ -215,6 +216,7 @@ impl App {
             editor_snap: true,
             editor_selected_clip: None,
             editor_drag_clip: None,
+            editor_trim_drag: None,
             export_queue: Vec::new(),
             editor_auto_export: true,
             mcp_servers: Vec::new(),
@@ -950,6 +952,10 @@ fn copy_dir_all(src: &std::path::Path, dst: &std::path::Path) -> std::io::Result
 }
 
 pub fn clamp_clip_seconds(s:f32)->f32{ s.clamp(0.5,120.0) }
+
+pub fn trim_seconds(seconds: f32, delta_seconds: f32) -> f32 {
+    clamp_clip_seconds(seconds + delta_seconds)
+}
 
 pub fn reorder_clip(len: usize, from: usize, to: usize) -> Option<(usize, usize)> {
     if from >= len || to >= len || from == to { return None; }

@@ -87,3 +87,12 @@ fn reorder_clip_bounds() {
     assert_eq!(reorder_clip(3, 1, 1), None);
     assert_eq!(reorder_clip(3, 5, 1), None);
 }
+
+
+#[test]
+fn trim_seconds_clamps() {
+    use crate::app::trim_seconds;
+    assert_eq!(trim_seconds(5.0, 1.0), 6.0);
+    assert_eq!(trim_seconds(0.5, -2.0), 0.5);
+    assert_eq!(trim_seconds(119.0, 10.0), 120.0);
+}
