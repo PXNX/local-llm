@@ -154,14 +154,20 @@ impl App {
                     if ui::button(ui, icons::PLUS, "Queue export").clicked() {
                         self.export_queue.push(crate::app::ExportJob { name: format!("Export {}", self.export_queue.len()+1), state: crate::app::ExportState::Queued, progress: 0.0 });
                     }
+                    ui.checkbox(&mut self.editor_auto_export, "Auto-advance queue");
                     if ui::button(ui, icons::CHECK_CIRCLE, "Open editor flow").clicked() { self.select(Page::Flow(FlowId::Editor)); }
                 });
                 if !self.export_queue.is_empty() {
                     ui.add_space(6.0);
                     ui.label(RichText::new("Export queue").small().strong());
                     let mut advance = None;
+                    let has_rendering = self.export_queue.iter().any(|j| j.state == crate::app::ExportState::Rendering);
+                    let has_queued = self.export_queue.iter().any(|j| j.state == crate::app::ExportState::Queued);
+                    if crate::app::should_auto_start_export(has_rendering, has_queued, self.editor_auto_export) {
+                        advance = self.export_queue.iter().position(|j| j.state == crate::app::ExportState::Queued);
+                    }
                     for (i, job) in self.export_queue.iter_mut().enumerate() {
-                        if job.state == crate::app::ExportState::Rendering { job.progress = (job.progress + ui.input(|inp| inp.stable_dt)*0.25).min(1.0); if job.progress >= 1.0 { job.state = crate::app::ExportState::Done; } ui.ctx().request_repaint_after(std::time::Duration::from_millis(16)); }
+                        if job.state == crate::app::ExportState::Rendering { job.progress = (job.progress + ui.input(|inp| inp.stable_dt)*0.25).min(1.0); if job.progress >= 1.0 { job.state = crate::app::next_export_state(job.state); } ui.ctx().request_repaint_after(std::time::Duration::from_millis(16)); }
                         ui.horizontal(|ui| {
                             ui.label(&job.name);
                             let (label,color) = match job.state { crate::app::ExportState::Queued => ("queued", ui::amber()), crate::app::ExportState::Rendering => ("rendering", ui::accent()), crate::app::ExportState::Done => ("done", ui::green()) };
@@ -170,7 +176,7 @@ impl App {
                             if job.state == crate::app::ExportState::Queued && ui.small_button("Start").clicked() { advance = Some(i); }
                         });
                     }
-                    if let Some(i) = advance { if let Some(j)=self.export_queue.get_mut(i) { j.state = crate::app::ExportState::Rendering; j.progress = 0.02; } }
+                    if let Some(i) = advance { if let Some(j)=self.export_queue.get_mut(i) { if j.state==crate::app::ExportState::Queued { j.state = crate::app::ExportState::Rendering; j.progress = 0.02; } } }
                 }
             });
             ui.add_space(8.0);
