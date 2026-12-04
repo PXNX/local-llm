@@ -210,3 +210,14 @@ mod tests {
         assert!(old_stores(&paths, &dir.join("sub"), &home, |_| None, prev).iter().all(|s| s.from != dir));
     }
 }
+
+
+/// Path to the Rust workflow/tools binary.
+pub fn tools_bin(root: &Path) -> PathBuf {
+    let name = if cfg!(windows) { "local-llm-tools.exe" } else { "local-llm-tools" };
+    let release = root.join("tools").join("target").join("release").join(name);
+    if release.is_file() { return release; }
+    let debug = root.join("tools").join("target").join("debug").join(name);
+    if debug.is_file() { return debug; }
+    release
+}

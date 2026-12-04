@@ -89,12 +89,6 @@ impl Provider {
     }
 }
 
-/// OpenCode 2, built by `opencode-wrap\install-opencode2.bat` (opencode-wrap starts it).
-pub fn opencode2_installed() -> bool {
-    std::env::var_os("USERPROFILE")
-        .map(std::path::PathBuf::from)
-        .is_some_and(|home| home.join(".opencode2").join("bin").join("opencode.exe").is_file())
-}
 
 /// How the flows reach the vision LLM (from `.env`).
 pub struct Llm {
@@ -246,7 +240,26 @@ pub enum FlowId {
     Editor,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub enum Category { Create, Edit, Publish, Tools }
+
+impl Category {
+    pub fn label(self) -> &'static str { match self { Category::Create=>"Create", Category::Edit=>"Edit Video", Category::Publish=>"Publish", Category::Tools=>"Tools" } }
+    pub const ALL: [Category; 4] = [Category::Create, Category::Edit, Category::Publish, Category::Tools];
+}
+
 impl FlowId {
+    pub fn category(self) -> Category {
+        match self {
+            FlowId::Stickers|FlowId::Animate|FlowId::Caricatures|FlowId::Objects|FlowId::Img2Video|FlowId::Characters|FlowId::Top5|FlowId::Comedy|FlowId::SoundFx|FlowId::Vectorize => Category::Create,
+            FlowId::Editor|FlowId::Trim|FlowId::Merge|FlowId::Transform|FlowId::Speed|FlowId::Overlay|FlowId::Adjust|FlowId::AudioEdit|FlowId::Compare|FlowId::Slideshow|FlowId::Extract => Category::Edit,
+            FlowId::VideoProd|FlowId::Thumbnail|FlowId::Captions|FlowId::Localize|FlowId::SocialExport|FlowId::Chapters|FlowId::Podcast|FlowId::Gallery|FlowId::Storyboard => Category::Publish,
+            FlowId::BrandKit|FlowId::AssetLibrary|FlowId::Pipeline|FlowId::MediaQa|FlowId::AudioMix => Category::Tools,
+        }
+    }
+    pub fn featured(self) -> bool {
+        matches!(self, FlowId::Editor|FlowId::Img2Video|FlowId::Stickers|FlowId::Animate|FlowId::Comedy|FlowId::VideoProd|FlowId::Captions|FlowId::Thumbnail|FlowId::SocialExport|FlowId::Podcast)
+    }
     pub fn icon(self) -> crate::icons::Icon {
         use crate::icons::*;
         match self {

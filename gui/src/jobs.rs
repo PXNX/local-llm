@@ -322,19 +322,14 @@ fn run(ctx: &egui::Context, h: &JobHandle, l: Launch) -> State {
         }
     }
     if !l.python.is_file() {
-        return State::Failed(format!("{} not found - run setup.bat first (Settings > Run setup.bat)", l.python.display()));
+        return State::Failed(format!("{} not found - run Setup from Settings first", l.python.display()));
     }
 
     let mut cmd = Command::new(&l.python);
     cmd.arg("-s").current_dir(&l.root).env("PYTHONUTF8", "1").env("PYTHONIOENCODING", "utf-8").env("PYTHONUNBUFFERED", "1");
     cmd.envs(crate::paths::current_env());
     let script_path = &l.script;
-    let child = if script_path.to_str().unwrap_or("").ends_with(".bat") {
-        // Execute .bat file via cmd.exe to ensure background execution (for tray icon effect)
-        cmd.arg("cmd").arg("/C").arg(script_path.to_str().unwrap()).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
-        sys::hide_window(&mut cmd);
-        cmd.spawn()
-    } else if l.console {
+    let child = if l.console {
         cmd.arg(l.root.join("common").join("console_run.py")).arg(script_path).args(&l.args);
         sys::new_console(&mut cmd);
         log_mut("[gui  ] running in its own console window (type the Telegram login there if asked)".into());
