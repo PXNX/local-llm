@@ -120,6 +120,8 @@ pub struct App {
     anim: crate::anim::AnimState,
     flow_search: String,
     show_all_flows: bool,
+    editor_plan: Vec<String>,
+    editor_timeline: Vec<String>,
 }
 
 #[derive(Default)]
@@ -181,6 +183,8 @@ impl App {
             anim: crate::anim::AnimState::default(),
             flow_search: String::new(),
             show_all_flows: false,
+            editor_plan: Vec::new(),
+            editor_timeline: Vec::new(),
             mcp_servers: Vec::new(),
             mcp_name: String::new(),
             mcp_command: String::new(),

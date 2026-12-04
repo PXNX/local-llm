@@ -73,6 +73,50 @@ impl App {
             });
             ui.add_space(8.0);
             ui::card(ui, |ui| {
+                ui::card_title(ui, icons::PLAYLIST_PLAY, "Timeline / sequence", Some("simple plan for this edit"));
+                ui.horizontal_wrapped(|ui| {
+                    if ui::button(ui, icons::PLUS, "Add clip marker").clicked() { self.editor_timeline.push(format!("Clip {}: source segment", self.editor_timeline.len()+1)); }
+                    if ui::button(ui, icons::CLOSE, "Clear").clicked() { self.editor_timeline.clear(); }
+                });
+                if self.editor_timeline.is_empty() { ui.label(RichText::new("No clips yet. Add markers or import media.").small().weak()); }
+                let mut remove = None;
+                for (i, item) in self.editor_timeline.iter().enumerate() {
+                    ui.horizontal(|ui| {
+                        ui.label(RichText::new(format!("{}", i+1)).small().weak());
+                        ui.label(item);
+                        if ui.small_button("Remove").clicked() { remove = Some(i); }
+                    });
+                }
+                if let Some(i) = remove { self.editor_timeline.remove(i); }
+            });
+            ui.add_space(8.0);
+            ui::card(ui, |ui| {
+                ui::card_title(ui, icons::ROBOT, "AI edit plan", Some("approval/auto/manual workflow"));
+                let mode = self.cfg.forms.editor.mode.clone();
+                ui.horizontal_wrapped(|ui| {
+                    if ui::button(ui, icons::ROBOT, "Generate AI suggestions").clicked() {
+                        self.editor_plan = vec![
+                            "Trim dead air at start/end".into(),
+                            "Normalize audio levels".into(),
+                            "Add captions and chapter markers".into(),
+                            "Apply color cleanup and gentle contrast".into(),
+                            "Export master + social cut".into(),
+                        ];
+                        if mode == "auto" { self.notify("Auto mode: suggestions generated and marked ready to run.".to_string(), false); }
+                        else { self.notify("Suggestions generated. Review before running.".to_string(), false); }
+                    }
+                    if mode != "auto" && ui::button(ui, icons::CHECK_CIRCLE, "Approve plan").clicked() {
+                        self.notify("Plan approved. Open the editor/export actions when ready.".to_string(), false);
+                    }
+                    if ui::button(ui, icons::PLAY, "Run selected workflow").clicked() { self.select(Page::Flow(FlowId::Editor)); }
+                });
+                if self.editor_plan.is_empty() { ui.label(RichText::new("No AI plan yet.").small().weak()); }
+                for step in &self.editor_plan {
+                    ui.horizontal(|ui| { ui.label("•"); ui.label(step); });
+                }
+            });
+            ui.add_space(8.0);
+            ui::card(ui, |ui| {
                 ui::card_title(ui, icons::HISTORY, "Recent exports / runs", Some("this workspace"));
                 let mut any = false;
                 for e in self.cfg.run_history.iter().take(8) {
