@@ -133,3 +133,13 @@ fn editor_studio_layout_renders_headless() {
     harness.run();
     assert!(play_clicked.get());
 }
+
+
+#[test]
+fn split_clip_seconds_works() {
+    use crate::app::split_clip_seconds;
+    let (a,b) = split_clip_seconds(10.0, 0.5).unwrap();
+    assert!((a-5.0).abs() < 0.01);
+    assert!((b-5.0).abs() < 0.01);
+    assert!(split_clip_seconds(0.8, 0.5).is_none());
+}

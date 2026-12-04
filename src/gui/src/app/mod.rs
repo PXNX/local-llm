@@ -131,6 +131,7 @@ pub struct App {
     editor_zoom: f32,
     editor_playing: bool,
     editor_snap_flash: f32,
+    editor_select_pulse: f32,
     export_queue: Vec<ExportJob>,
     editor_auto_export: bool,
 }
@@ -221,6 +222,7 @@ impl App {
             editor_zoom: 1.0,
             editor_playing: false,
             editor_snap_flash: 0.0,
+            editor_select_pulse: 0.0,
             export_queue: Vec::new(),
             editor_auto_export: true,
             mcp_servers: Vec::new(),
@@ -956,6 +958,21 @@ fn copy_dir_all(src: &std::path::Path, dst: &std::path::Path) -> std::io::Result
 }
 
 pub fn clamp_clip_seconds(s:f32)->f32{ s.clamp(0.5,120.0) }
+
+pub fn split_clip_seconds(seconds: f32, ratio: f32) -> Option<(f32, f32)> {
+    let ratio = ratio.clamp(0.1, 0.9);
+    if seconds < 1.0 { return None; }
+    let left = (seconds * ratio).max(0.5);
+    let right = (seconds - left).max(0.5);
+    if (left + right - seconds).abs() > 0.01 {
+        // adjust to preserve total
+        let left = clamp_clip_seconds(seconds * ratio);
+        let right = clamp_clip_seconds(seconds - left);
+        if left < 0.5 || right < 0.5 { return None; }
+        return Some((left, right));
+    }
+    Some((left, right))
+}
 
 pub fn trim_seconds(seconds: f32, delta_seconds: f32) -> f32 {
     clamp_clip_seconds(seconds + delta_seconds)

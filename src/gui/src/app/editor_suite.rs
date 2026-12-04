@@ -186,6 +186,27 @@ impl App {
                     ui::card_title(ui, icons::PLAYLIST_PLAY, "Timeline", Some("sequence"));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if ui.small_button("Clear").clicked() { self.editor_timeline.clear(); self.editor_selected_clip=None; self.editor_playing=false; self.editor_playhead=0.0; self.editor_playhead_target=0.0; }
+                        if ui.small_button("Duplicate").clicked() {
+                            if let Some(i)=self.editor_selected_clip && let Some(c)=self.editor_timeline.get(i).cloned() {
+                                self.editor_timeline.insert((i+1).min(self.editor_timeline.len()), c);
+                                self.editor_selected_clip = Some(i+1);
+                                self.editor_select_pulse = 1.0;
+                            }
+                        }
+                        if ui.small_button("Split").clicked() {
+                            if let Some(i)=self.editor_selected_clip && let Some(c)=self.editor_timeline.get(i).cloned() {
+                                // compute ratio from playhead within clip
+                                let mut start = 0.0f32;
+                                for (idx, cc) in self.editor_timeline.iter().enumerate() { if idx==i { break; } start += cc.seconds.max(0.5); }
+                                let local = (self.editor_playhead * total - start) / c.seconds.max(0.5);
+                                if let Some((a,b)) = crate::app::split_clip_seconds(c.seconds, local) {
+                                    self.editor_timeline[i].seconds = a;
+                                    self.editor_timeline.insert(i+1, crate::app::EditorClip { name: format!("{}b", c.name), seconds: b });
+                                    self.editor_selected_clip = Some(i+1);
+                                    self.editor_select_pulse = 1.0;
+                                }
+                            }
+                        }
                         if ui.small_button("+ Clip").clicked() { self.editor_timeline.push(crate::app::EditorClip { name: format!("Clip {}", self.editor_timeline.len()+1), seconds: 5.0 }); }
                         if ui.small_button("Fit").clicked() { self.editor_zoom = 1.0; }
                         if ui.small_button("+Zoom").clicked() { self.editor_zoom = (self.editor_zoom + 0.25).min(3.0); }
@@ -227,13 +248,16 @@ impl App {
                     let mut x0 = rect.left();
                     let mut clicked_clip = None;
                     let mut trim_delta: Option<(usize,f32)> = None;
+                    if self.editor_select_pulse > 0.0 { self.editor_select_pulse = (self.editor_select_pulse - dt*2.8).max(0.0); }
                     for (i, clip) in self.editor_timeline.iter().enumerate() {
                         let w = rect.width() * (clip.seconds.max(0.5) / total);
                         let r = egui::Rect::from_min_size(egui::pos2(x0 + 2.0, rect.top()+24.0), egui::vec2((w - 4.0).max(24.0), rect.height()-34.0));
                         let selected = self.editor_selected_clip == Some(i);
+                        let pulse = if selected { self.editor_select_pulse } else { 0.0 };
                         let c = if i % 2 == 0 { accent() } else { green() };
-                        painter.rect_filled(r, 8.0, c.gamma_multiply(if selected {0.42}else{0.24}));
-                        painter.rect_stroke(r, 8.0, egui::Stroke::new(if selected {2.0}else{1.0}, c.gamma_multiply(if selected{1.0}else{0.8})), egui::StrokeKind::Inside);
+                        let rr = if pulse > 0.0 { r.expand(pulse*2.0) } else { r };
+                        painter.rect_filled(rr, 8.0, c.gamma_multiply(if selected {0.42 + pulse*0.12}else{0.24}));
+                        painter.rect_stroke(rr, 8.0, egui::Stroke::new(if selected {2.0 + pulse*1.5}else{1.0}, c.gamma_multiply(if selected{1.0}else{0.8})), egui::StrokeKind::Inside);
                         painter.text(r.left_top()+egui::vec2(8.0,6.0), egui::Align2::LEFT_TOP, clip.name.clone(), egui::FontId::proportional(12.0), text());
                         painter.text(r.left_top()+egui::vec2(8.0,24.0), egui::Align2::LEFT_TOP, format!("{:.1}s", clip.seconds), egui::FontId::monospace(10.0), muted());
                         // trim handle
@@ -257,7 +281,7 @@ impl App {
                         x0 += w;
                     }
                     if let Some((i,d)) = trim_delta && let Some(c)=self.editor_timeline.get_mut(i) { c.seconds = crate::app::trim_seconds(c.seconds, d); }
-                    if let Some(i) = clicked_clip { self.editor_selected_clip = Some(i); }
+                    if let Some(i) = clicked_clip { self.editor_selected_clip = Some(i); self.editor_select_pulse = 1.0; }
 
                     // playhead
                     let x = rect.left() + rect.width() * self.editor_playhead;
