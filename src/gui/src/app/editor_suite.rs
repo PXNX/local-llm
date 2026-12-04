@@ -78,6 +78,25 @@ impl App {
                     if ui::button(ui, icons::PLUS, "Add clip marker").clicked() { self.editor_timeline.push(format!("Clip {}: source segment", self.editor_timeline.len()+1)); }
                     if ui::button(ui, icons::CLOSE, "Clear").clicked() { self.editor_timeline.clear(); }
                 });
+                // animated playhead / preview strip
+                let (rect, _) = ui.allocate_exact_size(egui::vec2(ui.available_width().min(720.0), 44.0), egui::Sense::hover());
+                let painter = ui.painter_at(rect);
+                painter.rect_filled(rect, 8.0, ui.visuals().extreme_bg_color);
+                let n = self.editor_timeline.len().max(1);
+                let w = rect.width() / n as f32;
+                for i in 0..n {
+                    let r = egui::Rect::from_min_size(rect.min + egui::vec2(i as f32 * w + 2.0, 4.0), egui::vec2(w - 4.0, rect.height()-8.0));
+                    let c = if i % 2 == 0 { ui::accent() } else { ui::green() };
+                    painter.rect_filled(r, 6.0, c.gamma_multiply(0.25));
+                    painter.rect_stroke(r, 6.0, egui::Stroke::new(1.0, c.gamma_multiply(0.7)), egui::StrokeKind::Inside);
+                }
+                let t = ui.input(|i| i.time) as f32;
+                let speed = if self.cfg.forms.editor.mode == "auto" { 0.18 } else { 0.08 };
+                let phase = (t * speed) % 1.0;
+                let x = rect.left() + rect.width() * phase;
+                painter.line_segment([egui::pos2(x, rect.top()+2.0), egui::pos2(x, rect.bottom()-2.0)], egui::Stroke::new(2.0, ui::amber()));
+                painter.circle_filled(egui::pos2(x, rect.top()+5.0), 4.0, ui::amber());
+                ui.ctx().request_repaint_after(std::time::Duration::from_millis(16));
                 if self.editor_timeline.is_empty() { ui.label(RichText::new("No clips yet. Add markers or import media.").small().weak()); }
                 let mut remove = None;
                 for (i, item) in self.editor_timeline.iter().enumerate() {
