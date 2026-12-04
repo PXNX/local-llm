@@ -63,6 +63,8 @@
 - 2026-12-03: Released v0.4.0 (Asset Library, Podcast/Voiceover, tile hover animation).
 
 
+- [x] **Video editing suite** - Trim/Cut, Merge/Concat, Transform, Speed/Reverse, Text/Overlay, Color/Filters, Audio Edit flows + scripts + bats + tests.
+
 ## Rust services
 
 - [x] `tools/` Rust CLI crate with asset-scan, media-qa, chapters, gallery services.
