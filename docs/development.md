@@ -33,7 +33,7 @@ ComfyUI_windows_portable\python_embeded\python.exe -m py_compile <files>
 - Commit feature-by-feature.
 - Commit only your own changes.
 - Follow `type(scope): summary` messages.
-- Author/committer: `PXNX <loool1912@web.de>`.
+- Author/committer: `PXNX <PXNX@users.noreply.github.com>`.
 
 ## Releases
 

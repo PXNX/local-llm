@@ -79,3 +79,4 @@ workflows/*/downloads/
 workflows/*/emoji_cache/
 workflows/*/cache/
 workflows/*/videos/
+workflows/*/scores.json

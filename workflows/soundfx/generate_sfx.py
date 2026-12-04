@@ -236,8 +236,8 @@ def main():
     ap.add_argument("--count", type=int, default=3, help="variations per sound (default 3)")
     ap.add_argument("--seed", type=int, default=0, help="base random seed")
     ap.add_argument("--out", default=str(Path(__file__).parent / "out"), help="output folder")
-    ap.add_argument("--voice", default=r"C:\Users\meli\Downloads\wav.wav",
-                     help="source clip for the Slava Ukraini voice line (16-bit PCM wav)")
+    ap.add_argument("--voice", default="",
+                     help="optional source clip for the Slava Ukraini voice line (16-bit PCM wav)")
     ap.add_argument("--speech", action="append", default=[], metavar="PATH",
                      help="clip (mp3/wav/...) to strip down to speech only, written as "
                           "<name>_speech.wav; repeatable. With --speech, only these are processed.")
