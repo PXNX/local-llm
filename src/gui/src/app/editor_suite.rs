@@ -239,6 +239,12 @@ impl App {
                             }
                         if ui.small_button("+ Clip").clicked() { self.editor_timeline.push(crate::app::EditorClip { name: format!("Clip {}", self.editor_timeline.len()+1), seconds: 5.0, speed: 1.0, muted: false, solo: false }); }
                         if ui.small_button("Fit").clicked() { self.editor_zoom = 1.0; }
+                        if ui.small_button("Sel").on_hover_text("Zoom to selected clip").clicked() {
+                            if let Some(i)=self.editor_selected_clip && let Some(c)=self.editor_timeline.get(i) {
+                                let frac = (c.seconds.max(0.5)/total).clamp(0.05, 1.0);
+                                self.editor_zoom = (0.6/frac).clamp(0.5, 3.0);
+                            }
+                        }
                         if ui.small_button("+Zoom").clicked() { self.editor_zoom = (self.editor_zoom + 0.25).min(3.0); }
                         if ui.small_button("-Zoom").clicked() { self.editor_zoom = (self.editor_zoom - 0.25).max(0.5); }
                         ui.label(RichText::new(format!("{} clips • {} • {:.0}%", self.editor_timeline.len(), format_timecode(total), self.editor_zoom*100.0)).small().color(muted()));
