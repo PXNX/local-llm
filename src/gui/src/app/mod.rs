@@ -122,6 +122,9 @@ pub struct App {
     show_all_flows: bool,
     editor_plan: Vec<String>,
     editor_timeline: Vec<EditorClip>,
+    /// Files in the workspace's assets folder, refreshed lazily by the media bin.
+    editor_media: Vec<(String, u64)>,
+    editor_media_at: Option<Instant>,
     editor_playhead: f32,
     editor_playhead_target: f32,
     editor_playhead_vel: f32,
@@ -224,6 +227,8 @@ impl App {
             show_all_flows: false,
             editor_plan: Vec::new(),
             editor_timeline: Vec::new(),
+            editor_media: Vec::new(),
+            editor_media_at: None,
             editor_playhead: 0.0,
             editor_playhead_target: 0.0,
             editor_playhead_vel: 0.0,
@@ -640,38 +645,18 @@ impl App {
 
         let mut clicked = None;
         let current = self.cfg.page;
-        let nav_item = |ui: &mut egui::Ui, clicked: &mut Option<Page>, icon: icons::Icon, label: &str, page: Page, current: Page| {
-            let selected = std::mem::discriminant(&current) == std::mem::discriminant(&page) && matches!(page, Page::Home|Page::Studio|Page::EditorSuite|Page::Queue|Page::Coding|Page::Models|Page::Settings|Page::Preferences);
-            let text = if selected { RichText::new(label).color(theme::text()) } else { RichText::new(label).color(theme::muted()) };
-            let resp = egui::Frame::new().fill(if selected { theme::surface() } else { Color32::TRANSPARENT }).corner_radius(8).inner_margin(egui::Margin::symmetric(10, 8)).show(ui, |ui| {
-                ui.horizontal(|ui| {
-                    ui.set_width(ui.available_width());
-                    let color = if selected { ui::accent() } else { theme::muted() };
-                    ui.add(icon.image(17.0, color));
-                    let r = ui.selectable_label(selected, text);
-                    if selected {
-                        let bar = egui::Rect::from_min_size(egui::pos2(ui.min_rect().left() - 8.0, ui.min_rect().center().y - 8.0), egui::vec2(3.0, 16.0));
-                        ui.painter().rect_filled(bar, 2.0, ui::accent());
-                    }
-                    r
-                }).inner
-            }).inner;
-            let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
-            let t = ui.ctx().animate_bool(resp.id.with("hover"), resp.hovered() || selected);
-            if t > 0.01 {
-                let c = ui::accent();
-                let bg = if selected { theme::surface() } else { Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), (10.0 * t) as u8) };
-                ui.painter().rect_filled(resp.rect.expand(1.0), 8.0, bg);
+        for (icon, label, page) in [
+            (icons::HOME, "Home", Page::Home),
+            (icons::MOVIE_OPEN_PLAY, "Video Editor", Page::EditorSuite),
+            (icons::WRENCH, "Studio", Page::Studio),
+            (icons::PLAYLIST_PLAY, "Queue", Page::Queue),
+            (icons::DATABASE, "Models", Page::Models),
+            (icons::COG, "Preferences / Setup", Page::Preferences),
+        ] {
+            if Self::nav_row(ui, icon, label, self.cfg.page == page, false).clicked() {
+                clicked = Some(page);
             }
-            if resp.clicked() { *clicked = Some(page); }
-        };
-
-        nav_item(ui, &mut clicked, icons::HOME, "Home", Page::Home, current);
-        nav_item(ui, &mut clicked, icons::MOVIE_OPEN_PLAY, "Video Editor", Page::EditorSuite, current);
-        nav_item(ui, &mut clicked, icons::WRENCH, "Studio", Page::Studio, current);
-        nav_item(ui, &mut clicked, icons::PLAYLIST_PLAY, "Queue", Page::Queue, current);
-        nav_item(ui, &mut clicked, icons::DATABASE, "Models", Page::Models, current);
-        nav_item(ui, &mut clicked, icons::COG, "Preferences / Setup", Page::Preferences, current);
+        }
 
         ui.add_space(8.0);
         ui.separator();
@@ -685,33 +670,61 @@ impl App {
             if let Some(r) = self.running && !quick.contains(&r) { quick.insert(0, r); }
             for id in quick.into_iter().take(10) {
                 let selected = current == Page::Flow(id);
-                let label = self.cfg.forms.get(id).title();
-                let text = if selected { RichText::new(label).color(theme::text()) } else { RichText::new(label).color(theme::muted()) };
-                let resp = egui::Frame::new().fill(Color32::TRANSPARENT).inner_margin(egui::Margin::symmetric(10, 5)).show(ui, |ui| {
-                    ui.horizontal(|ui| {
-                        ui.set_width(ui.available_width());
-                        let color = if selected { ui::accent() } else { theme::muted() };
-                        ui.add(id.icon().image(15.0, color));
-                        let r = ui.selectable_label(selected, text);
-                        if self.running == Some(id) { ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| { ui::dot_pulse(ui, ui::green()); }); }
-                        r
-                    }).inner
-                }).inner;
-                let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
-                let t = ui.ctx().animate_bool(resp.id.with("hover"), resp.hovered() || selected);
-                if t > 0.01 { let c = ui::accent(); ui.painter().rect_filled(resp.rect.expand(1.0), 6.0, Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), (10.0 * t) as u8)); }
-                if resp.clicked() { clicked = Some(Page::Flow(id)); }
+                let busy = self.running == Some(id);
+                if Self::nav_row(ui, id.icon(), self.cfg.forms.get(id).title(), selected, busy).clicked() {
+                    clicked = Some(Page::Flow(id));
+                }
             }
             ui.add_space(8.0);
             if ui.small_button("Browse all workflows…").clicked() { clicked = Some(Page::Studio); }
             ui.add_space(10.0);
             ui.separator();
             ui.add_space(6.0);
-            nav_item(ui, &mut clicked, icons::ROBOT, "Coding / LLM", Page::Coding, current);
+            if Self::nav_row(ui, icons::ROBOT, "Coding / LLM", self.cfg.page == Page::Coding, false).clicked() {
+                clicked = Some(Page::Coding);
+            }
             ui.add_space(8.0);
             self.nav_footer(ui);
         });
         if let Some(p) = clicked { self.select(p); }
+    }
+
+    /// One sidebar row, painted at an exact size so long labels can never push the rail around.
+    fn nav_row(ui: &mut egui::Ui, icon: icons::Icon, label: &str, selected: bool, busy: bool) -> egui::Response {
+        let w = ui.available_width();
+        let (rect, resp) = ui.allocate_exact_size(egui::vec2(w, 30.0), egui::Sense::click());
+        let t = ui.ctx().animate_bool(resp.id.with("hover"), resp.hovered() || selected);
+        let p = ui.painter();
+        if t > 0.01 || selected {
+            let c = ui::accent();
+            let bg = if selected {
+                theme::surface()
+            } else {
+                Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), (18.0 * t) as u8)
+            };
+            p.rect_filled(rect, 8.0, bg);
+        }
+        if selected {
+            let bar = egui::Rect::from_min_size(egui::pos2(rect.left() + 2.0, rect.center().y - 8.0), egui::vec2(3.0, 16.0));
+            p.rect_filled(bar, 2.0, ui::accent());
+        }
+        let active = selected || resp.hovered();
+        let color = if active { ui::accent() } else { theme::muted() };
+        icon.image(16.0, color).paint_at(ui, egui::Rect::from_center_size(egui::pos2(rect.left() + 20.0, rect.center().y), egui::vec2(16.0, 16.0)));
+        let text_color = if active { theme::text() } else { theme::muted() };
+        p.text(
+            egui::pos2(rect.left() + 36.0, rect.center().y),
+            egui::Align2::LEFT_CENTER,
+            label,
+            egui::FontId::proportional(13.5),
+            text_color,
+        );
+        if busy {
+            let a = 0.55 + 0.45 * (ui.input(|i| i.time) as f32 * 4.0).sin();
+            p.circle_filled(egui::pos2(rect.right() - 14.0, rect.center().y), 4.0, green().gamma_multiply(a));
+            ui.ctx().request_repaint_after(Duration::from_millis(80));
+        }
+        resp.on_hover_cursor(egui::CursorIcon::PointingHand)
     }
 
     /// Bottom of the sidebar: what the local model is doing, and how it is tuned.
@@ -1107,15 +1120,20 @@ impl eframe::App for App {
         }
 
         let dropped: Vec<PathBuf> = ui.ctx().input(|i| i.raw.dropped_files.iter().map(|f| f.path().to_path_buf()).collect());
+
+        if self.repo.is_none() {
+            if let Some(dir) = dropped.iter().find(|p| p.is_dir()).cloned() {
+                self.open_workspace_dir(dir);
+                return;
+            }
+            egui::CentralPanel::default().show(ui, |ui| self.setup_screen(ui));
+            return;
+        }
+
         if !dropped.is_empty()
             && let Page::Flow(id) = self.cfg.page
         {
             self.cfg.forms.get_mut(id).drop_files(dropped);
-        }
-
-        if self.repo.is_none() {
-            egui::CentralPanel::default().show(ui, |ui| self.setup_screen(ui));
-            return;
         }
 
         let top = egui::Frame::new()
