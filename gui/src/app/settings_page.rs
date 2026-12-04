@@ -881,10 +881,15 @@ impl App {
     pub(super) fn run_setup_bat(&mut self) {
         let Some(r) = &self.repo else { return };
         let root = r.paths.root.clone();
-        let mut cmd = Command::new("cmd");
-        cmd.arg("/C").arg(root.join("setup.bat")).current_dir(&root);
+        let tool = crate::paths::tools_bin(&root);
+        if !tool.is_file() {
+            self.notify(format!("{} not found - build local-llm-tools first", tool.display()), true);
+            return;
+        }
+        let mut cmd = Command::new(tool);
+        cmd.arg("setup").current_dir(&root);
         sys::new_console(&mut cmd);
-        self.launch_once("setup", &mut cmd, "setup.bat");
+        self.launch_once("setup", &mut cmd, "local-llm-tools setup");
     }
 
     fn desktop_shortcut_button(&mut self, ui: &mut egui::Ui, root: &std::path::Path) {
