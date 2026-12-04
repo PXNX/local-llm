@@ -119,16 +119,22 @@ impl App {
                 if moving || resp.dragged() { ui.ctx().request_repaint_after(std::time::Duration::from_millis(16)); }
                 if self.editor_timeline.is_empty() { ui.label(RichText::new("No clips yet. Add clips, then drag/scrub the playhead.").small().weak()); }
                 let mut remove = None;
+                let mut move_up = None;
+                let mut move_down = None;
                 for (i, clip) in self.editor_timeline.iter_mut().enumerate() {
                     ui.horizontal(|ui| {
                         ui.label(RichText::new(format!("{}", i+1)).small().weak());
                         ui.label(&clip.name);
-                        if ui.small_button("-0.5s").clicked() { clip.seconds = (clip.seconds - 0.5).max(0.5); }
-                        if ui.small_button("+0.5s").clicked() { clip.seconds = (clip.seconds + 0.5).min(120.0); }
+                        if ui.small_button("↑").clicked() && i>0 { move_up = Some(i); }
+                        if ui.small_button("↓").clicked() { move_down = Some(i); }
+                        if ui.small_button("-0.5s").clicked() { clip.seconds = crate::app::clamp_clip_seconds(clip.seconds - 0.5); }
+                        if ui.small_button("+0.5s").clicked() { clip.seconds = crate::app::clamp_clip_seconds(clip.seconds + 0.5); }
                         ui.label(RichText::new(format!("{:.1}s", clip.seconds)).small().weak());
                         if ui.small_button("Remove").clicked() { remove = Some(i); }
                     });
                 }
+                if let Some(i) = move_up { self.editor_timeline.swap(i, i-1); }
+                if let Some(i) = move_down { if i+1 < self.editor_timeline.len() { self.editor_timeline.swap(i, i+1); } }
                 if let Some(i) = remove { self.editor_timeline.remove(i); }
             });
             ui.add_space(8.0);
@@ -145,8 +151,27 @@ impl App {
                 if p > 0.001 { ui.ctx().request_repaint_after(std::time::Duration::from_millis(16)); }
                 ui.horizontal_wrapped(|ui| {
                     if ui::button(ui, icons::PLAY, "Render preview").clicked() { self.editor_playhead_target = 1.0; self.notify("Preview render started (mock/live UI animation).".to_string(), false); }
-                    if ui::button(ui, icons::CHECK_CIRCLE, "Export").clicked() { self.select(Page::Flow(FlowId::Editor)); }
+                    if ui::button(ui, icons::PLUS, "Queue export").clicked() {
+                        self.export_queue.push(crate::app::ExportJob { name: format!("Export {}", self.export_queue.len()+1), state: crate::app::ExportState::Queued, progress: 0.0 });
+                    }
+                    if ui::button(ui, icons::CHECK_CIRCLE, "Open editor flow").clicked() { self.select(Page::Flow(FlowId::Editor)); }
                 });
+                if !self.export_queue.is_empty() {
+                    ui.add_space(6.0);
+                    ui.label(RichText::new("Export queue").small().strong());
+                    let mut advance = None;
+                    for (i, job) in self.export_queue.iter_mut().enumerate() {
+                        if job.state == crate::app::ExportState::Rendering { job.progress = (job.progress + ui.input(|inp| inp.stable_dt)*0.25).min(1.0); if job.progress >= 1.0 { job.state = crate::app::ExportState::Done; } ui.ctx().request_repaint_after(std::time::Duration::from_millis(16)); }
+                        ui.horizontal(|ui| {
+                            ui.label(&job.name);
+                            let (label,color) = match job.state { crate::app::ExportState::Queued => ("queued", ui::amber()), crate::app::ExportState::Rendering => ("rendering", ui::accent()), crate::app::ExportState::Done => ("done", ui::green()) };
+                            ui.colored_label(color, label);
+                            ui.add(egui::ProgressBar::new(job.progress).desired_width(120.0));
+                            if job.state == crate::app::ExportState::Queued && ui.small_button("Start").clicked() { advance = Some(i); }
+                        });
+                    }
+                    if let Some(i) = advance { if let Some(j)=self.export_queue.get_mut(i) { j.state = crate::app::ExportState::Rendering; j.progress = 0.02; } }
+                }
             });
             ui.add_space(8.0);
             ui::card(ui, |ui| {
