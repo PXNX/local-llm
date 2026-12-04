@@ -187,7 +187,10 @@ impl App {
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if ui.small_button("Clear").clicked() { self.editor_timeline.clear(); self.editor_selected_clip=None; self.editor_playing=false; self.editor_playhead=0.0; self.editor_playhead_target=0.0; }
                         if ui.small_button("+ Clip").clicked() { self.editor_timeline.push(crate::app::EditorClip { name: format!("Clip {}", self.editor_timeline.len()+1), seconds: 5.0 }); }
-                        ui.label(RichText::new(format!("{} clips • {}", self.editor_timeline.len(), format_timecode(total))).small().color(muted()));
+                        if ui.small_button("Fit").clicked() { self.editor_zoom = 1.0; }
+                        if ui.small_button("+Zoom").clicked() { self.editor_zoom = (self.editor_zoom + 0.25).min(3.0); }
+                        if ui.small_button("-Zoom").clicked() { self.editor_zoom = (self.editor_zoom - 0.25).max(0.5); }
+                        ui.label(RichText::new(format!("{} clips • {} • {:.0}%", self.editor_timeline.len(), format_timecode(total), self.editor_zoom*100.0)).small().color(muted()));
                     });
                 });
                 let timeline_w = (ui.available_width() * self.editor_zoom).max(ui.available_width());
@@ -215,7 +218,9 @@ impl App {
                             let mut np = ((pos.x - rect.left()) / rect.width()).clamp(0.0, 1.0);
                             let mut marks = vec![0.0,1.0]; let mut acc=0.0;
                             for c in &self.editor_timeline { acc += c.seconds.max(0.5)/total; marks.push(acc.clamp(0.0,1.0)); }
+                            let before = np;
                             if self.editor_snap { np = crate::app::snap_playhead(np, &marks, 0.015); }
+                            if (np - before).abs() > 0.0001 { self.editor_snap_flash = 1.0; }
                             self.editor_playhead_target = np; self.editor_playhead_vel *= 0.35; self.editor_playing = false;
                         }
 
@@ -257,6 +262,10 @@ impl App {
                     // playhead
                     let x = rect.left() + rect.width() * self.editor_playhead;
                     let wobble = (self.editor_playhead_vel.abs()*1.5).min(3.0);
+                    if self.editor_snap_flash > 0.0 {
+                        painter.circle_stroke(egui::pos2(x, rect.top()+8.0), 12.0 + (1.0-self.editor_snap_flash)*10.0, egui::Stroke::new(2.0, green().gamma_multiply(self.editor_snap_flash*0.7)));
+                        self.editor_snap_flash = (self.editor_snap_flash - dt*3.5).max(0.0);
+                    }
                     painter.line_segment([egui::pos2(x, rect.top()), egui::pos2(x, rect.bottom())], egui::Stroke::new(2.0, amber()));
                     painter.circle_filled(egui::pos2(x, rect.top()+8.0), 5.0 + wobble, amber());
                     painter.circle_stroke(egui::pos2(x, rect.top()+8.0), 8.0 + wobble, egui::Stroke::new(1.0, amber().gamma_multiply(0.35)));

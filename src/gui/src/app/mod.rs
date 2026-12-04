@@ -130,6 +130,7 @@ pub struct App {
     editor_trim_drag: Option<usize>,
     editor_zoom: f32,
     editor_playing: bool,
+    editor_snap_flash: f32,
     export_queue: Vec<ExportJob>,
     editor_auto_export: bool,
 }
@@ -219,6 +220,7 @@ impl App {
             editor_trim_drag: None,
             editor_zoom: 1.0,
             editor_playing: false,
+            editor_snap_flash: 0.0,
             export_queue: Vec::new(),
             editor_auto_export: true,
             mcp_servers: Vec::new(),
