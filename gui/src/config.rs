@@ -7,6 +7,8 @@ use crate::flows::{FlowId, Forms};
 
 #[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Page {
+    /// browse workflows by category
+    Studio,
     Flow(FlowId),
     /// running, waiting and recently finished runs
     Queue,
@@ -14,7 +16,7 @@ pub enum Page {
     Coding,
     Models,
     Settings,
-    /// also where an unknown saved page (older versions) lands
+    /// overview: quick start + status; also where an unknown saved page lands
     #[serde(other)]
     Home,
 }
@@ -58,6 +60,9 @@ pub struct Config {
     /// Speed factor from benchmark (1.0 = baseline), used to scale ETA.
     #[serde(default = "default_speed_factor")]
     pub bench_speed_factor: f32,
+    /// Recently opened workspaces.
+    #[serde(default)]
+    pub recent_workspaces: Vec<String>,
 }
 
 fn default_speed_factor() -> f32 { 1.0 }
@@ -102,6 +107,7 @@ impl Default for Config {
             project_system_prompts: HashMap::new(),
             benchmarks: Vec::new(),
             bench_speed_factor: 1.0,
+            recent_workspaces: Vec::new(),
         }
     }
 }

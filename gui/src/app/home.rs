@@ -4,206 +4,155 @@ use eframe::egui::{self, RichText};
 
 use super::App;
 use crate::config::Page;
-use crate::flows::{FlowId, Provider};
-use crate::health;
+use crate::flows::FlowId;
 use crate::icons;
 use crate::models::Task;
 use crate::sys;
 use crate::ui::{self, amber, green};
 
 impl App {
-    /// Start page: the flows as tiles, what is still missing, how the machine is doing.
+    /// Start page: simple quick-start + status.
     pub(super) fn home_page(&mut self, ui: &mut egui::Ui) {
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
             ui::page_header(
                 ui,
                 icons::HOME,
-                "Start",
-                "Pick a flow below or in the sidebar. Anything a flow is missing is listed further down - one click fixes it.",
+                "Home",
+                "Start with a common workflow, or open Studio to browse everything. Setup issues are surfaced only when they matter.",
             );
             self.queue_summary(ui);
-            self.flow_tiles(ui);
+            self.quick_actions(ui);
+            ui.add_space(10.0);
+            self.featured_flows(ui);
             ui.add_space(12.0);
-            self.checklist(ui);
+            self.compact_setup(ui);
             ui.add_space(12.0);
             self.health_section(ui);
         });
     }
 
-    /// Every flow as a clickable card, two per row, with what it needs before it can run.
-    fn flow_tiles(&mut self, ui: &mut egui::Ui) {
+    pub(super) fn studio_page(&mut self, ui: &mut egui::Ui) {
+        egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+            ui::page_header(ui, icons::WRENCH, "Studio", "Browse workflows by category. Search when you know what you want; keep it simple when you don't.");
+            ui.horizontal(|ui| {
+                ui.label("Search:");
+                ui.add(egui::TextEdit::singleline(&mut self.flow_search).desired_width(260.0).hint_text("video editor, captions, stickers..."));
+                if ui.small_button("Clear").clicked() { self.flow_search.clear(); }
+                ui.checkbox(&mut self.show_all_flows, "Show advanced tools");
+            });
+            ui.add_space(8.0);
+            let q = self.flow_search.trim().to_lowercase();
+            let mut pick = None;
+            for cat in crate::flows::Category::ALL {
+                let mut ids: Vec<FlowId> = FlowId::ALL.iter().copied().filter(|id| id.category()==cat).collect();
+                if !q.is_empty() {
+                    ids.retain(|id| {
+                        let f = self.cfg.forms.get(*id);
+                        let hay = format!("{} {}", f.title(), f.blurb()).to_lowercase();
+                        hay.contains(&q)
+                    });
+                } else if !self.show_all_flows {
+                    ids.retain(|id| id.featured() || matches!(id, FlowId::Editor|FlowId::MediaQa|FlowId::AssetLibrary|FlowId::Pipeline|FlowId::BrandKit));
+                }
+                if ids.is_empty() { continue; }
+                ui.label(RichText::new(cat.label()).strong().size(15.0));
+                ui.add_space(4.0);
+                let gap = 10.0;
+                let width = ((ui.available_width() - gap) / 2.0).floor().max(220.0);
+                for row in ids.chunks(2) {
+                    ui.horizontal(|ui| {
+                        ui.spacing_mut().item_spacing.x = gap;
+                        for id in row {
+                            let (title, text) = { let f = self.cfg.forms.get(*id); (f.title(), f.blurb()) };
+                            let (env, models) = self.missing(&self.needs(*id));
+                            let missing = env.len() + models.len();
+                            let status = if missing == 0 { ("ready", green()) } else { ("setup needed", amber()) };
+                            let selected = self.cfg.page == Page::Flow(*id);
+                            if ui::tile(ui, width, id.icon(), title, text, Some(status), selected) { pick = Some(*id); }
+                        }
+                    });
+                    ui.add_space(gap);
+                }
+                ui.add_space(6.0);
+            }
+            if let Some(id) = pick { self.select(Page::Flow(id)); }
+        });
+    }
+
+    fn quick_actions(&mut self, ui: &mut egui::Ui) {
+        ui::card(ui, |ui| {
+            ui::card_title(ui, icons::PLAY, "Quick start", Some("common actions"));
+            ui.horizontal_wrapped(|ui| {
+                if ui::button(ui, icons::WRENCH, "Open Video Editor").clicked() { self.select(Page::Flow(FlowId::Editor)); }
+                if ui::button(ui, icons::MOVIE_OPEN_PLAY, "Create Image/Video").clicked() { self.select(Page::Flow(FlowId::Img2Video)); }
+                if ui::button(ui, icons::DOWNLOAD, "Models").clicked() { self.select(Page::Models); }
+                if ui::button(ui, icons::PLAYLIST_PLAY, "Queue").clicked() { self.select(Page::Queue); }
+                if ui::button(ui, icons::COG, "Settings").clicked() { self.select(Page::Settings); }
+            });
+        });
+    }
+
+    fn featured_flows(&mut self, ui: &mut egui::Ui) {
+        ui.label(RichText::new("Featured workflows").strong().size(15.0));
+        ui.add_space(4.0);
         let mut pick = None;
         let gap = 10.0;
-        let width = ((ui.available_width() - gap) / 2.0).floor().max(200.0);
-        for row in FlowId::ALL.chunks(2) {
+        let width = ((ui.available_width() - gap) / 2.0).floor().max(220.0);
+        let featured: Vec<FlowId> = FlowId::ALL.iter().copied().filter(|id| id.featured()).collect();
+        for row in featured.chunks(2) {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = gap;
                 for id in row {
-                    let (title, text) = {
-                        let form = self.cfg.forms.get(*id);
-                        (form.title(), form.blurb())
-                    };
+                    let (title, text) = { let f = self.cfg.forms.get(*id); (f.title(), f.blurb()) };
                     let (env, models) = self.missing(&self.needs(*id));
                     let missing = env.len() + models.len();
-                    let status = if missing == 0 {
-                        ("ready", green())
-                    } else {
-                        ("needs setup", amber())
-                    };
-                    let selected = self.cfg.page == Page::Flow(*id);
-                    if ui::tile(ui, width, id.icon(), title, text, Some(status), selected) {
-                        pick = Some(*id);
-                    }
+                    let status = if missing == 0 { ("ready", green()) } else { ("setup needed", amber()) };
+                    if ui::tile(ui, width, id.icon(), title, text, Some(status), self.cfg.page == Page::Flow(*id)) { pick = Some(*id); }
                 }
             });
             ui.add_space(gap);
         }
-        if let Some(id) = pick {
-            self.select(Page::Flow(id));
-        }
+        if let Some(id) = pick { self.select(Page::Flow(id)); }
     }
 
-    fn checklist(&mut self, ui: &mut egui::Ui) {
-        let Some(r) = &self.repo else { return };
-        self.poll_llama_router();
-        let python_ok = r.paths.python().is_file();
-        let llm = self.llm();
-        let llm_ok = match llm.provider {
-            Provider::OpenRouter => r.env.is_set("OPENROUTER_API_KEY"),
-            Provider::Ollama => r.models.status(&crate::models::ollama_id(&llm.ollama_model)).usable(),
-            Provider::OpenCode => crate::flows::opencode2_installed(),
-            Provider::LlamaCpp => {
-                matches!(self.coding.lock().unwrap().llama.status.as_ref(), Some(Ok(router)) if router.running)
-            }
-            Provider::LocalAI => {
-                let llama_ok = matches!(self.coding.lock().unwrap().llama.status.as_ref(), Some(Ok(router)) if router.running);
-                llama_ok || r.models.status(&crate::models::ollama_id(&llm.ollama_model)).usable()
-            }
+    fn compact_setup(&mut self, ui: &mut egui::Ui) {
+        let (python_ok, missing, stray_bytes) = {
+            let Some(r) = &self.repo else { return; };
+            self.poll_llama_router();
+            let python_ok = r.paths.python().is_file();
+            let needed: Vec<String> = FlowId::ALL.iter().flat_map(|id| self.needs(*id).models).collect::<BTreeSet<_>>().into_iter().collect();
+            let missing: Vec<String> = needed.iter().filter(|m| !r.models.status(m).usable()).cloned().collect();
+            let stray_bytes: u64 = r.models.move_plan().iter().map(|m| m.size).sum();
+            (python_ok, missing, stray_bytes)
         };
-        let needed: Vec<String> = FlowId::ALL.iter().flat_map(|id| self.needs(*id).models).collect::<BTreeSet<_>>().into_iter().collect();
-        let missing: Vec<String> = needed.iter().filter(|m| !r.models.status(m).usable()).cloned().collect();
-        let missing_bytes = r.models.missing_bytes(&missing);
-        let gpu = self.health.latest().and_then(|s| s.gpu);
-        let telegram_ok = r.env.is_set("TELEGRAM_API_ID") && r.env.is_set("TELEGRAM_API_HASH");
-        let (gpu_ok, gpu_text) = match &gpu {
-            Some(g) => match health::driver_ok(&g.driver) {
-                Some(true) => (true, format!("{} - driver {}", g.name, g.driver)),
-                _ => (
-                    false,
-                    format!("{} - driver {} is older than {} - ComfyUI needs a newer one", g.name, g.driver, health::MIN_DRIVER),
-                ),
-            },
-            None => (false, "no NVIDIA GPU detected - image and video flows need one".into()),
-        };
-
-        let mut action = None;
-        let stray_bytes: u64 = r.models.move_plan().iter().map(|m| m.size).sum();
-        let required_ok = [python_ok, gpu_ok, llm_ok, missing.is_empty(), stray_bytes == 0].iter().filter(|v| **v).count();
-        let required_total = 5usize;
+        let issues = (!python_ok) as usize + (!missing.is_empty()) as usize + (stray_bytes > 0) as usize;
+        let mut run_setup = false;
+        let mut download_missing = false;
+        let mut open_models = false;
+        let mut open_settings = false;
         ui::card(ui, |ui| {
-            ui::card_title(ui, icons::WRENCH, "Setup", Some("one click fixes each"));
-            let frac = required_ok as f32 / required_total as f32;
-            let label = if required_ok == required_total { "All required setup complete!".to_string() } else { format!("{required_ok}/{required_total} required checks ready") };
-            ui::progress(ui, Some(frac), ui.available_width().min(420.0), &label, if required_ok == required_total { green() } else { amber() });
-            ui.add_space(6.0);
-            let row = |ui: &mut egui::Ui, ok: bool, optional: bool, title: &str, detail: String, button: Option<&str>| -> bool {
-                let mut clicked = false;
-                ui.horizontal(|ui| {
-                    let (icon, color) = if ok {
-                        (icons::CHECK_CIRCLE, green())
-                    } else if optional {
-                        (icons::INFORMATION_OUTLINE, amber())
-                    } else {
-                        (icons::ALERT_CIRCLE, amber())
-                    };
-                    ui.add(icon.image(20.0, color));
-                    ui.vertical(|ui| {
-                        ui.label(RichText::new(title).strong());
-                        ui.label(RichText::new(detail).small().weak());
-                    });
-                    if !ok && let Some(b) = button {
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            clicked = ui::button(ui, icons::WRENCH, b).clicked();
-                        });
-                    }
-                });
-                ui.add_space(4.0);
-                clicked
-            };
-            if row(
-                ui,
-                python_ok,
-                false,
-                "ComfyUI and Python",
-                if python_ok { "installed".into() } else { "not installed yet - runs setup.bat (about 2 GB)".into() },
-                Some("Install"),
-            ) {
-                action = Some(0);
-            }
-            if row(ui, gpu_ok, false, "NVIDIA graphics driver", gpu_text.clone(), Some("Get driver")) {
-                action = Some(1);
-            }
-            let llm_text = match llm.provider {
-                Provider::OpenRouter if llm_ok => "OpenRouter key set (free cloud models, no GPU memory used)".into(),
-                Provider::OpenRouter => "add a free OpenRouter key - or switch to the local Ollama model".into(),
-                Provider::Ollama if llm_ok => format!("local model {}", llm.ollama_model),
-                Provider::Ollama => format!("local model {} not downloaded yet", llm.ollama_model),
-                Provider::OpenCode if llm_ok => "OpenCode Zen (free cloud models, no key, no GPU memory used)".into(),
-                Provider::OpenCode => "OpenCode 2 is missing - run opencode-wrap\\install-opencode2.bat".into(),
-                Provider::LlamaCpp if llm_ok => format!(
-                    "llama.cpp router, model {}",
-                    crate::llamacpp::model_id(&r.env.get(crate::llamacpp::MODEL_KEY))
-                ),
-                Provider::LlamaCpp => "llama.cpp router is not running - start it on the Coding page".into(),
-                Provider::LocalAI if llm_ok => "Local AI mode - using Ollama/llama.cpp on this machine".into(),
-                Provider::LocalAI => "Local AI selected - start llama.cpp router on Coding page or download the Ollama model".into(),
-            };
-            if row(ui, llm_ok, false, "Vision AI (captions, ratings, prompts)", llm_text, Some("Set up")) {
-                action = Some(2);
-            }
-            let models_text = if missing.is_empty() {
-                format!("all {} files the flows need are on disk", needed.len())
+            ui::card_title(ui, icons::WRENCH, "System status", Some(if issues==0 {"everything looks good"} else {"a few things need attention"}));
+            if issues == 0 {
+                ui.label(RichText::new("ComfyUI/Python, models, and storage look ready.").color(green()));
             } else {
-                format!("{} of {} files missing, {} to download", missing.len(), needed.len(), sys::human(missing_bytes))
-            };
-            if row(ui, missing.is_empty(), false, "Models", models_text, Some("Download all")) {
-                action = Some(3);
+                if !python_ok { ui.colored_label(amber(), "• Python/ComfyUI not installed"); }
+                if !missing.is_empty() { ui.colored_label(amber(), format!("• {} required model files missing", missing.len())); }
+                if stray_bytes > 0 { ui.colored_label(amber(), format!("• {} can be moved into the models folder", sys::human(stray_bytes))); }
             }
-            let stray = stray_bytes;
-            let folder = self.models_dir();
-            let folder_text = if stray == 0 {
-                format!("every model is in {}", folder.display())
-            } else {
-                format!("{} still elsewhere - move it into {}", sys::human(stray), folder.display())
-            };
-            if row(ui, stray == 0, false, "One models folder", folder_text, Some("Move")) {
-                action = Some(5);
-            }
-            if row(
-                ui,
-                telegram_ok,
-                true,
-                "Telegram (only for Top 5 videos)",
-                if telegram_ok { "API ID and hash set".into() } else { "optional - needed to read channels".into() },
-                Some("Set up"),
-            ) {
-                action = Some(4);
-            }
+            ui.horizontal_wrapped(|ui| {
+                if !python_ok && ui::button(ui, icons::DOWNLOAD, "Run setup").clicked() { run_setup = true; }
+                if !missing.is_empty() && ui::button(ui, icons::DOWNLOAD, "Download missing models").clicked() { download_missing = true; }
+                if stray_bytes > 0 && ui::button(ui, icons::FOLDER_OPEN, "Open Models").clicked() { open_models = true; }
+                if ui::button(ui, icons::COG, "Full settings").clicked() { open_settings = true; }
+            });
         });
-        match action {
-            Some(0) => self.run_setup_bat(),
-            Some(1) => sys::open_url("https://www.nvidia.com/en-us/drivers/"),
-            Some(2) | Some(4) => self.select(Page::Settings),
-            Some(5) => self.select(Page::Models),
-            Some(3) => {
-                if let Some(r) = &self.repo {
-                    for m in &missing {
-                        r.models.enqueue(m, Task::Download);
-                    }
-                }
-                self.select(Page::Models);
-            }
-            _ => {}
+        if run_setup { self.run_setup_bat(); }
+        if download_missing {
+            if let Some(r) = &self.repo { for m in &missing { r.models.enqueue(m, Task::Download); } }
+            self.select(Page::Models);
         }
+        if open_models { self.select(Page::Models); }
+        if open_settings { self.select(Page::Settings); }
     }
+
 }
