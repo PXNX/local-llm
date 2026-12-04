@@ -378,7 +378,7 @@ pub struct Forms {
     overlay: overlay::Overlay,
     adjust: adjust::Adjust,
     audioedit: audioedit::AudioEdit,
-    editor: editor::Editor,
+    pub editor: editor::Editor,
 }
 
 impl Default for Forms {

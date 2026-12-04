@@ -13,77 +13,77 @@ impl App {
             ui::page_header(ui, icons::MOVIE_OPEN_PLAY, "Video Editor Suite", "Edit video, assemble projects, and apply AI tools from one place.");
             self.workspace_bar(ui);
             ui.add_space(8.0);
-            ui.columns(2, |cols| {
-                cols[0].vertical(|ui| {
-                    ui::card(ui, |ui| {
-                        ui::card_title(ui, icons::FOLDER_OPEN, "Project / media bin", Some("workspace files"));
-                        if let Some(root) = &root {
-                            let ws = self.active_workspace();
-                            let assets = ws.as_ref().map(|w| if w.assets_dir.is_empty() { root.join("workflows") } else { std::path::PathBuf::from(&w.assets_dir) }).unwrap_or_else(|| root.join("workflows"));
-                            ui.label(RichText::new(format!("Assets: {}", assets.display())).small().weak());
-                            if ui::button(ui, icons::FOLDER_OPEN, "Open assets folder").clicked() { crate::sys::open(&assets); }
-                            let exports = ws.as_ref().map(|w| if w.exports_dir.is_empty() { root.join("editor").join("out") } else { std::path::PathBuf::from(&w.exports_dir) }).unwrap_or_else(|| root.join("editor").join("out"));
-                            ui.label(RichText::new(format!("Exports: {}", exports.display())).small().weak());
-                            if ui::button(ui, icons::FOLDER_OPEN, "Open exports folder").clicked() { crate::sys::open(&exports); }
-                        } else {
-                            ui.colored_label(amber(), "Open a workspace first.");
-                        }
-                        ui.add_space(6.0);
-                        ui.label(RichText::new("Quick import").small().strong());
-                        if ui::button(ui, icons::PLUS, "Import media into editor").clicked() {
-                            self.select(Page::Flow(FlowId::Editor));
-                        }
-                        ui.label(RichText::new("Tip: drag a video onto the editor flow to load it.").small().weak());
-                    });
-                    ui.add_space(8.0);
-                    ui::card(ui, |ui| {
-                        ui::card_title(ui, icons::ROBOT, "AI tools", Some("sprinkled where useful"));
-                        ui.label(RichText::new("Use AI assists on the current project/media.").small().weak());
-                        let actions = [
-                            ("Auto captions", FlowId::Captions, icons::TEXT_BOX_EDIT),
-                            ("Chapters / highlights", FlowId::Chapters, icons::BOOKMARK_OUTLINE),
-                            ("Thumbnail/poster", FlowId::Thumbnail, icons::FILE_DOCUMENT_EDIT),
-                            ("Audio cleanup/mix", FlowId::AudioMix, icons::VOLUME_HIGH),
-                            ("Remove silence/QA", FlowId::MediaQa, icons::FILE_SEARCH_OUTLINE),
-                            ("Social exports", FlowId::SocialExport, icons::SHARE_VARIANT),
-                        ];
-                        for (label, flow, icon) in actions {
-                            if ui::button(ui, icon, label).clicked() { self.select(Page::Flow(flow)); }
-                        }
-                    });
+            ui::card(ui, |ui| {
+                ui::card_title(ui, icons::TUNE, "Editing mode", Some("choose how much AI automation you want"));
+                let mode = self.cfg.forms.editor.mode.clone();
+                ui.horizontal_wrapped(|ui| {
+                    for (id,label,desc) in [("approval","Edit approval mode","AI proposes edits, you approve before export"),("auto","Fully automatic","AI applies edits and exports end-to-end"),("assisted","Assisted AI + manual","Manual timeline/editing with AI tools on demand")] {
+                        let selected = mode==id;
+                        if ui.selectable_label(selected, label).on_hover_text(desc).clicked() { self.cfg.forms.editor.mode = id.to_string(); self.save_config(); }
+                    }
                 });
-                cols[1].vertical(|ui| {
-                    ui::card(ui, |ui| {
-                        ui::card_title(ui, icons::TOOLS, "Edit actions", Some("core timeline/export tools"));
-                        let actions = [
-                            ("Open full editor", FlowId::Editor, icons::MOVIE_OPEN_PLAY),
-                            ("Trim/Cut", FlowId::Trim, icons::CONTENT_CUT),
-                            ("Merge clips", FlowId::Merge, icons::PLAYLIST_PLUS),
-                            ("Transform/crop", FlowId::Transform, icons::CROP_ROTATE),
-                            ("Speed/Reverse", FlowId::Speed, icons::SPEEDOMETER),
-                            ("Text/overlay", FlowId::Overlay, icons::FORMAT_TEXTBOX),
-                            ("Color/filters", FlowId::Adjust, icons::TUNE),
-                            ("Audio edit", FlowId::AudioEdit, icons::WAVEFORM),
-                        ];
-                        for (label, flow, icon) in actions {
-                            if ui::button(ui, icon, label).clicked() { self.select(Page::Flow(flow)); }
-                        }
+                let m = self.cfg.forms.editor.mode.as_str();
+                ui.label(RichText::new(match m { "auto"=>"Fully automatic: best for fast drafts.", "approval"=>"Edit approval mode: review before final export.", _=>"Assisted AI + manual: full control with AI helpers." }).small().weak());
+            });
+            ui.add_space(8.0);
+            ui::card(ui, |ui| {
+                ui::card_title(ui, icons::FOLDER_OPEN, "Project / media bin", Some("workspace files"));
+                if let Some(root) = &root {
+                    let ws = self.active_workspace();
+                    let assets = ws.as_ref().map(|w| if w.assets_dir.is_empty() { root.join("workflows") } else { std::path::PathBuf::from(&w.assets_dir) }).unwrap_or_else(|| root.join("workflows"));
+                    let exports = ws.as_ref().map(|w| if w.exports_dir.is_empty() { root.join("editor").join("out") } else { std::path::PathBuf::from(&w.exports_dir) }).unwrap_or_else(|| root.join("editor").join("out"));
+                    ui.label(RichText::new(format!("Assets: {}", assets.display())).small().weak());
+                    ui.label(RichText::new(format!("Exports: {}", exports.display())).small().weak());
+                    ui.horizontal_wrapped(|ui| {
+                        if ui::button(ui, icons::FOLDER_OPEN, "Open assets").clicked() { crate::sys::open(&assets); }
+                        if ui::button(ui, icons::FOLDER_OPEN, "Open exports").clicked() { crate::sys::open(&exports); }
+                        if ui::button(ui, icons::PLUS, "Import / edit media").clicked() { self.select(Page::Flow(FlowId::Editor)); }
                     });
-                    ui.add_space(8.0);
-                    ui::card(ui, |ui| {
-                        ui::card_title(ui, icons::HISTORY, "Recent exports / runs", Some("this workspace"));
-                        let mut any = false;
-                        for e in self.cfg.run_history.iter().take(8) {
-                            any = true;
-                            ui.horizontal(|ui| {
-                                ui.label(RichText::new(self.cfg.forms.get(e.flow).title()).small().strong());
-                                ui.label(RichText::new(&e.state).small().color(if e.state=="ok"{green()} else {amber()}));
-                                if !e.out_dir.is_empty() && ui.small_button("Open").clicked() { crate::jobs::open_dir(std::path::Path::new(&e.out_dir)); }
-                            });
-                        }
-                        if !any { ui.label(RichText::new("No runs yet.").small().weak()); }
-                    });
+                } else { ui.colored_label(amber(), "Open a workspace first."); }
+            });
+            ui.add_space(8.0);
+            ui::card(ui, |ui| {
+                ui::card_title(ui, icons::TOOLS, "Edit actions", Some("core timeline/export tools"));
+                ui.horizontal_wrapped(|ui| {
+                    for (label, flow, icon) in [
+                        ("Open full editor", FlowId::Editor, icons::MOVIE_OPEN_PLAY),
+                        ("Trim/Cut", FlowId::Trim, icons::CONTENT_CUT),
+                        ("Merge clips", FlowId::Merge, icons::PLAYLIST_PLUS),
+                        ("Transform/crop", FlowId::Transform, icons::CROP_ROTATE),
+                        ("Speed/Reverse", FlowId::Speed, icons::SPEEDOMETER),
+                        ("Text/overlay", FlowId::Overlay, icons::FORMAT_TEXTBOX),
+                        ("Color/filters", FlowId::Adjust, icons::TUNE),
+                        ("Audio edit", FlowId::AudioEdit, icons::WAVEFORM),
+                    ] { if ui::button(ui, icon, label).clicked() { self.select(Page::Flow(flow)); } }
                 });
+            });
+            ui.add_space(8.0);
+            ui::card(ui, |ui| {
+                ui::card_title(ui, icons::ROBOT, "AI tools", Some("sprinkled where useful"));
+                ui.horizontal_wrapped(|ui| {
+                    for (label, flow, icon) in [
+                        ("Auto captions", FlowId::Captions, icons::TEXT_BOX_EDIT),
+                        ("Chapters / highlights", FlowId::Chapters, icons::BOOKMARK_OUTLINE),
+                        ("Thumbnail/poster", FlowId::Thumbnail, icons::FILE_DOCUMENT_EDIT),
+                        ("Audio cleanup/mix", FlowId::AudioMix, icons::VOLUME_HIGH),
+                        ("Remove silence/QA", FlowId::MediaQa, icons::FILE_SEARCH_OUTLINE),
+                        ("Social exports", FlowId::SocialExport, icons::SHARE_VARIANT),
+                    ] { if ui::button(ui, icon, label).clicked() { self.select(Page::Flow(flow)); } }
+                });
+            });
+            ui.add_space(8.0);
+            ui::card(ui, |ui| {
+                ui::card_title(ui, icons::HISTORY, "Recent exports / runs", Some("this workspace"));
+                let mut any = false;
+                for e in self.cfg.run_history.iter().take(8) {
+                    any = true;
+                    ui.horizontal(|ui| {
+                        ui.label(RichText::new(self.cfg.forms.get(e.flow).title()).small().strong());
+                        ui.label(RichText::new(&e.state).small().color(if e.state=="ok"{green()} else {amber()}));
+                        if !e.out_dir.is_empty() && ui.small_button("Open").clicked() { crate::jobs::open_dir(std::path::Path::new(&e.out_dir)); }
+                    });
+                }
+                if !any { ui.label(RichText::new("No runs yet.").small().weak()); }
             });
             ui.add_space(10.0);
             ui::card(ui, |ui| {
