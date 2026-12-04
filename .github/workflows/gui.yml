@@ -8,9 +8,9 @@ name: GUI
 on:
   push:
     branches: [main]
-    paths: ["src/gui/**", "models.json", ".github/workflows/gui.yml"]
+    paths: ["src/gui/**", "src/tools/**", "models.json", ".github/workflows/gui.yml"]
   pull_request:
-    paths: ["src/gui/**", "models.json", ".github/workflows/gui.yml"]
+    paths: ["src/gui/**", "src/tools/**", "models.json", ".github/workflows/gui.yml"]
   workflow_dispatch:
 
 permissions:
@@ -32,8 +32,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           semver='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$'
-          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
-          [[ $version =~ $semver ]] || { echo "::error::src/gui/Cargo.toml version $version is no semver (X.Y.Z[-pre])"; exit 1; }
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' gui/Cargo.toml | head -n 1)
+          [[ $version =~ $semver ]] || { echo "::error::src/gui/Cargo.toml version '$version' is no semver (X.Y.Z[-pre])"; exit 1; }
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
           if [ "$GITHUB_EVENT_NAME" != pull_request ] && [ "$GITHUB_REF" = refs/heads/main ] \
              && ! gh release view "v$version" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
