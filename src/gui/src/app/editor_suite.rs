@@ -142,9 +142,8 @@ impl App {
 
     pub(super) fn active_workspace(&self) -> Option<crate::config::Workspace> {
         let active = self.cfg.active_workspace.trim();
-        if !active.is_empty() {
-            if let Some(w) = self.cfg.workspaces.iter().find(|w| w.name == active) { return Some(w.clone()); }
-        }
+        if !active.is_empty()
+            && let Some(w) = self.cfg.workspaces.iter().find(|w| w.name == active) { return Some(w.clone()); }
         let root = self.repo.as_ref()?.paths.root.display().to_string();
         self.cfg.workspaces.iter().find(|w| w.path == root).cloned()
     }
@@ -166,9 +165,8 @@ impl App {
                         }
                     }
                 });
-                if ui::button(ui, icons::FOLDER_OPEN, "Open workspace folder").clicked() {
-                    if let Some(w) = self.active_workspace() { crate::sys::open(std::path::Path::new(&w.path)); }
-                }
+                if ui::button(ui, icons::FOLDER_OPEN, "Open workspace folder").clicked()
+                    && let Some(w) = self.active_workspace() { crate::sys::open(std::path::Path::new(&w.path)); }
                 if ui::button(ui, icons::COG, "Preferences / setup").clicked() { self.select(Page::Preferences); }
             });
         });

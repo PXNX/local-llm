@@ -17,10 +17,9 @@ impl App {
                 ui::card_title(ui, icons::TOOLS, "Setup & maintenance", Some("install / repair / diagnostics"));
                 ui.horizontal_wrapped(|ui| {
                     if ui::button(ui, icons::DOWNLOAD, "Run setup").clicked() { self.run_setup_bat(); }
-                    if ui::button(ui, icons::FOLDER_OPEN, "Open app data folder").clicked() {
-                        if let Some(dir) = std::env::var_os("APPDATA").map(|d| std::path::PathBuf::from(d).join("local-llm-gui")) { let _ = std::fs::create_dir_all(&dir); crate::sys::open(&dir); }
-                    }
-                    if ui::button(ui, icons::REFRESH, "Rescan models").clicked() { if let Some(r)=&self.repo { r.models.rescan(); r.models.scan_storage(); } }
+                    if ui::button(ui, icons::FOLDER_OPEN, "Open app data folder").clicked()
+                        && let Some(dir) = std::env::var_os("APPDATA").map(|d| std::path::PathBuf::from(d).join("local-llm-gui")) { let _ = std::fs::create_dir_all(&dir); crate::sys::open(&dir); }
+                    if ui::button(ui, icons::REFRESH, "Rescan models").clicked() && let Some(r)=&self.repo { r.models.rescan(); r.models.scan_storage(); }
                 });
                 ui.label(RichText::new("Advanced provider/model/runtime settings remain in Settings.").small().weak());
             });
@@ -48,7 +47,7 @@ impl App {
                 self.save_config();
                 if p.exists() { self.open_repo(p); }
             }
-            if let Some(i) = remove { if i < self.cfg.workspaces.len() { self.cfg.workspaces.remove(i); self.save_config(); } }
+            if let Some(i) = remove && i < self.cfg.workspaces.len() { self.cfg.workspaces.remove(i); self.save_config(); }
 
             ui.add_space(8.0);
             ui.separator();
@@ -73,8 +72,8 @@ impl App {
 
             ui.add_space(6.0);
             ui.horizontal_wrapped(|ui| {
-                if ui::button(ui, icons::FOLDER_OPEN, "Add workspace folder...").clicked() {
-                    if let Some(dir) = rfd::FileDialog::new().set_title("Choose workspace folder").pick_folder() {
+                if ui::button(ui, icons::FOLDER_OPEN, "Add workspace folder...").clicked()
+                    && let Some(dir) = rfd::FileDialog::new().set_title("Choose workspace folder").pick_folder() {
                         let name = dir.file_name().and_then(|x| x.to_str()).unwrap_or("workspace").to_string();
                         let path = dir.display().to_string();
                         if !self.cfg.workspaces.iter().any(|w| w.path == path) {
@@ -84,9 +83,8 @@ impl App {
                         self.save_config();
                         self.open_repo(dir);
                     }
-                }
-                if ui::button(ui, icons::FOLDER_PLUS, "Create new workspace...").clicked() {
-                    if let Some(parent) = rfd::FileDialog::new().set_title("Choose where to create the workspace").pick_folder() {
+                if ui::button(ui, icons::FOLDER_PLUS, "Create new workspace...").clicked()
+                    && let Some(parent) = rfd::FileDialog::new().set_title("Choose where to create the workspace").pick_folder() {
                         let name = "video-workspace";
                         let mut dir = parent.join(name);
                         let mut n=2; while dir.exists(){ dir = parent.join(format!("{name}-{n}")); n+=1; }
@@ -98,10 +96,10 @@ impl App {
                             self.cfg.active_workspace = name;
                             let _ = std::fs::create_dir_all(dir.join("assets"));
                             let _ = std::fs::create_dir_all(dir.join("exports"));
+                            self.save_config();
                             self.open_repo(dir);
                         }
                     }
-                }
             });
         });
     }
