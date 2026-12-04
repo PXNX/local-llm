@@ -161,3 +161,13 @@ fn normalize_loop_range_orders_and_clamps() {
     assert_eq!(normalize_loop_range(-1.0, 2.0), (0.0, 1.0));
     assert_eq!(normalize_loop_range(0.5, 0.505), (0.0, 1.0));
 }
+
+
+#[test]
+fn nearest_marker_finds_next_and_prev() {
+    use crate::app::nearest_marker;
+    let m = vec![0.1, 0.4, 0.8];
+    assert_eq!(nearest_marker(&m, 0.2, 1), Some(0.4));
+    assert_eq!(nearest_marker(&m, 0.6, -1), Some(0.4));
+    assert_eq!(nearest_marker(&m, 0.9, 1), None);
+}

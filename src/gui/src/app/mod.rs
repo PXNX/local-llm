@@ -137,6 +137,8 @@ pub struct App {
     editor_loop_in: f32,
     editor_loop_out: f32,
     editor_loop_enabled: bool,
+    editor_markers: Vec<f32>,
+    editor_marker_bounce: f32,
     export_queue: Vec<ExportJob>,
     editor_auto_export: bool,
 }
@@ -233,6 +235,8 @@ impl App {
             editor_loop_in: 0.0,
             editor_loop_out: 1.0,
             editor_loop_enabled: false,
+            editor_markers: Vec::new(),
+            editor_marker_bounce: 0.0,
             export_queue: Vec::new(),
             editor_auto_export: true,
             mcp_servers: Vec::new(),
@@ -992,6 +996,15 @@ pub fn trim_seconds(seconds: f32, delta_seconds: f32) -> f32 {
 pub fn reorder_clip(len: usize, from: usize, to: usize) -> Option<(usize, usize)> {
     if from >= len || to >= len || from == to { return None; }
     Some((from, to))
+}
+
+pub fn nearest_marker(markers: &[f32], pos: f32, dir: i32) -> Option<f32> {
+    let pos = pos.clamp(0.0,1.0);
+    if dir >= 0 {
+        markers.iter().copied().filter(|m| *m > pos + 0.001).min_by(|a,b| a.partial_cmp(b).unwrap())
+    } else {
+        markers.iter().copied().filter(|m| *m < pos - 0.001).max_by(|a,b| a.partial_cmp(b).unwrap())
+    }
 }
 
 pub fn normalize_loop_range(a: f32, b: f32) -> (f32, f32) {
