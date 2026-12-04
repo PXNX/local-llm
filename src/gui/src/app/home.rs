@@ -83,11 +83,11 @@ impl App {
         ui::card(ui, |ui| {
             ui::card_title(ui, icons::PLAY, "Quick start", Some("common actions"));
             ui.horizontal_wrapped(|ui| {
-                if ui::button(ui, icons::WRENCH, "Open Video Editor").clicked() { self.select(Page::Flow(FlowId::Editor)); }
+                if ui::button(ui, icons::MOVIE_OPEN_PLAY, "Open Video Editor Suite").clicked() { self.select(Page::EditorSuite); }
                 if ui::button(ui, icons::MOVIE_OPEN_PLAY, "Create Image/Video").clicked() { self.select(Page::Flow(FlowId::Img2Video)); }
                 if ui::button(ui, icons::DOWNLOAD, "Models").clicked() { self.select(Page::Models); }
                 if ui::button(ui, icons::PLAYLIST_PLAY, "Queue").clicked() { self.select(Page::Queue); }
-                if ui::button(ui, icons::COG, "Settings").clicked() { self.select(Page::Settings); }
+                if ui::button(ui, icons::COG, "Preferences / Setup").clicked() { self.select(Page::Preferences); }
             });
         });
     }

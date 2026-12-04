@@ -1,7 +1,9 @@
+mod editor_suite;
 mod flow_page;
 mod health_panel;
 mod home;
 mod models_page;
+mod preferences;
 mod coding_page;
 mod queue_page;
 mod settings_page;
@@ -568,7 +570,7 @@ impl App {
         let mut clicked = None;
         let current = self.cfg.page;
         let nav_item = |ui: &mut egui::Ui, clicked: &mut Option<Page>, icon: icons::Icon, label: &str, page: Page, current: Page| {
-            let selected = std::mem::discriminant(&current) == std::mem::discriminant(&page) && matches!(page, Page::Home|Page::Studio|Page::Queue|Page::Coding|Page::Models|Page::Settings);
+            let selected = std::mem::discriminant(&current) == std::mem::discriminant(&page) && matches!(page, Page::Home|Page::Studio|Page::EditorSuite|Page::Queue|Page::Coding|Page::Models|Page::Settings|Page::Preferences);
             let text = if selected { RichText::new(label).color(theme::text()) } else { RichText::new(label).color(theme::muted()) };
             let resp = egui::Frame::new().fill(if selected { theme::surface() } else { Color32::TRANSPARENT }).corner_radius(8).inner_margin(egui::Margin::symmetric(10, 8)).show(ui, |ui| {
                 ui.horizontal(|ui| {
@@ -594,10 +596,12 @@ impl App {
         };
 
         nav_item(ui, &mut clicked, icons::HOME, "Home", Page::Home, current);
+        nav_item(ui, &mut clicked, icons::MOVIE_OPEN_PLAY, "Video Editor", Page::EditorSuite, current);
         nav_item(ui, &mut clicked, icons::WRENCH, "Studio", Page::Studio, current);
         nav_item(ui, &mut clicked, icons::PLAYLIST_PLAY, "Queue", Page::Queue, current);
         nav_item(ui, &mut clicked, icons::DATABASE, "Models", Page::Models, current);
-        nav_item(ui, &mut clicked, icons::COG, "Settings", Page::Settings, current);
+        nav_item(ui, &mut clicked, icons::COG, "Preferences", Page::Preferences, current);
+        nav_item(ui, &mut clicked, icons::TOOLS, "Settings", Page::Settings, current);
 
         ui.add_space(8.0);
         ui.separator();
@@ -975,6 +979,8 @@ impl eframe::App for App {
             match self.cfg.page {
                 Page::Home => self.home_page(ui),
                 Page::Studio => self.studio_page(ui),
+                Page::EditorSuite => self.editor_suite_page(ui),
+                Page::Preferences => self.preferences_page(ui),
                 Page::Flow(id) => self.flow_page(ui, id),
                 Page::Queue => self.queue_page(ui),
                 Page::Coding => self.coding_page(ui),
