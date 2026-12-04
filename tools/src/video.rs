@@ -1,9 +1,8 @@
-use clap::{Args as ClapArgs, Subcommand};
-use std::path::{Path, PathBuf};
+use clap::Args as ClapArgs;
+use std::path::PathBuf;
 use std::process::Command;
 
 fn ffmpeg() -> Option<PathBuf> { which("ffmpeg") }
-fn ffprobe() -> Option<PathBuf> { which("ffprobe") }
 fn which(bin: &str) -> Option<PathBuf> {
     let p = std::env::var_os("PATH")?;
     for dir in std::env::split_paths(&p) {
