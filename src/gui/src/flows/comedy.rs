@@ -987,6 +987,24 @@ fn parse(text: &str) -> Vec<Entry> {
         .collect()
 }
 
+/// File dialog for a character picture (PNG/WebP/SVG), starting in the Characters flow output.
+fn pick_picture(start: &Path) -> Option<String> {
+    let mut d = rfd::FileDialog::new().add_filter("Pictures", &["png", "webp", "svg"]);
+    if start.is_dir() {
+        d = d.set_directory(start);
+    }
+    d.pick_file().map(|p| p.display().to_string())
+}
+
+/// Folder dialog for a character's drawings, starting in the Characters flow output.
+fn pick_folder(start: &Path) -> Option<String> {
+    let mut d = rfd::FileDialog::new();
+    if start.is_dir() {
+        d = d.set_directory(start);
+    }
+    d.pick_folder().map(|p| p.display().to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1018,22 +1036,4 @@ mod tests {
         let a = c.args().unwrap();
         assert!(a.contains(&"--save-cast".to_string()) && a.contains(&"--new-backgrounds".to_string()));
     }
-}
-
-/// File dialog for a character picture (PNG/WebP/SVG), starting in the Characters flow output.
-fn pick_picture(start: &Path) -> Option<String> {
-    let mut d = rfd::FileDialog::new().add_filter("Pictures", &["png", "webp", "svg"]);
-    if start.is_dir() {
-        d = d.set_directory(start);
-    }
-    d.pick_file().map(|p| p.display().to_string())
-}
-
-/// Folder dialog for a character's drawings, starting in the Characters flow output.
-fn pick_folder(start: &Path) -> Option<String> {
-    let mut d = rfd::FileDialog::new();
-    if start.is_dir() {
-        d = d.set_directory(start);
-    }
-    d.pick_folder().map(|p| p.display().to_string())
 }

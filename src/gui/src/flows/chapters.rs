@@ -27,6 +27,7 @@ impl Flow for Chapters {
     fn title(&self) -> &'static str { "Auto-Chapters / Highlights" }
     fn blurb(&self) -> &'static str { "Detect scene changes and silences to generate chapter markers, JSON, and YouTube chapter text." }
     fn script(&self) -> &'static str { "workflows/chapters/make_chapters.py" }
+    fn rust_tool(&self) -> Option<&'static str> { Some("chapters") }
 
     fn ui(&mut self, ui: &mut egui::Ui, _root: &Path) {
         w::form(ui, "chapters", |ui| {

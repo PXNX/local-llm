@@ -1,3 +1,10 @@
 ﻿[workspace]
-members = ["gui", "tools"]
+members = ["core", "media", "gui", "tools"]
 resolver = "2"
+
+# Release profile for every crate: the GUI is the one that ships.
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+panic = "abort"

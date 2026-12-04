@@ -201,6 +201,9 @@ pub struct Launch {
     pub root: PathBuf,
     pub python: PathBuf,
     pub script: PathBuf,
+    /// Set when the flow is implemented in Rust: run `local-llm-tools <command> <args>` instead of
+    /// the Python script (`script` then only stays as the fallback).
+    pub tool: Option<String>,
     pub args: Vec<String>,
     pub servers: Vec<Server>,
     pub console: bool,
@@ -314,22 +317,42 @@ fn run(ctx: &egui::Context, h: &JobHandle, l: Launch) -> State {
     };
     let mut log_mut = log;
     // short: the script relative to the repo and its arguments - the copy button has the full command
-    let script = l.script.strip_prefix(&l.root).unwrap_or(&l.script).to_string_lossy().replace('\\', "/");
+    let script = match &l.tool {
+        Some(tool) => format!("local-llm-tools {tool}"),
+        None => l.script.strip_prefix(&l.root).unwrap_or(&l.script).to_string_lossy().replace('\\', "/"),
+    };
     log_mut(format!("[input] {script} {}", l.args.iter().map(|a| quote(a)).collect::<Vec<_>>().join(" ")));
     for server in &l.servers {
         if let Err(e) = servers::ensure(*server, &l.root, &h.cancel, &mut log_mut) {
             return if h.cancel.load(Ordering::Relaxed) { State::Cancelled } else { State::Failed(e) };
         }
     }
-    if !l.python.is_file() {
+    if !l.python.is_file() && l.tool.is_none() {
         return State::Failed(format!("{} not found - run Setup from Settings first", l.python.display()));
     }
 
-    let mut cmd = Command::new(&l.python);
-    cmd.arg("-s").current_dir(&l.root).env("PYTHONUTF8", "1").env("PYTHONIOENCODING", "utf-8").env("PYTHONUNBUFFERED", "1");
-    cmd.envs(crate::paths::current_env());
+    let mut cmd = if let Some(tool) = &l.tool {
+        // Rust implementation: the tools binary takes the same arguments the Python script did.
+        let exe = crate::paths::tools_bin(&l.root);
+        if !exe.is_file() {
+            return State::Failed(format!("{} not found - build local-llm-tools (cargo build --release -p local-llm-tools)", exe.display()));
+        }
+        log_mut(format!("[gui  ] Rust tool: {} {tool}", exe.file_name().unwrap_or_default().to_string_lossy()));
+        let mut c = Command::new(&exe);
+        c.arg(tool).current_dir(&l.root).envs(crate::paths::current_env());
+        c
+    } else {
+        let mut c = Command::new(&l.python);
+        c.arg("-s").current_dir(&l.root).env("PYTHONUTF8", "1").env("PYTHONIOENCODING", "utf-8").env("PYTHONUNBUFFERED", "1");
+        c.envs(crate::paths::current_env());
+        c
+    };
     let script_path = &l.script;
-    let child = if l.console {
+    let child = if l.tool.is_some() {
+        cmd.args(&l.args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+        sys::hide_window(&mut cmd);
+        cmd.spawn()
+    } else if l.console {
         cmd.arg(l.root.join("common").join("console_run.py")).arg(script_path).args(&l.args);
         sys::new_console(&mut cmd);
         log_mut("[gui  ] running in its own console window (type the Telegram login there if asked)".into());
@@ -342,7 +365,7 @@ fn run(ctx: &egui::Context, h: &JobHandle, l: Launch) -> State {
     };
     let mut child: Child = match child {
         Ok(c) => c,
-        Err(e) => return State::Failed(format!("could not start python: {e}")),
+        Err(e) => return State::Failed(format!("could not start the run: {e}")),
     };
     h.job.lock().unwrap().pid = Some(child.id());
     let ended = Arc::new(AtomicBool::new(false));
@@ -714,6 +737,7 @@ mod run_tests {
                 title: String::new(),
                 python: paths.python(),
                 script: paths.script("vectorize/trace_svg.py"),
+                tool: None,
                 args: vec![root.join("stickers/test_input.jpg").display().to_string(), "--out".into(), out.display().to_string()],
                 servers: Vec::new(),
                 console: false,
@@ -746,6 +770,7 @@ mod run_tests {
                 title: String::new(),
                 python: paths.python(),
                 script,
+                tool: None,
                 args: Vec::new(),
                 servers: Vec::new(),
                 console: false,

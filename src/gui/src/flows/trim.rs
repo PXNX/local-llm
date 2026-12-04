@@ -17,6 +17,7 @@ impl Flow for Trim {
     fn title(&self) -> &'static str { "Edit: Trim/Cut" }
     fn blurb(&self) -> &'static str { "Cut a video by start/end or duration. Fast mode stream-copies; accurate mode re-encodes." }
     fn script(&self) -> &'static str { "workflows/trim/trim_video.py" }
+    fn rust_tool(&self) -> Option<&'static str> { Some("trim") }
     fn ui(&mut self, ui: &mut egui::Ui, _root: &Path) {
         w::form(ui, "trim", |ui| {
             w::label(ui, "Input video", ""); w::file(ui, &mut self.input, VIDEO, "video"); ui.end_row();

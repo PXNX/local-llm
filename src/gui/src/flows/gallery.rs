@@ -23,6 +23,7 @@ impl Flow for Gallery {
     fn title(&self) -> &'static str { "Gallery Export" }
     fn blurb(&self) -> &'static str { "Scan a folder and generate a browsable HTML gallery with thumbnails/previews." }
     fn script(&self) -> &'static str { "workflows/gallery/make_gallery.py" }
+    fn rust_tool(&self) -> Option<&'static str> { Some("gallery") }
 
     fn ui(&mut self, ui: &mut egui::Ui, _root: &Path) {
         w::form(ui, "gallery", |ui| {

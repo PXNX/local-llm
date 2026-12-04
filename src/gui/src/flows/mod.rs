@@ -169,6 +169,11 @@ pub trait Flow {
     fn title(&self) -> &'static str;
     fn blurb(&self) -> &'static str;
     fn script(&self) -> &'static str;
+    /// The `local-llm-tools` subcommand when this flow is implemented in Rust; the Python script
+    /// stays as documentation/fallback but is not started.
+    fn rust_tool(&self) -> Option<&'static str> {
+        None
+    }
     fn ui(&mut self, ui: &mut egui::Ui, root: &Path);
     /// Command-line arguments, or what is missing in the form.
     fn args(&self) -> Result<Vec<String>, String>;

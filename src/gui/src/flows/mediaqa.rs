@@ -26,6 +26,7 @@ impl Flow for MediaQa {
     fn title(&self) -> &'static str { "Media QA" }
     fn blurb(&self) -> &'static str { "Check media files for delivery issues: duration, streams, resolution/fps, loudness, silence, black frames. Produces JSON + Markdown report." }
     fn script(&self) -> &'static str { "workflows/qa/check_media.py" }
+    fn rust_tool(&self) -> Option<&'static str> { Some("media-qa") }
 
     fn ui(&mut self, ui: &mut egui::Ui, _root: &Path) {
         w::form(ui, "mediaqa", |ui| {

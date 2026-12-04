@@ -1,0 +1,6 @@
+[package]
+name = "local-llm-core"
+version = "0.1.0"
+edition = "2024"
+description = "Repo paths, model storage and process helpers shared by the local-llm GUI and tools"
+license = "MIT"
