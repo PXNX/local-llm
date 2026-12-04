@@ -7,6 +7,7 @@ mod gallery;
 mod media_qa;
 mod paths_cmd;
 mod run;
+mod video;
 mod start_comfyui;
 
 #[derive(Parser)]
@@ -32,6 +33,8 @@ enum Cmd {
     StartComfyui(start_comfyui::Args),
     /// Print resolved repo/model paths
     Paths(paths_cmd::Args),
+    /// Trim/cut a video
+    Trim(video::TrimArgs),
 }
 
 fn main() {
@@ -44,6 +47,7 @@ fn main() {
         Cmd::Run(a) => run::run(a),
         Cmd::StartComfyui(a) => start_comfyui::run(a),
         Cmd::Paths(a) => paths_cmd::run(a),
+        Cmd::Trim(a) => video::trim(a),
     };
     std::process::exit(code);
 }
