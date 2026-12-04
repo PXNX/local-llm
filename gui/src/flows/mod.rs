@@ -31,6 +31,7 @@ mod speed;
 mod overlay;
 mod adjust;
 mod audioedit;
+mod editor;
 pub mod widgets;
 
 use std::path::{Path, PathBuf};
@@ -242,6 +243,7 @@ pub enum FlowId {
     Overlay,
     Adjust,
     AudioEdit,
+    Editor,
 }
 
 impl FlowId {
@@ -282,10 +284,11 @@ impl FlowId {
             FlowId::Overlay => FORMAT_TEXTBOX,
             FlowId::Adjust => TUNE,
             FlowId::AudioEdit => VOLUME_HIGH,
+            FlowId::Editor => PLAYLIST_EDIT,
         }
     }
 
-    pub const ALL: [FlowId; 34] = [
+    pub const ALL: [FlowId; 35] = [
         FlowId::Stickers,
         FlowId::Animate,
         FlowId::Caricatures,
@@ -298,6 +301,7 @@ impl FlowId {
         FlowId::SoundFx,
         FlowId::BrandKit,
         FlowId::VideoProd,
+        FlowId::Editor,
         FlowId::MediaQa,
         FlowId::AudioMix,
         FlowId::Thumbnail,
@@ -361,6 +365,7 @@ pub struct Forms {
     overlay: overlay::Overlay,
     adjust: adjust::Adjust,
     audioedit: audioedit::AudioEdit,
+    editor: editor::Editor,
 }
 
 impl Default for Forms {
@@ -400,6 +405,7 @@ impl Default for Forms {
             overlay: Default::default(),
             adjust: Default::default(),
             audioedit: Default::default(),
+            editor: Default::default(),
         }
     }
 }
@@ -441,6 +447,7 @@ impl Forms {
             FlowId::Overlay => &self.overlay,
             FlowId::Adjust => &self.adjust,
             FlowId::AudioEdit => &self.audioedit,
+            FlowId::Editor => &self.editor,
         }
     }
 
@@ -481,6 +488,7 @@ impl Forms {
             FlowId::Overlay => serde_json::to_value(&self.overlay),
             FlowId::Adjust => serde_json::to_value(&self.adjust),
             FlowId::AudioEdit => serde_json::to_value(&self.audioedit),
+            FlowId::Editor => serde_json::to_value(&self.editor),
         };
         v.unwrap_or_default()
     }
@@ -526,6 +534,7 @@ impl Forms {
             FlowId::Overlay => load(&mut self.overlay, v),
             FlowId::Adjust => load(&mut self.adjust, v),
             FlowId::AudioEdit => load(&mut self.audioedit, v),
+            FlowId::Editor => load(&mut self.editor, v),
         }
     }
 
@@ -565,6 +574,7 @@ impl Forms {
             FlowId::Overlay => &mut self.overlay,
             FlowId::Adjust => &mut self.adjust,
             FlowId::AudioEdit => &mut self.audioedit,
+            FlowId::Editor => &mut self.editor,
         }
     }
 }

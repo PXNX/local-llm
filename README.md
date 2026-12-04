@@ -124,6 +124,7 @@ Detailed docs are in [`docs/`](docs/README.md): [Getting started](docs/getting-s
 | `32-overlay.bat` | Add text, logo, or image overlay to video. |
 | `33-adjust.bat` | Adjust color, filters, fades, vignette, grayscale. |
 | `34-audio-edit.bat` | Replace, mix, mute, or extract audio. |
+| `35-video-editor.bat` | All-in-one video editor: trim, speed, transform, color, overlay, audio, export. |
 | `11-animate-stickers.bat` | Stickers from Flow 2 -> animated Telegram video stickers (WebM VP9 with transparency, 512 px, max 3 s, max 256 KB). Drag & drop a sticker folder (`stickers\out\<image name>\`) or `.webp` files onto it, or double-click and pick a folder. Each character acts out its own pose (the raised paw waves, the hug squeezes tighter, the dancer dances ...) with Wan 2.2 in ComfyUI, roughly 5-15 min per sticker; `--mode loop` is a quick CPU-only fallback. Result: `<sticker>.webm` next to each sticker |
 
 ### Sticker options (`2-stickers.bat photo.jpg [options]`)
