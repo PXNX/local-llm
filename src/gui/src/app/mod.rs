@@ -124,6 +124,8 @@ pub struct App {
     editor_timeline: Vec<EditorClip>,
     editor_playhead: f32,
     editor_playhead_target: f32,
+    editor_playhead_vel: f32,
+    editor_snap: bool,
     export_queue: Vec<ExportJob>,
     editor_auto_export: bool,
 }
@@ -207,6 +209,8 @@ impl App {
             editor_timeline: Vec::new(),
             editor_playhead: 0.0,
             editor_playhead_target: 0.0,
+            editor_playhead_vel: 0.0,
+            editor_snap: true,
             export_queue: Vec::new(),
             editor_auto_export: true,
             mcp_servers: Vec::new(),
@@ -942,6 +946,17 @@ fn copy_dir_all(src: &std::path::Path, dst: &std::path::Path) -> std::io::Result
 }
 
 pub fn clamp_clip_seconds(s:f32)->f32{ s.clamp(0.5,120.0) }
+
+pub fn spring_step(pos: f32, vel: f32, target: f32, dt: f32) -> (f32, f32) {
+    let dt = dt.clamp(0.0, 0.05);
+    let stiffness = 120.0;
+    let damping = 18.0;
+    let force = (target - pos) * stiffness - vel * damping;
+    let vel = vel + force * dt;
+    let pos = (pos + vel * dt).clamp(0.0, 1.0);
+    let vel = if (target-pos).abs() < 0.0005 && vel.abs() < 0.01 { 0.0 } else { vel };
+    (pos, vel)
+}
 
 pub fn snap_playhead(p: f32, marks: &[f32], radius: f32) -> f32 {
     let p = p.clamp(0.0, 1.0);
