@@ -161,6 +161,7 @@ impl App {
                             ui.add(egui::DragValue::new(&mut c.speed).speed(0.01).range(0.25..=4.0).suffix("x"));
                         });
                         c.speed = crate::app::clamp_clip_speed(c.speed);
+                        ui.checkbox(&mut c.muted, "Mute clip");
                     } else {
                         ui.label(RichText::new("No clip selected").small().color(muted()));
                     }
@@ -224,12 +225,12 @@ impl App {
                                 let local = (self.editor_playhead * total - start) / c.seconds.max(0.5);
                                 if let Some((a,b)) = crate::app::split_clip_seconds(c.seconds, local) {
                                     self.editor_timeline[i].seconds = a;
-                                    self.editor_timeline.insert(i+1, crate::app::EditorClip { name: format!("{}b", c.name), seconds: b, speed: c.speed });
+                                    self.editor_timeline.insert(i+1, crate::app::EditorClip { name: format!("{}b", c.name), seconds: b, speed: c.speed, muted: c.muted });
                                     self.editor_selected_clip = Some(i+1);
                                     self.editor_select_pulse = 1.0;
                                 }
                             }
-                        if ui.small_button("+ Clip").clicked() { self.editor_timeline.push(crate::app::EditorClip { name: format!("Clip {}", self.editor_timeline.len()+1), seconds: 5.0, speed: 1.0 }); }
+                        if ui.small_button("+ Clip").clicked() { self.editor_timeline.push(crate::app::EditorClip { name: format!("Clip {}", self.editor_timeline.len()+1), seconds: 5.0, speed: 1.0, muted: false }); }
                         if ui.small_button("Fit").clicked() { self.editor_zoom = 1.0; }
                         if ui.small_button("+Zoom").clicked() { self.editor_zoom = (self.editor_zoom + 0.25).min(3.0); }
                         if ui.small_button("-Zoom").clicked() { self.editor_zoom = (self.editor_zoom - 0.25).max(0.5); }
@@ -296,12 +297,15 @@ impl App {
                         let r = egui::Rect::from_min_size(egui::pos2(x0 + 2.0, rect.top()+24.0), egui::vec2((w - 4.0).max(24.0), rect.height()-34.0));
                         let selected = self.editor_selected_clip == Some(i);
                         let pulse = if selected { self.editor_select_pulse } else { 0.0 };
-                        let c = if i % 2 == 0 { accent() } else { green() };
                         let bounce = if selected { self.editor_trim_bounce } else { 0.0 };
+                        let base = if i % 2 == 0 { accent() } else { green() };
+                        let c = if clip.muted { egui::Color32::from_gray(120) } else { base };
                         let rr = if pulse > 0.0 || bounce > 0.0 { r.expand(pulse*2.0 + bounce*1.5) } else { r };
                         painter.rect_filled(rr, 8.0, c.gamma_multiply(if selected {0.42 + pulse*0.12}else{0.24}));
                         painter.rect_stroke(rr, 8.0, egui::Stroke::new(if selected {2.0 + pulse*1.5}else{1.0}, c.gamma_multiply(if selected{1.0}else{0.8})), egui::StrokeKind::Inside);
-                        painter.text(r.left_top()+egui::vec2(8.0,6.0), egui::Align2::LEFT_TOP, clip.name.clone(), egui::FontId::proportional(12.0), text());
+                        painter.text(r.left_top()+egui::vec2(8.0,6.0), egui::Align2::LEFT_TOP, clip.name.clone(), egui::FontId::proportional(12.0), if clip.muted { muted() } else { text() });
+                        let label = if clip.muted { format!("{:.1}s  {:.2}x  MUTED", clip.seconds, clip.speed) } else { format!("{:.1}s  {:.2}x", clip.seconds, clip.speed) };
+                        painter.text(r.left_top()+egui::vec2(8.0,24.0), egui::Align2::LEFT_TOP, label, egui::FontId::monospace(10.0), muted());
                         painter.text(r.left_top()+egui::vec2(8.0,24.0), egui::Align2::LEFT_TOP, format!("{:.1}s  {:.2}x", clip.seconds, clip.speed), egui::FontId::monospace(10.0), muted());
                         // trim handle
                         let handle = egui::Rect::from_min_max(egui::pos2(r.right()-8.0, r.top()+3.0), egui::pos2(r.right()+2.0, r.bottom()-3.0));
