@@ -192,15 +192,14 @@ impl App {
                     painter.rect_filled(track_rect, 0.0, egui::Color32::from_rgb(18,22,30));
 
                     // scrubbing
-                    if (resp.clicked() || resp.dragged()) && !self.editor_trim_drag.is_some() {
-                        if let Some(pos) = resp.interact_pointer_pos() {
+                    if (resp.clicked() || resp.dragged()) && self.editor_trim_drag.is_none()
+                        && let Some(pos) = resp.interact_pointer_pos() {
                             let mut np = ((pos.x - rect.left()) / rect.width()).clamp(0.0, 1.0);
                             let mut marks = vec![0.0,1.0]; let mut acc=0.0;
                             for c in &self.editor_timeline { acc += c.seconds.max(0.5)/total; marks.push(acc.clamp(0.0,1.0)); }
                             if self.editor_snap { np = crate::app::snap_playhead(np, &marks, 0.015); }
                             self.editor_playhead_target = np; self.editor_playhead_vel *= 0.35; self.editor_playing = false;
                         }
-                    }
 
                     let mut x0 = rect.left();
                     let mut clicked_clip = None;
