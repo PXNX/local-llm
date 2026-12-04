@@ -5,7 +5,9 @@ mod chapters;
 mod env;
 mod gallery;
 mod media_qa;
+mod paths_cmd;
 mod run;
+mod start_comfyui;
 
 #[derive(Parser)]
 #[command(name="local-llm-tools", version, about="Rust services for local-llm workflows")]
@@ -26,6 +28,10 @@ enum Cmd {
     Gallery(gallery::Args),
     /// Run a workflow Python script with repo env resolved
     Run(run::Args),
+    /// Start ComfyUI with repo model env
+    StartComfyui(start_comfyui::Args),
+    /// Print resolved repo/model paths
+    Paths(paths_cmd::Args),
 }
 
 fn main() {
@@ -36,6 +42,8 @@ fn main() {
         Cmd::Chapters(a) => chapters::run(a),
         Cmd::Gallery(a) => gallery::run(a),
         Cmd::Run(a) => run::run(a),
+        Cmd::StartComfyui(a) => start_comfyui::run(a),
+        Cmd::Paths(a) => paths_cmd::run(a),
     };
     std::process::exit(code);
 }
