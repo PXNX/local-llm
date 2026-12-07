@@ -9,6 +9,7 @@ Documentation for the local-llm workspace: GUI, flows, models, storage, and deve
 - [Flows](flows.md) - image/video/comedy/stickers/top5/coding flows and inputs.
 - [Models and storage](models-and-storage.md) - MODELS_DIR, downloads, verify, duplicates, safe delete/move.
 - [Development](development.md) - repo layout, checks, commits, release process.
+- [Qwen4 on Strata](strata-qwen4.md) - Qwen4-35B-A3B server with the Strata engine on the 6 GB laptop GPU: setup, run, measurements.
 
 ## Releases
 
