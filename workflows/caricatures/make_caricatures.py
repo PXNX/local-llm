@@ -10,7 +10,7 @@ Pipeline per person:
 
 Usage (via 7-caricatures.bat, which uses ComfyUI's embedded Python):
   7-caricatures.bat --who "Emmanuel Macron" --who "Friedrich Merz" [--vectorize]
-  7-caricatures.bat --photo me.jpg --name Felix [--features "round glasses, beard"]
+  7-caricatures.bat --photo me.jpg --name Alex [--features "round glasses, beard"]
   8-objects.bat --thing "S-400 air defense system" --thing "oil refinery" [--vectorize]
 Result: caricatures/out/<name>/<name>_<variant>_<seed>.png (+ .svg)
 

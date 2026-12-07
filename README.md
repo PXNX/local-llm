@@ -203,7 +203,7 @@ existing folder when it is nearly identical (`--match 0.9`); otherwise you get a
 merge by hand. Lowering `--match` merges more but files wrong characters (e.g. a blonde woman under Putin).
 
 ### Caricature / object options (`7-caricatures.bat` / `8-objects.bat`)
-- `--who "Name"` / `--thing "object"` (repeatable), `--photo me.jpg --name Felix` caricature from a photo
+- `--who "Name"` / `--thing "object"` (repeatable), `--photo me.jpg --name Alex` caricature from a photo
   (qwen3-vl describes the look, FLUX.1 img2img), `--features "grey hair, glasses"` extra look hints
 - `--variant "..."` own expressions/poses or views/states instead of the built-in list, `--count 3` fewer images
 - `--strength 0.75` photo img2img: 0.5 close to the photo ... 0.9 free cartoon
