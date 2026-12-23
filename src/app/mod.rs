@@ -169,6 +169,8 @@ pub struct App {
     editor_timeline: Vec<EditorClip>,
     /// Crossfades between adjacent timeline clips.
     editor_transitions: Vec<Transition>,
+    /// Project file the timeline was loaded from, with the parts the timeline has no lanes for.
+    editor_project: Option<LoadedProject>,
     /// Crossfade handle being dragged: (index into `editor_transitions`, seconds at the grab).
     editor_crossfade_drag: Option<(usize, f32)>,
     /// Spring velocity of every crossfade handle, so a drag settles with a little overshoot.
@@ -209,6 +211,15 @@ pub struct EditorClip {
     pub solo: bool,
     /// The file behind the clip when it came from the media bin; a plain timeline block has none.
     pub path: Option<PathBuf>,
+}
+
+/// An editor project file opened into the timeline. The timeline has no lanes for text overlays
+/// or the export log yet, so their counts are kept here for the project summary.
+#[derive(Clone, Debug)]
+struct LoadedProject {
+    path: PathBuf,
+    texts: usize,
+    exports: usize,
 }
 
 #[derive(Default)]
@@ -280,6 +291,7 @@ impl App {
             editor_frame: None,
             editor_timeline: cfg.editor_timeline.clone(),
             editor_transitions: cfg.editor_transitions.clone(),
+            editor_project: None,
             editor_crossfade_drag: None,
             editor_crossfade_vel: Vec::new(),
             editor_media: Vec::new(),
@@ -363,6 +375,14 @@ impl App {
                     // Select the first clip so the fade affordance in the header is visible.
                     app.editor_selected_clip = Some(0);
                 }
+            }
+        }
+        // Project hook: open an editor project file (the JSON `local-llm-tools editor-mcp` edits)
+        // and land on the editor page. Later than the demo hooks, so an explicit project wins.
+        if let Some(path) = std::env::var_os("LOCAL_LLM_EDITOR_PROJECT") {
+            match app.load_editor_project(std::path::Path::new(&path)) {
+                Ok(()) => app.select(Page::EditorSuite),
+                Err(e) => app.notify(e, true),
             }
         }
         app
@@ -667,6 +687,51 @@ impl App {
         self.editor_timeline.push(EditorClip { name, seconds: 5.0, speed: 1.0, muted: false, solo: false, path: Some(path) });
         self.editor_selected_clip = Some(self.editor_timeline.len() - 1);
         self.editor_select_pulse = 1.0;
+    }
+
+    /// Opens an editor project file into the timeline (`local-llm-tools editor-mcp` edits the same
+    /// JSON). Text overlays and the export log have no timeline lanes yet: they are counted in the
+    /// project summary instead. On any error the current timeline is left untouched.
+    pub fn load_editor_project(&mut self, path: &std::path::Path) -> Result<(), String> {
+        if !path.is_file() {
+            // EditorProject::load treats a missing file as a fresh project; opening one must not.
+            return Err(format!("editor project not found: {}", path.display()));
+        }
+        let project = local_llm_media::editor::EditorProject::load(path)?;
+        let (mut clips, mut transitions) = timeline_from_project(&project);
+        for (i, clip) in clips.iter_mut().enumerate() {
+            if clip.name.trim().is_empty() {
+                clip.name = format!("Clip {}", i + 1);
+            }
+        }
+        for t in &mut transitions {
+            t.seconds = t.seconds.min(crossfade_max(&clips, t.after));
+        }
+        prune_transitions(&mut transitions, clips.len());
+        let summary = project.summary();
+        self.editor_timeline = clips;
+        self.editor_transitions = transitions;
+        self.editor_project = Some(LoadedProject { path: path.to_path_buf(), texts: summary.texts, exports: summary.exports });
+        // The old selection, drags and playhead belong to the timeline that just went away.
+        self.editor_selected_clip = None;
+        self.editor_crossfade_drag = None;
+        self.editor_crossfade_vel.clear();
+        self.editor_trim_drag = None;
+        self.editor_playhead = 0.0;
+        self.editor_playhead_target = 0.0;
+        self.editor_playhead_vel = 0.0;
+        self.editor_playing = false;
+        Ok(())
+    }
+
+    /// Number of clips on the timeline (also the entry point for headless UI tests).
+    pub fn clip_count(&self) -> usize {
+        self.editor_timeline.len()
+    }
+
+    /// Text overlays and exports of the loaded project file, `None` when no project was opened.
+    pub fn project_counts(&self) -> Option<(usize, usize)> {
+        self.editor_project.as_ref().map(|p| (p.texts, p.exports))
     }
 
     /// The decoded meter levels of the selected clip (empty until the editor has drawn once).

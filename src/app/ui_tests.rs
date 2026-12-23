@@ -141,6 +141,26 @@ fn the_timeline_maps_to_the_editor_project_and_back() {
 }
 
 #[test]
+fn project_texts_and_exports_do_not_disturb_the_timeline_mapping() {
+    use crate::app::{Transition, timeline_from_project};
+    use local_llm_media::editor::{Clip, EditorProject, Export, Text};
+    let mut project = EditorProject::default();
+    project.add_clip(Clip { path: "a.mp4".into(), name: "a".into(), seconds: 2.0, ..Default::default() }).unwrap();
+    project.add_clip(Clip { path: "b.mp4".into(), name: "b".into(), seconds: 4.0, ..Default::default() }).unwrap();
+    project.set_transition(0, 0.5).unwrap();
+    project.add_text(Text { text: "hello".into(), start: 0.0, end: 2.0, ..Default::default() }).unwrap();
+    project.record_export(Export { out: "out.mp4".into(), preset: "cut".into() });
+
+    let (clips, transitions) = timeline_from_project(&project);
+    assert_eq!(clips.len(), 2);
+    assert_eq!(clips[0].path.as_deref(), Some(std::path::Path::new("a.mp4")));
+    assert_eq!(transitions, [Transition { after: 0, seconds: 0.5 }]);
+    // The texts and exports stay in the project: the timeline view drops them.
+    assert_eq!(project.summary().texts, 1);
+    assert_eq!(project.summary().exports, 1);
+}
+
+#[test]
 fn xfade_chain_links_the_clips_in_order() {
     use crate::app::xfade_chain;
     assert_eq!(xfade_chain(&[4.0], 1.0), None);

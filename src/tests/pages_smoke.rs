@@ -117,6 +117,32 @@ fn every_page_renders_headless() {
     harness.run_steps(2);
     assert!(harness.state().razor_enabled(), "clicking Razor turns the tool on");
 
+    // A project file (the JSON the editor MCP edits) opens through the public API: clips and
+    // crossfades land on the timeline, texts and exports are counted in the project summary.
+    let project = dir.join("editor-project.json");
+    std::fs::write(&project, serde_json::json!({
+        "version": 1,
+        "clips": [
+            { "path": "a.mp4", "name": "a.mp4", "seconds": 4.0 },
+            { "path": "b.mp4", "name": "b.mp4", "seconds": 6.0 }
+        ],
+        "transitions": [{ "after": 0, "seconds": 0.5 }],
+        "texts": [{ "text": "hello", "start": 0.0, "end": 2.0 }],
+        "exports": [{ "out": "out.mp4", "preset": "cut" }]
+    }).to_string()).unwrap();
+    harness.state_mut().load_editor_project(&project).unwrap();
+    assert_eq!(harness.state().clip_count(), 2);
+    assert_eq!(harness.state().transitions().len(), 1);
+    assert_eq!(harness.state().project_counts(), Some((1, 1)));
+
+    // A broken file (and a missing one) is an error and keeps the loaded timeline.
+    std::fs::write(&project, "{nope").unwrap();
+    assert!(harness.state_mut().load_editor_project(&project).is_err());
+    assert!(harness.state_mut().load_editor_project(&dir.join("missing.json")).is_err());
+    assert_eq!(harness.state().clip_count(), 2);
+    assert_eq!(harness.state().transitions().len(), 1);
+    assert_eq!(harness.state().project_counts(), Some((1, 1)));
+
     unsafe {
         std::env::remove_var("LOCAL_LLM_GUI_CONFIG");
         std::env::remove_var("MOCK_MODE");

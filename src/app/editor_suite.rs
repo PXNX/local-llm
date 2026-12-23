@@ -282,6 +282,19 @@ impl App {
                             && let Some(w) = &ws {
                             crate::sys::open(std::path::Path::new(&w.path));
                         }
+                        if ui::button(ui, icons::FILE_MULTIPLE, "Open project")
+                            .on_hover_text("Load an editor project file (the JSON the editor MCP edits)")
+                            .clicked()
+                            && let Some(path) = rfd::FileDialog::new()
+                                .set_title("Open editor project")
+                                .add_filter("Editor project", &["json"])
+                                .pick_file()
+                        {
+                            match self.load_editor_project(&path) {
+                                Ok(()) => self.notify(format!("Opened project {}", path.display()), false),
+                                Err(e) => self.notify(e, true),
+                            }
+                        }
                     });
                 });
                 ui.add_space(6.0);
@@ -295,6 +308,21 @@ impl App {
                     }
                     ui.label(RichText::new(mode_hint(&self.cfg.forms.editor.mode)).small().color(accent()));
                 });
+                if let Some(project) = &self.editor_project {
+                    ui.add_space(4.0);
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label(RichText::new("Project").small().strong().color(accent()));
+                        let name = project.path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| project.path.display().to_string());
+                        ui.label(RichText::new(name).small().color(text()));
+                        ui.label(RichText::new(format!(
+                            "{} clip(s) · {} transition(s) · {} text(s){}",
+                            self.editor_timeline.len(),
+                            self.editor_transitions.len(),
+                            project.texts,
+                            if project.exports > 0 { format!(" · {} export(s)", project.exports) } else { String::new() },
+                        )).small().color(muted()));
+                    });
+                }
             });
     }
 
