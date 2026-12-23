@@ -1156,6 +1156,16 @@ pub fn snap_playhead(p: f32, marks: &[f32], radius: f32) -> f32 {
     best
 }
 
+/// Where in the selected clip the playhead is, in seconds: the fraction of the whole timeline
+/// mapped into the clip that starts at `clip_start` and lasts `clip_seconds`.
+pub fn frame_time(playhead: f32, total: f32, clip_start: f32, clip_seconds: f32) -> f64 {
+    if total <= 0.0 || clip_seconds <= 0.0 {
+        return 0.0;
+    }
+    let at = (playhead.clamp(0.0, 1.0) * total - clip_start).clamp(0.0, clip_seconds);
+    at as f64
+}
+
 /// Advances the playhead fraction in real time: `dt` seconds at `rate` over a `total`-second
 /// timeline, so playback takes as long as the sequence no matter the frame rate.
 pub fn advance_playhead(playhead: f32, dt: f32, rate: f32, total: f32) -> f32 {

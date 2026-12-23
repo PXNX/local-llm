@@ -108,6 +108,18 @@ fn the_editor_timeline_round_trips_in_config() {
 }
 
 #[test]
+fn the_frame_time_stays_inside_the_clip() {
+    use crate::app::frame_time;
+    // second clip of a 10 s timeline: starts at 4 s, lasts 6 s
+    assert_eq!(frame_time(0.0, 10.0, 4.0, 6.0), 0.0, "before the clip is its first frame");
+    assert_eq!(frame_time(0.5, 10.0, 4.0, 6.0), 1.0);
+    assert_eq!(frame_time(1.0, 10.0, 4.0, 6.0), 6.0, "never past the clip");
+    assert_eq!(frame_time(0.9, 10.0, 4.0, 6.0), 5.0);
+    assert_eq!(frame_time(0.5, 0.0, 4.0, 6.0), 0.0);
+    assert_eq!(frame_time(0.5, 10.0, 4.0, 0.0), 0.0);
+}
+
+#[test]
 fn the_playhead_moves_in_real_time() {
     use crate::app::advance_playhead;
     // 10 s timeline at 1x: half a second of wall time is 5% of the sequence
