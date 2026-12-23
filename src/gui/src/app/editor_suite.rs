@@ -112,7 +112,7 @@ impl App {
         let avail_w = ui.available_width();
         let timeline_h = (ui.available_height() * 0.42).clamp(200.0, 380.0);
         let left_w = (avail_w * 0.19).clamp(180.0, 250.0);
-        let right_w = (avail_w * 0.24).clamp(230.0, 320.0);
+        let right_w = (avail_w * 0.27).clamp(260.0, 340.0);
         let panel_frame = egui::Frame::new().inner_margin(egui::Margin::ZERO).fill(egui::Color32::TRANSPARENT);
         let gap_right = egui::Frame::new().inner_margin(egui::Margin { left: 0, right: 8, top: 0, bottom: 0 }).fill(egui::Color32::TRANSPARENT);
         let gap_left = egui::Frame::new().inner_margin(egui::Margin { left: 8, right: 0, top: 0, bottom: 0 }).fill(egui::Color32::TRANSPARENT);
@@ -428,6 +428,8 @@ impl App {
 
     /// Clip properties, export queue, AI plan and meters — everything you change while editing.
     fn studio_inspector(&mut self, ui: &mut egui::Ui, h: f32, total: f32) {
+        // The inspector is the narrowest panel: keep sliders and combos inside it.
+        ui.spacing_mut().slider_width = (ui.available_width() - 120.0).max(48.0);
         egui::ScrollArea::vertical()
             .id_salt("inspector_scroll")
             .max_height(h)
@@ -477,7 +479,7 @@ impl App {
                     let mode = self.cfg.forms.editor.mode.clone();
                     ui.horizontal(|ui| {
                         ui.label(RichText::new("Mode").small().color(muted()));
-                        let combo_w = (ui.available_width() - 8.0).max(120.0);
+                        let combo_w = (ui.available_width() - 8.0).max(48.0);
                         egui::ComboBox::from_id_salt("editor_mode")
                             .selected_text(mode_name(&mode))
                             .width(combo_w)
