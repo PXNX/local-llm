@@ -13,6 +13,7 @@ path = "src/main.rs"
 const_format = "0.2.37"
 eframe = { version = "0.38.0", default-features = false, features = ["default_fonts", "glow", "links"] }
 egui_extras = { version = "0.38.0", default-features = false, features = ["svg"] }
+image = { version = "0.25.10", default-features = false, features = ["png"] }
 local-llm-core = { path = "../core" }
 local-llm-media = { path = "../media" }
 local-llm-mock = { path = "../mock" }

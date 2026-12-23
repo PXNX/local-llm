@@ -298,6 +298,32 @@ impl App {
 
     /// 16:9 program monitor plus the transport controls.
     fn studio_monitor(&mut self, ui: &mut egui::Ui, h: f32, total: f32) {
+        // The selected clip's frame at the playhead, cached per (clip, half second). Any failure
+        // just leaves the animated indicator.
+        if let Some(i) = self.editor_selected_clip {
+            let start: f32 = self.editor_timeline.iter().take(i).map(|c| c.seconds.max(0.5)).sum();
+            let (path, seconds) = match self.editor_timeline.get(i) {
+                Some(c) => (c.path.clone(), c.seconds),
+                None => (None, 0.0),
+            };
+            if let Some(path) = path {
+                let at = crate::app::frame_time(self.editor_playhead, total, start, seconds);
+                let bucket = (at * 2.0) as u32;
+                if self.editor_frame.as_ref().is_none_or(|(ci, b, _)| *ci != i || *b != bucket) {
+                    self.editor_frame = None;
+                    let dir = std::env::temp_dir().join("local-llm-frames");
+                    if let Ok(png) = local_llm_media::extract::frame(&path, at, &dir)
+                        && let Ok(img) = image::open(&png)
+                    {
+                        let rgba = img.to_rgba8();
+                        let (w, hgt) = rgba.dimensions();
+                        let color = egui::ColorImage::from_rgba_unmultiplied([w as usize, hgt as usize], rgba.as_raw());
+                        let tex = ui.ctx().load_texture(format!("editor_frame_{i}_{bucket}"), color, egui::TextureOptions::LINEAR);
+                        self.editor_frame = Some((i, bucket, tex));
+                    }
+                }
+            }
+        }
         ui::card(ui, |ui| {
             ui::card_title(ui, icons::MOVIE_OPEN_PLAY, "Program monitor", Some("preview"));
             let preview_h = (h - 118.0).max(140.0);
@@ -324,13 +350,17 @@ impl App {
                 p.line_segment([egui::pos2(frame.left(), y), egui::pos2(frame.right(), y)], egui::Stroke::new(1.0, egui::Color32::from_white_alpha(10)));
             }
 
-            // Animated stand-in for the decoded frame.
-            let t = ui.input(|i| i.time) as f32;
-            let cx = frame.center().x + (t * 0.8).sin() * fw * 0.12;
-            let cy = frame.center().y + (t * 1.2).cos() * fh * 0.10;
-            let radius = fh * 0.18;
-            p.circle_filled(egui::pos2(cx, cy), radius, accent().gamma_multiply(0.22));
-            p.circle_stroke(egui::pos2(cx, cy), radius, egui::Stroke::new(2.0, accent()));
+            if let Some((_, _, tex)) = &self.editor_frame {
+                p.image(tex.id(), frame, egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), egui::Color32::WHITE);
+            } else {
+                // Animated stand-in until a frame is decoded.
+                let t = ui.input(|i| i.time) as f32;
+                let cx = frame.center().x + (t * 0.8).sin() * fw * 0.12;
+                let cy = frame.center().y + (t * 1.2).cos() * fh * 0.10;
+                let radius = fh * 0.18;
+                p.circle_filled(egui::pos2(cx, cy), radius, accent().gamma_multiply(0.22));
+                p.circle_stroke(egui::pos2(cx, cy), radius, egui::Stroke::new(2.0, accent()));
+            }
             p.text(frame.left_top() + egui::vec2(10.0, 8.0), egui::Align2::LEFT_TOP, "PROGRAM", egui::FontId::proportional(11.0), muted());
             if crate::sys::mock_mode() {
                 p.text(frame.right_top() + egui::vec2(-10.0, 8.0), egui::Align2::RIGHT_TOP, "MOCK MODE", egui::FontId::proportional(11.0), amber());

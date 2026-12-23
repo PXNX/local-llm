@@ -1955,6 +1955,7 @@ dependencies = [
  "eframe",
  "egui_extras",
  "egui_kittest",
+ "image",
  "local-llm-core",
  "local-llm-media",
  "local-llm-mock",
