@@ -12,7 +12,7 @@ All captures are from v0.19.0, dark theme; the full-size PNGs are in [`screensho
 | <img src="screenshots/editor.png" width="580" alt="Video editor with a crossfade"> | <img src="screenshots/editor-preview.png" width="580" alt="Video editor with real media"> |
 | <img src="screenshots/models.png" width="580" alt="Models"> | <img src="screenshots/coding.png" width="580" alt="Coding"> |
 | <img src="screenshots/docs.png" width="580" alt="Docs / Guides"> | <img src="screenshots/preferences.png" width="580" alt="Preferences / Setup"> |
-| <img src="screenshots/tour.png" width="580" alt="Guided tour"> | |
+| <img src="screenshots/tour.png" width="580" alt="Tutorials"> | <img src="screenshots/tutorial-overlay.png" width="580" alt="A tutorial spotlight"> |
 
 ## Key pages
 
