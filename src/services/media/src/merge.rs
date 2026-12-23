@@ -74,7 +74,7 @@ fn reencode(ff: &PathBuf, o: &Options, out: &PathBuf) -> Result<(), String> {
     let mut parts = Vec::new();
     for (i, p) in o.inputs.iter().enumerate() {
         parts.push(format!("[{i}:v]scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30[v{i}]"));
-        if has_audio(p) {
+        if super::has_audio(p) {
             parts.push(format!("[{i}:a]aformat=sample_rates=48000:channel_layouts=stereo[a{i}]"));
         } else {
             // anullsrc alone is infinite: give it the clip's length or concat never ends.
@@ -109,15 +109,6 @@ pub fn audio_chain(n: usize, seconds: f32) -> String {
         prev = out;
     }
     parts.join(";")
-}
-
-fn has_audio(p: &std::path::Path) -> bool {
-    let Some(probe) = proc::ffprobe() else { return false };
-    let out = Command::new(probe)
-        .args(["-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0"])
-        .arg(p)
-        .output();
-    out.map(|o| !String::from_utf8_lossy(&o.stdout).trim().is_empty()).unwrap_or(false)
 }
 
 #[cfg(test)]

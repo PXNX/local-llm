@@ -167,6 +167,40 @@ fn speed_mute_drops_the_audio_track() {
 }
 
 #[test]
+fn speed_boomerang_and_reverse_handle_silent_inputs() {
+    if !common::ffmpeg_ready() {
+        return;
+    }
+    let td = common::temp_dir("speed-silent");
+    // No audio track: the boomerang/reverse filter chains used to reference [0:a] anyway and fail.
+    let input = common::clip(td.path(), "src.mp4", 1.0, false);
+    let out = speed::run(&speed::Options {
+        input: input.clone(),
+        boomerang: true,
+        out: Some(td.path().join("boomerang")),
+        ..Default::default()
+    })
+    .expect("boomerang on a silent clip");
+
+    common::assert_output(&out);
+    common::assert_duration(&out, 2.0, 0.4);
+    assert!(common::has_video(&out));
+    assert!(!common::has_audio(&out), "no audio in, no audio out");
+
+    let out = speed::run(&speed::Options {
+        input,
+        reverse: true,
+        out: Some(td.path().join("reverse")),
+        ..Default::default()
+    })
+    .expect("reverse on a silent clip");
+
+    common::assert_output(&out);
+    assert!(common::has_video(&out));
+    assert!(!common::has_audio(&out));
+}
+
+#[test]
 fn transform_resizes_stretches_and_pads() {
     if !common::ffmpeg_ready() {
         return;

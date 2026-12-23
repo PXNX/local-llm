@@ -51,6 +51,16 @@ pub(crate) fn write_json(path: &Path, value: &impl serde::Serialize) -> Result<(
     std::fs::write(path, text).map_err(|e| format!("could not write {}: {e}", path.display()))
 }
 
+/// Whether the file carries an audio stream (false when ffprobe is missing or fails).
+pub(crate) fn has_audio(p: &Path) -> bool {
+    let Some(probe) = local_llm_core::proc::ffprobe() else { return false };
+    let out = std::process::Command::new(probe)
+        .args(["-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0"])
+        .arg(p)
+        .output();
+    out.map(|o| !String::from_utf8_lossy(&o.stdout).trim().is_empty()).unwrap_or(false)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

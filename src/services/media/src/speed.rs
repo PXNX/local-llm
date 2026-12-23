@@ -41,12 +41,14 @@ pub fn run(o: &Options) -> Result<PathBuf, String> {
 
     let mut cmd = Command::new(&ff);
     cmd.arg("-y").arg("-i").arg(&o.input);
+    // A silent input has no [0:a] to reverse or tempo - treat it like --mute.
+    let with_audio = !o.mute && super::has_audio(&o.input);
     if o.boomerang {
         let fwd_v = if o.speed != 1.0 { vec![format!("setpts={}*PTS", 1.0 / o.speed)] } else { Vec::new() };
-        let fwd_a = if o.speed != 1.0 && !o.mute { vec![atempo_chain(o.speed)] } else { Vec::new() };
+        let fwd_a = if o.speed != 1.0 && with_audio { vec![atempo_chain(o.speed)] } else { Vec::new() };
         let v = if fwd_v.is_empty() { "null".to_string() } else { fwd_v.join(",") };
         let mut fc = format!("[0:v]{v},split[v1][v2];[v2]reverse[v2r];[v1][v2r]concat=n=2:v=1:a=0[v]");
-        if o.mute {
+        if !with_audio {
             cmd.args(["-filter_complex", &fc, "-map", "[v]", "-an"])
                 .args(["-c:v", "libx264", "-preset", "medium", "-crf", "18"]);
         } else {
@@ -60,14 +62,14 @@ pub fn run(o: &Options) -> Result<PathBuf, String> {
         let mut af = Vec::new();
         if o.speed != 1.0 {
             vf.push(format!("setpts={}*PTS", 1.0 / o.speed));
-            if !o.mute { af.push(atempo_chain(o.speed)); }
+            if with_audio { af.push(atempo_chain(o.speed)); }
         }
         if o.reverse {
             vf.push("reverse".into());
-            if !o.mute { af.push("areverse".into()); }
+            if with_audio { af.push("areverse".into()); }
         }
         cmd.args(["-vf", &if vf.is_empty() { "null".to_string() } else { vf.join(",") }]);
-        if o.mute {
+        if !with_audio {
             cmd.arg("-an");
         } else if af.is_empty() {
             cmd.args(["-c:a", "aac"]);
