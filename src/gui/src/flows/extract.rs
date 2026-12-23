@@ -30,6 +30,7 @@ impl Flow for Extract {
     fn title(&self) -> &'static str { "Frame Extractor" }
     fn blurb(&self) -> &'static str { "Extract frames from video by fps/interval/scene and optionally build a contact sheet." }
     fn script(&self) -> &'static str { "workflows/extract/extract_frames.py" }
+    fn rust_tool(&self) -> Option<&'static str> { Some("extract") }
 
     fn ui(&mut self, ui: &mut egui::Ui, _root: &Path) {
         w::form(ui, "extract", |ui| {

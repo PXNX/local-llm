@@ -28,6 +28,7 @@ impl Flow for Compare {
     fn title(&self) -> &'static str { "Video Compare" }
     fn blurb(&self) -> &'static str { "Compare two videos side-by-side or stacked with labels and audio selection." }
     fn script(&self) -> &'static str { "workflows/compare/make_compare.py" }
+    fn rust_tool(&self) -> Option<&'static str> { Some("compare") }
 
     fn ui(&mut self, ui: &mut egui::Ui, _root: &Path) {
         w::form(ui, "compare", |ui| {

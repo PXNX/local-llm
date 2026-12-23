@@ -17,6 +17,7 @@ impl Flow for Speed {
     fn title(&self) -> &'static str { "Edit: Speed/Reverse" }
     fn blurb(&self) -> &'static str { "Change speed, reverse, or make a boomerang clip." }
     fn script(&self) -> &'static str { "workflows/speed/speed_video.py" }
+    fn rust_tool(&self) -> Option<&'static str> { Some("speed") }
     fn ui(&mut self, ui: &mut egui::Ui, _root: &Path) {
         w::form(ui, "speed", |ui| {
             w::label(ui, "Input video", ""); w::file(ui, &mut self.input, VIDEO, "video"); ui.end_row();

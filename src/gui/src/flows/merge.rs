@@ -14,6 +14,7 @@ impl Flow for Merge {
     fn title(&self) -> &'static str { "Edit: Merge/Concat" }
     fn blurb(&self) -> &'static str { "Join multiple videos in order. Re-encode for mixed formats/resolutions." }
     fn script(&self) -> &'static str { "workflows/merge/merge_videos.py" }
+    fn rust_tool(&self) -> Option<&'static str> { Some("merge") }
     fn ui(&mut self, ui: &mut egui::Ui, _root: &Path) {
         w::form(ui, "merge", |ui| {
             w::label(ui, "Videos", "in order"); w::list(ui, "merge-inputs", &mut self.inputs, "video file", Some(VIDEO), false); ui.end_row();

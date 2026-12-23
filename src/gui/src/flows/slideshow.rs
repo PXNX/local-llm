@@ -30,6 +30,7 @@ impl Flow for Slideshow {
     fn title(&self) -> &'static str { "Slideshow Maker" }
     fn blurb(&self) -> &'static str { "Turn images into a video slideshow with optional music, timing, resolution, and fit mode." }
     fn script(&self) -> &'static str { "workflows/slideshow/make_slideshow.py" }
+    fn rust_tool(&self) -> Option<&'static str> { Some("slideshow") }
 
     fn ui(&mut self, ui: &mut egui::Ui, _root: &Path) {
         w::form(ui, "slideshow", |ui| {
