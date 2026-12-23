@@ -18,14 +18,22 @@ fn every_page_renders_headless() {
     let models = dir.join("models");
     std::fs::create_dir_all(&models).unwrap();
 
-    // Isolated settings: the real config is never read or written.
+    // Isolated settings: the real config is never read or written. A two-clip timeline with
+    // one crossfade is seeded so the editor renders the overlap band.
     let repo = paths::find_repo(None);
     let cfg = dir.join("config.json");
-    let json = match &repo {
-        Some(root) => format!(r#"{{ "repo": {:?}, "page": "Home" }}"#, root.display().to_string().replace('\\', "/")),
-        None => r#"{ "page": "Home" }"#.to_string(),
-    };
-    std::fs::write(&cfg, json).unwrap();
+    let mut seed = serde_json::json!({
+        "page": "Home",
+        "editor_timeline": [
+            { "name": "a.mp4", "seconds": 4.0, "speed": 1.0, "muted": false, "solo": false, "path": null },
+            { "name": "b.mp4", "seconds": 6.0, "speed": 1.0, "muted": false, "solo": false, "path": null }
+        ],
+        "editor_transitions": [{ "after": 0, "seconds": 0.5 }]
+    });
+    if let Some(root) = &repo {
+        seed["repo"] = root.display().to_string().replace('\\', "/").into();
+    }
+    std::fs::write(&cfg, seed.to_string()).unwrap();
 
     // Safety: this test binary contains only this test, so nothing else reads the environment.
     unsafe {
@@ -58,6 +66,11 @@ fn every_page_renders_headless() {
         // widgets that only appear after the first layout.
         harness.run_steps(6);
     }
+
+    // The crossfade seeded in the settings survives the editor render.
+    let transitions = harness.state().transitions();
+    assert_eq!(transitions.len(), 1, "the seeded crossfade is still on the timeline");
+    assert!((transitions[0].seconds - 0.5).abs() < 1e-4, "{transitions:?}");
 
     // Drive the editor with real input: M drops one marker per frame, never two.
     harness.state_mut().select(Page::EditorSuite);

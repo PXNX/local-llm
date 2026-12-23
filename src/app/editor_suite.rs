@@ -87,11 +87,10 @@ impl App {
     fn split_selected_at_playhead(&mut self, total: f32) {
         let Some(i) = self.editor_selected_clip else { return };
         let Some(c) = self.editor_timeline.get(i).cloned() else { return };
-        let mut start = 0.0f32;
-        for cc in self.editor_timeline.iter().take(i) {
-            start += cc.seconds.max(0.5);
-        }
-        let local = (self.editor_playhead * total - start) / c.seconds.max(0.5);
+        // Where the playhead is inside the clip, on the overlapped timeline.
+        let (spans, _) = crate::app::timeline_spans(&self.editor_timeline, &self.editor_transitions);
+        let (start, len) = spans.get(i).copied().unwrap_or((0.0, c.seconds.max(0.5)));
+        let local = (self.editor_playhead * total - start) / len.max(0.001);
         if let Some((a, b)) = crate::app::split_clip_seconds(c.seconds, local) {
             self.editor_timeline[i].seconds = a;
             self.editor_timeline.insert(i + 1, crate::app::EditorClip {
@@ -104,7 +103,25 @@ impl App {
             });
             self.editor_selected_clip = Some(i + 1);
             self.editor_select_pulse = 1.0;
+            // The fade that was after the whole clip now follows its second half.
+            for t in &mut self.editor_transitions {
+                if t.after >= i {
+                    t.after += 1;
+                }
+            }
+            self.editor_crossfade_drag = None;
         }
+    }
+
+    /// Keeps the fades lined up after clip `i` leaves the timeline.
+    fn forget_clip_fades(&mut self, i: usize) {
+        self.editor_transitions.retain(|t| t.after != i);
+        for t in &mut self.editor_transitions {
+            if t.after > i {
+                t.after -= 1;
+            }
+        }
+        self.editor_crossfade_drag = None;
     }
 
     /// Start or pause playback, restarting from the loop in (or the start) at the end.
@@ -117,6 +134,12 @@ impl App {
     }
 
     pub(super) fn editor_suite_screen(&mut self, ui: &mut egui::Ui) {
+        // A fade can outlive its clips (removed, reordered, trimmed): drop the stale ones and
+        // keep every length within half of its neighbours.
+        crate::app::prune_transitions(&mut self.editor_transitions, self.editor_timeline.len());
+        for t in &mut self.editor_transitions {
+            t.seconds = t.seconds.min(crate::app::crossfade_max(&self.editor_timeline, t.after));
+        }
         // The timeline survives restarts: write it back when it changed.
         if self.editor_timeline != self.cfg.editor_timeline {
             self.cfg.editor_timeline = self.editor_timeline.clone();
@@ -126,7 +149,9 @@ impl App {
             self.cfg.editor_transitions = self.editor_transitions.clone();
             self.save_config();
         }
-        let total: f32 = self.editor_timeline.iter().map(|c| c.seconds.max(0.5)).sum::<f32>().max(1.0);
+        // The overlaps make the sequence shorter than the sum of its clips.
+        let (_, span_total) = crate::app::timeline_spans(&self.editor_timeline, &self.editor_transitions);
+        let total: f32 = span_total.max(1.0);
         let dt = ui.input(|i| i.stable_dt);
 
         // Transport and nudge keys, unless a text field has focus: Space plays, S splits,
@@ -389,7 +414,8 @@ impl App {
         // The selected clip's frame at the playhead, cached per (clip, half second). Any failure
         // just leaves the animated indicator.
         if let Some(i) = self.editor_selected_clip {
-            let start: f32 = self.editor_timeline.iter().take(i).map(|c| c.seconds.max(0.5)).sum();
+            let (spans, _) = crate::app::timeline_spans(&self.editor_timeline, &self.editor_transitions);
+            let start = spans.get(i).map(|s| s.0).unwrap_or(0.0);
             let (path, seconds) = match self.editor_timeline.get(i) {
                 Some(c) => (c.path.clone(), c.seconds),
                 None => (None, 0.0),
@@ -796,6 +822,22 @@ impl App {
                 if ui.small_button("Split").on_hover_text("Split the selected clip at the playhead (S)").clicked() {
                     self.split_selected_at_playhead(total);
                 }
+                if let Some(i) = self.editor_selected_clip
+                    && i + 1 < self.editor_timeline.len() {
+                    let has = self.editor_transitions.iter().any(|t| t.after == i);
+                    let label = if has { "− Fade" } else { "+ Fade" };
+                    if ui.small_button(label).on_hover_text("Crossfade between the selected clip and the next").clicked() {
+                        if has {
+                            self.editor_transitions.retain(|t| t.after != i);
+                            self.editor_crossfade_drag = None;
+                        } else {
+                            let max = crate::app::crossfade_max(&self.editor_timeline, i);
+                            self.editor_transitions.push(crate::app::Transition { after: i, seconds: 0.5f32.min(max) });
+                            self.editor_transitions.sort_by_key(|t| t.after);
+                            self.editor_crossfade_vel.resize(self.editor_transitions.len(), 0.0);
+                        }
+                    }
+                }
                 let razor_tip = "Razor: click a clip to cut it · Shift keeps left · Ctrl keeps right";
                 if ui.selectable_label(self.editor_razor, "Razor").on_hover_text(razor_tip).clicked() {
                     self.editor_razor = !self.editor_razor;
@@ -811,6 +853,7 @@ impl App {
                     && let Some(i) = self.editor_selected_clip
                     && i < self.editor_timeline.len() {
                     self.editor_timeline.remove(i);
+                    self.forget_clip_fades(i);
                     self.editor_select_pulse = 1.0;
                     self.editor_selected_clip = if self.editor_timeline.is_empty() {
                         None
@@ -833,12 +876,19 @@ impl App {
                 if ui.small_button("- Zoom").clicked() {
                     self.editor_zoom = (self.editor_zoom - 0.25).max(0.5);
                 }
-                ui.label(RichText::new(format!("{} clips · {} · {:.0}%", self.editor_timeline.len(), format_timecode(total), self.editor_zoom * 100.0)).small().color(muted()));
+                ui.label(RichText::new(format!(
+                    "{} clips{} · {}",
+                    self.editor_timeline.len(),
+                    if self.editor_transitions.is_empty() { String::new() } else { format!(" · {} fade(s)", self.editor_transitions.len()) },
+                    format_timecode(total),
+                )).small().color(muted()));
             });
 
             // The canvas takes what is left of the card after header, minimap and clip strip.
             let canvas_h = (h - 148.0).max(70.0);
             let timeline_w = (ui.available_width() * self.editor_zoom).max(ui.available_width());
+            // Clip starts and lengths as the export sees them: also what the minimap draws.
+            let (spans, _) = crate::app::timeline_spans(&self.editor_timeline, &self.editor_transitions);
             egui::ScrollArea::horizontal()
                 .id_salt("timeline_scroll")
                 .max_height(canvas_h + 12.0)
@@ -847,8 +897,25 @@ impl App {
                     let painter = ui.painter_at(rect);
                     painter.rect_filled(rect, 8.0, ui.visuals().extreme_bg_color);
 
-                    // Ruler.
+                    // One handle x per crossfade (invalid ones are un-hittable).
                     let seconds_total = total.max(1.0);
+                    let handle_xs: Vec<f32> = self.editor_transitions.iter().map(|t| {
+                        let d = t.seconds.min(crate::app::crossfade_max(&self.editor_timeline, t.after));
+                        match (spans.get(t.after), spans.get(t.after + 1)) {
+                            (Some(a), Some(b)) if d > 0.0 => {
+                                let left = rect.left() + rect.width() * b.0 / seconds_total;
+                                let right = rect.left() + rect.width() * (a.0 + a.1) / seconds_total;
+                                (left + right) * 0.5
+                            }
+                            _ => f32::NEG_INFINITY,
+                        }
+                    }).collect();
+                    let handle_hit = resp
+                        .hover_pos()
+                        .or_else(|| resp.interact_pointer_pos())
+                        .and_then(|p| crate::app::crossfade_handle_at(&handle_xs, p.x, 9.0));
+
+                    // Ruler.
                     let step = if self.editor_zoom > 2.0 { 1.0 } else if self.editor_zoom > 1.2 { 2.0 } else { 5.0 };
                     let mut s = 0.0f32;
                     while s <= seconds_total + 0.01 {
@@ -878,15 +945,17 @@ impl App {
                         painter.line_segment([egui::pos2(x2, rect.top() + 16.0), egui::pos2(x2, rect.bottom())], egui::Stroke::new(2.0, accent()));
                     }
 
-                    // Scrubbing with inertia and magnetic snap.
-                    if (resp.clicked() || resp.dragged()) && self.editor_trim_drag.is_none()
+                    // Scrubbing with inertia and magnetic snap (never while a handle is dragged).
+                    if (resp.clicked() || resp.dragged())
+                        && self.editor_trim_drag.is_none()
+                        && self.editor_crossfade_drag.is_none()
+                        && handle_hit.is_none()
                         && let Some(pos) = resp.interact_pointer_pos() {
                         let mut np = ((pos.x - rect.left()) / rect.width()).clamp(0.0, 1.0);
                         let mut marks = vec![0.0, 1.0];
-                        let mut acc = 0.0;
-                        for c in &self.editor_timeline {
-                            acc += c.seconds.max(0.5) / total;
-                            marks.push(acc.clamp(0.0, 1.0));
+                        for (start, len) in &spans {
+                            marks.push((start / seconds_total).clamp(0.0, 1.0));
+                            marks.push(((start + len) / seconds_total).clamp(0.0, 1.0));
                         }
                         marks.extend(self.editor_markers.iter().copied());
                         let before = np;
@@ -910,7 +979,6 @@ impl App {
                         ui.ctx().request_repaint_after(std::time::Duration::from_millis(16));
                     }
 
-                    let mut x0 = rect.left();
                     let mut clicked_clip = None;
                     let mut razor_hit: Option<(f32, crate::app::RazorKeep)> = None;
                     let mut trim_delta: Option<(usize, f32)> = None;
@@ -921,19 +989,39 @@ impl App {
                         self.editor_trim_bounce = (self.editor_trim_bounce - dt * 4.0).max(0.0);
                     }
                     let any_solo = self.editor_timeline.iter().any(|c| c.solo);
+                    let colors: Vec<egui::Color32> = self.editor_timeline.iter().enumerate().map(|(i, clip)| {
+                        let dim = clip.muted || (any_solo && !clip.solo);
+                        let base = if i % 2 == 0 { accent() } else { green() };
+                        if dim { egui::Color32::from_gray(120) } else { base }
+                    }).collect();
+                    // How much of each clip's left edge is covered by an incoming fade, so the
+                    // labels start after the overlap band instead of under its hatch.
+                    let incoming: Vec<f32> = (0..self.editor_timeline.len()).map(|i| {
+                        if i == 0 {
+                            0.0
+                        } else {
+                            self.editor_transitions
+                                .iter()
+                                .find(|t| t.after == i - 1)
+                                .map(|t| t.seconds.min(crate::app::crossfade_max(&self.editor_timeline, i - 1)))
+                                .unwrap_or(0.0)
+                        }
+                    }).collect();
                     for (i, clip) in self.editor_timeline.iter().enumerate() {
-                        let w = rect.width() * (clip.seconds.max(0.5) / total);
-                        let r = egui::Rect::from_min_size(egui::pos2(x0 + 2.0, rect.top() + 24.0), egui::vec2((w - 4.0).max(24.0), rect.height() - 34.0));
+                        let (start, len) = spans.get(i).copied().unwrap_or((0.0, clip.seconds.max(0.5)));
+                        let x = rect.left() + rect.width() * start / seconds_total;
+                        let w = rect.width() * len / seconds_total;
+                        let r = egui::Rect::from_min_size(egui::pos2(x + 2.0, rect.top() + 24.0), egui::vec2((w - 4.0).max(24.0), rect.height() - 34.0));
+                        let inset = if incoming[i] > 0.0 { w * incoming[i] / len.max(0.001) + 8.0 } else { 8.0 };
                         let selected = self.editor_selected_clip == Some(i);
                         let pulse = if selected { self.editor_select_pulse } else { 0.0 };
                         let bounce = if selected { self.editor_trim_bounce } else { 0.0 };
                         let dim = clip.muted || (any_solo && !clip.solo);
-                        let base = if i % 2 == 0 { accent() } else { green() };
-                        let c = if dim { egui::Color32::from_gray(120) } else { base };
+                        let c = colors[i];
                         let rr = if pulse > 0.0 || bounce > 0.0 { r.expand(pulse * 2.0 + bounce * 1.5) } else { r };
                         painter.rect_filled(rr, 8.0, c.gamma_multiply(if selected { 0.42 + pulse * 0.12 } else { 0.24 }));
                         painter.rect_stroke(rr, 8.0, egui::Stroke::new(if selected { 2.0 + pulse * 1.5 } else { 1.0 }, c.gamma_multiply(if selected { 1.0 } else { 0.8 })), egui::StrokeKind::Inside);
-                        painter.text(r.left_top() + egui::vec2(8.0, 6.0), egui::Align2::LEFT_TOP, clip.name.clone(), egui::FontId::proportional(12.0), if dim { muted() } else { text() });
+                        painter.text(r.left_top() + egui::vec2(inset, 6.0), egui::Align2::LEFT_TOP, clip.name.clone(), egui::FontId::proportional(12.0), if dim { muted() } else { text() });
                         let mut tags = format!("{:.1}s  {:.2}x", clip.seconds, clip.speed);
                         if clip.muted {
                             tags.push_str("  MUTED");
@@ -941,7 +1029,7 @@ impl App {
                         if clip.solo {
                             tags.push_str("  SOLO");
                         }
-                        painter.text(r.left_top() + egui::vec2(8.0, 24.0), egui::Align2::LEFT_TOP, tags, egui::FontId::monospace(10.0), muted());
+                        painter.text(r.left_top() + egui::vec2(inset, 24.0), egui::Align2::LEFT_TOP, tags, egui::FontId::monospace(10.0), muted());
 
                         // Trim handle on the right edge.
                         let handle = egui::Rect::from_min_max(egui::pos2(r.right() - 8.0, r.top() + 3.0), egui::pos2(r.right() + 2.0, r.bottom() - 3.0));
@@ -950,7 +1038,7 @@ impl App {
                         if hovered {
                             ui.output_mut(|o| o.cursor_icon = egui::CursorIcon::ResizeHorizontal);
                         }
-                        if resp.drag_started() && resp.interact_pointer_pos().is_some_and(|p| handle.expand(3.0).contains(p)) {
+                        if resp.drag_started() && handle_hit.is_none() && resp.interact_pointer_pos().is_some_and(|p| handle.expand(3.0).contains(p)) {
                             self.editor_trim_drag = Some(i);
                             self.editor_selected_clip = Some(i);
                         }
@@ -963,6 +1051,7 @@ impl App {
                             self.editor_trim_bounce = 1.0;
                         }
                         if resp.clicked()
+                            && handle_hit.is_none()
                             && let Some(p) = resp.interact_pointer_pos()
                             && r.contains(p)
                             && !handle.expand(3.0).contains(p) {
@@ -970,10 +1059,9 @@ impl App {
                                 let mut np = ((p.x - rect.left()) / rect.width()).clamp(0.0, 1.0);
                                 if self.editor_snap {
                                     let mut marks = vec![0.0, 1.0, self.editor_playhead];
-                                    let mut acc = 0.0;
-                                    for c in &self.editor_timeline {
-                                        acc += c.seconds.max(0.5) / total;
-                                        marks.push(acc.clamp(0.0, 1.0));
+                                    for (start, len) in &spans {
+                                        marks.push((start / seconds_total).clamp(0.0, 1.0));
+                                        marks.push(((start + len) / seconds_total).clamp(0.0, 1.0));
                                     }
                                     marks.extend(self.editor_markers.iter().copied());
                                     np = crate::app::snap_playhead(np, &marks, 0.015);
@@ -992,6 +1080,7 @@ impl App {
                         }
                         // Razor hover: the cut line follows the pointer over a clip.
                         if self.editor_razor
+                            && handle_hit.is_none()
                             && let Some(hp) = resp.hover_pos()
                             && r.contains(hp) {
                             let cut = hp.x.clamp(r.left() + 2.0, r.right() - 2.0);
@@ -999,7 +1088,6 @@ impl App {
                             painter.extend(egui::Shape::dashed_line(&[egui::pos2(cut, r.top()), egui::pos2(cut, r.bottom())], egui::Stroke::new(1.0, egui::Color32::WHITE), 4.0, 3.0));
                             ui.output_mut(|o| o.cursor_icon = egui::CursorIcon::Crosshair);
                         }
-                        x0 += w;
                     }
                     if let Some((i, d)) = trim_delta
                         && let Some(c) = self.editor_timeline.get_mut(i) {
@@ -1021,6 +1109,13 @@ impl App {
                                     path: c.path.clone(),
                                 });
                                 self.editor_selected_clip = Some(i + 1);
+                                // The fade after the old clip now follows its second half.
+                                for t in &mut self.editor_transitions {
+                                    if t.after >= i {
+                                        t.after += 1;
+                                    }
+                                }
+                                self.editor_crossfade_drag = None;
                             }
                             (Some(a), None) => {
                                 self.editor_timeline[i].seconds = a;
@@ -1040,6 +1135,93 @@ impl App {
                     if let Some(i) = clicked_clip {
                         self.editor_selected_clip = Some(i);
                         self.editor_select_pulse = 1.0;
+                    }
+
+                    // Crossfade bands: the overlap of two neighbouring clips, hatched with both
+                    // clip colours blended, with a handle that drags the fade length.
+                    let strip_top = rect.top() + 24.0;
+                    let strip_bottom = rect.bottom() - 10.0;
+                    for (ti, t) in self.editor_transitions.iter().enumerate() {
+                        let (Some(a), Some(b)) = (spans.get(t.after), spans.get(t.after + 1)) else { continue };
+                        let max = crate::app::crossfade_max(&self.editor_timeline, t.after);
+                        let d = t.seconds.clamp(0.0, max);
+                        if d <= 0.0 {
+                            continue;
+                        }
+                        let x1 = rect.left() + rect.width() * b.0 / seconds_total;
+                        let x2 = rect.left() + rect.width() * (a.0 + a.1) / seconds_total;
+                        if x2 - x1 < 2.0 {
+                            continue;
+                        }
+                        let band = egui::Rect::from_min_max(egui::pos2(x1, strip_top + 2.0), egui::pos2(x2, strip_bottom - 2.0));
+                        let ca = colors.get(t.after).copied().unwrap_or_else(accent);
+                        let cb = colors.get(t.after + 1).copied().unwrap_or_else(green);
+                        let mix = |a: u8, b: u8| ((a as u16 + b as u16) / 2) as u8;
+                        let blend = egui::Color32::from_rgb(mix(ca.r(), cb.r()), mix(ca.g(), cb.g()), mix(ca.b(), cb.b()));
+                        painter.rect_filled(band, 5.0, blend.gamma_multiply(0.5));
+                        // Hatch so the band reads as an overlap, not a third clip.
+                        let hatch = painter.with_clip_rect(band.shrink(1.0));
+                        let mut hx = band.left() - band.height();
+                        while hx < band.right() {
+                            hatch.line_segment(
+                                [egui::pos2(hx, band.bottom()), egui::pos2(hx + band.height(), band.top())],
+                                egui::Stroke::new(1.0, egui::Color32::from_white_alpha(26)),
+                            );
+                            hx += 7.0;
+                        }
+                        painter.rect_stroke(band, 5.0, egui::Stroke::new(1.5, blend), egui::StrokeKind::Inside);
+
+                        // The handle: a round knob with a double arrow at the centre of the band.
+                        let active = self.editor_crossfade_drag.is_some_and(|(i, _)| i == ti);
+                        let hovered = handle_hit == Some(ti);
+                        let center = egui::pos2(band.center().x, (strip_top + strip_bottom) * 0.5);
+                        let hc = if active { amber() } else if hovered { egui::Color32::WHITE } else { blend.gamma_multiply(1.6) };
+                        painter.circle_filled(center, 8.0, egui::Color32::from_rgb(12, 14, 18));
+                        painter.circle_stroke(center, 8.0, egui::Stroke::new(2.0, hc));
+                        painter.line_segment([center + egui::vec2(-3.0, 0.0), center + egui::vec2(3.0, 0.0)], egui::Stroke::new(1.0, hc));
+                        for side in [-1.0f32, 1.0] {
+                            painter.line_segment([center + egui::vec2(side * 4.0, 0.0), center + egui::vec2(side * 1.8, -2.4)], egui::Stroke::new(1.5, hc));
+                            painter.line_segment([center + egui::vec2(side * 4.0, 0.0), center + egui::vec2(side * 1.8, 2.4)], egui::Stroke::new(1.5, hc));
+                        }
+                        if band.width() > 46.0 {
+                            painter.text(egui::pos2(center.x, band.bottom() - 4.0), egui::Align2::CENTER_BOTTOM, format!("{d:.2}s"), egui::FontId::monospace(9.0), hc);
+                        }
+                        if hovered || active {
+                            ui.output_mut(|o| o.cursor_icon = if active { egui::CursorIcon::Grabbing } else { egui::CursorIcon::ResizeHorizontal });
+                        }
+                    }
+
+                    // Dragging a handle: the spring chases the pointer, clamped to half of both clips.
+                    if resp.drag_started()
+                        && let Some(ti) = handle_hit
+                        && let Some(t) = self.editor_transitions.get(ti).copied()
+                    {
+                        self.editor_crossfade_drag = Some((ti, t.seconds));
+                        if self.editor_crossfade_vel.len() <= ti {
+                            self.editor_crossfade_vel.resize(ti + 1, 0.0);
+                        }
+                        self.editor_crossfade_vel[ti] = 0.0;
+                    }
+                    if let Some((ti, start)) = self.editor_crossfade_drag {
+                        if resp.drag_stopped() {
+                            self.editor_crossfade_drag = None;
+                        } else if resp.dragged()
+                            && let Some(t) = self.editor_transitions.get(ti).copied()
+                        {
+                            let max = crate::app::crossfade_max(&self.editor_timeline, t.after);
+                            // The band's right edge (the first clip's end) is fixed and it grows
+                            // left, so its centre moves half as fast, the other way: invert that
+                            // to keep the handle under the pointer.
+                            let dx = resp.total_drag_delta().map(|d| -2.0 * d.x).unwrap_or(0.0);
+                            let target = crate::app::crossfade_drag_seconds(start, dx, rect.width(), seconds_total, max, self.editor_fps, self.editor_snap);
+                            let vel = self.editor_crossfade_vel.get(ti).copied().unwrap_or(0.0);
+                            let (p, v) = crate::app::crossfade_handle_step(t.seconds, vel, target, max, dt);
+                            self.editor_transitions[ti].seconds = p;
+                            if let Some(slot) = self.editor_crossfade_vel.get_mut(ti) {
+                                *slot = v;
+                            }
+                            ui.ctx().request_repaint_after(std::time::Duration::from_millis(16));
+                        }
                     }
 
                     // Markers.
@@ -1074,13 +1256,18 @@ impl App {
             let (mm, mm_resp) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 16.0), egui::Sense::click());
             let mp = ui.painter_at(mm);
             mp.rect_filled(mm, 4.0, egui::Color32::from_rgb(14, 16, 20));
-            let mut mx0 = mm.left();
-            for (i, clip) in self.editor_timeline.iter().enumerate() {
-                let w = mm.width() * (clip.seconds.max(0.5) / total);
-                let r = egui::Rect::from_min_size(egui::pos2(mx0 + 1.0, mm.top() + 2.0), egui::vec2((w - 2.0).max(2.0), mm.height() - 4.0));
+            for (i, (start, len)) in spans.iter().enumerate() {
+                let x = mm.left() + mm.width() * start / total;
+                let w = mm.width() * len / total;
+                let r = egui::Rect::from_min_size(egui::pos2(x + 1.0, mm.top() + 2.0), egui::vec2((w - 2.0).max(2.0), mm.height() - 4.0));
                 let c = if i % 2 == 0 { accent() } else { green() };
                 mp.rect_filled(r, 2.0, c.gamma_multiply(if self.editor_selected_clip == Some(i) { 0.9 } else { 0.45 }));
-                mx0 += w;
+            }
+            for t in &self.editor_transitions {
+                if let Some((start, _)) = spans.get(t.after) {
+                    let x = mm.left() + mm.width() * start / total;
+                    mp.line_segment([egui::pos2(x, mm.top()), egui::pos2(x, mm.bottom())], egui::Stroke::new(1.0, egui::Color32::from_white_alpha(160)));
+                }
             }
             if self.editor_loop_enabled {
                 let x1 = mm.left() + mm.width() * self.editor_loop_in;
@@ -1141,6 +1328,7 @@ impl App {
                         }
                         if let Some(i) = remove {
                             self.editor_timeline.remove(i);
+                            self.forget_clip_fades(i);
                             if self.editor_selected_clip == Some(i) {
                                 self.editor_selected_clip = None;
                             }

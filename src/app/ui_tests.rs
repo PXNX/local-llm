@@ -139,6 +139,58 @@ fn the_crossfade_handle_springs_and_stays_in_range() {
     assert!(p <= 0.6 && p > 0.4, "{p}");
     let (p, _) = crossfade_handle_step(0.1, 0.0, -5.0, 0.6, 0.016);
     assert!(p >= 0.0, "{p}");
+    // long clips allow more than one second: the handle uses the whole range
+    let (mut p, mut v) = (0.0, 0.0);
+    for _ in 0..240 {
+        (p, v) = crossfade_handle_step(p, v, 2.0, 2.5, 0.016);
+    }
+    assert!((p - 2.0).abs() < 0.02, "settled at {p}");
+}
+
+#[test]
+fn a_fade_is_limited_by_both_neighbours_and_pruned() {
+    use crate::app::{EditorClip, Transition, crossfade_max, prune_transitions};
+    let clip = |s: f32| EditorClip { name: "c".into(), seconds: s, speed: 1.0, muted: false, solo: false, path: None };
+    let clips = [clip(4.0), clip(1.0), clip(6.0)];
+    assert_eq!(crossfade_max(&clips, 0), 0.5, "half of the short middle clip");
+    assert_eq!(crossfade_max(&clips, 1), 0.5);
+    assert_eq!(crossfade_max(&clips, 2), 0.0, "nothing after the last clip");
+    assert_eq!(crossfade_max(&[], 0), 0.0);
+    // Out of range and doubled transitions are dropped, the first one per boundary wins.
+    let mut ts = vec![
+        Transition { after: 0, seconds: 0.3 },
+        Transition { after: 5, seconds: 0.4 },
+        Transition { after: 0, seconds: 0.2 },
+        Transition { after: 1, seconds: 0.0 },
+    ];
+    prune_transitions(&mut ts, 3);
+    assert_eq!(ts, [Transition { after: 0, seconds: 0.3 }]);
+}
+
+#[test]
+fn a_crossfade_drag_maps_pixels_to_seconds() {
+    use crate::app::crossfade_drag_seconds;
+    // 10 s timeline on a 1000 px canvas: 100 px is one second.
+    let d = crossfade_drag_seconds(0.5, 100.0, 1000.0, 10.0, 3.0, 30.0, false);
+    assert!((d - 1.5).abs() < 1e-4, "{d}");
+    // Clamped to the neighbours' limit and never negative.
+    assert_eq!(crossfade_drag_seconds(0.5, 1000.0, 1000.0, 10.0, 3.0, 30.0, false), 3.0);
+    assert_eq!(crossfade_drag_seconds(0.5, -1000.0, 1000.0, 10.0, 3.0, 30.0, false), 0.0);
+    // Snapping lands on the frame grid.
+    let snapped = crossfade_drag_seconds(0.5, 104.0, 1000.0, 10.0, 3.0, 30.0, true);
+    assert!((snapped * 30.0 - (snapped * 30.0).round()).abs() < 1e-3, "{snapped}");
+    // A zero-width canvas keeps the value it had.
+    assert_eq!(crossfade_drag_seconds(0.5, 100.0, 0.0, 10.0, 3.0, 30.0, false), 0.5);
+}
+
+#[test]
+fn the_crossfade_handle_is_hit_by_its_x() {
+    use crate::app::crossfade_handle_at;
+    let centres = [120.0, 360.0];
+    assert_eq!(crossfade_handle_at(&centres, 124.0, 8.0), Some(0));
+    assert_eq!(crossfade_handle_at(&centres, 355.0, 8.0), Some(1), "nearest wins");
+    assert_eq!(crossfade_handle_at(&centres, 240.0, 8.0), None);
+    assert_eq!(crossfade_handle_at(&[], 0.0, 8.0), None);
 }
 
 #[test]

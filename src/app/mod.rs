@@ -169,6 +169,10 @@ pub struct App {
     editor_timeline: Vec<EditorClip>,
     /// Crossfades between adjacent timeline clips.
     editor_transitions: Vec<Transition>,
+    /// Crossfade handle being dragged: (index into `editor_transitions`, seconds at the grab).
+    editor_crossfade_drag: Option<(usize, f32)>,
+    /// Spring velocity of every crossfade handle, so a drag settles with a little overshoot.
+    editor_crossfade_vel: Vec<f32>,
     /// Files in the workspace's assets folder, refreshed lazily by the media bin.
     editor_media: Vec<(String, u64)>,
     editor_media_at: Option<Instant>,
@@ -276,6 +280,8 @@ impl App {
             editor_frame: None,
             editor_timeline: cfg.editor_timeline.clone(),
             editor_transitions: cfg.editor_transitions.clone(),
+            editor_crossfade_drag: None,
+            editor_crossfade_vel: Vec::new(),
             editor_media: Vec::new(),
             editor_media_at: None,
             editor_playhead: 0.0,
@@ -323,8 +329,10 @@ impl App {
         //   LOCAL_LLM_EDITOR_DEMO_MARKER=<0..1>   drop one marker at that timeline position
         //   LOCAL_LLM_EDITOR_DEMO_MARKERS="a,b"   drop several markers (comma list, 0..1)
         //   LOCAL_LLM_EDITOR_DEMO_NUDGE=<frames>  lengthen the selected clip by that many frames
+        //   LOCAL_LLM_EDITOR_DEMO_TRANSITION=<s>  seed a second clip and a crossfade after clip 0
         if let Some(path) = std::env::var_os("LOCAL_LLM_EDITOR_DEMO") {
-            app.add_asset_clip(std::path::PathBuf::from(path));
+            let path = std::path::PathBuf::from(path);
+            app.add_asset_clip(path.clone());
             app.select(Page::EditorSuite);
             // Screenshot hooks: show the razor tool and markers without a mouse.
             if std::env::var_os("LOCAL_LLM_EDITOR_DEMO_RAZOR").is_some() {
@@ -339,6 +347,22 @@ impl App {
                 && let Some(clip) = app.editor_selected_clip.and_then(|i| app.editor_timeline.get_mut(i))
             {
                 clip.seconds = nudge_frames(clip.seconds, frames, app.editor_fps);
+            }
+            if let Some(seconds) = std::env::var("LOCAL_LLM_EDITOR_DEMO_TRANSITION").ok().and_then(|s| s.trim().parse::<f32>().ok()) {
+                // A fade needs two neighbours: seed a second clip of the same media.
+                if app.editor_timeline.len() == 1 {
+                    app.add_asset_clip(path);
+                    if let Some(second) = app.editor_timeline.get_mut(1) {
+                        second.name = "Clip 2".to_string();
+                    }
+                }
+                if app.editor_timeline.len() >= 2 {
+                    app.editor_transitions.retain(|t| t.after != 0);
+                    app.editor_transitions.push(Transition { after: 0, seconds: seconds.max(0.0) });
+                    app.editor_transitions.sort_by_key(|t| t.after);
+                    // Select the first clip so the fade affordance in the header is visible.
+                    app.editor_selected_clip = Some(0);
+                }
             }
         }
         app
@@ -658,6 +682,11 @@ impl App {
     /// How many markers sit on the timeline.
     pub fn marker_count(&self) -> usize {
         self.editor_markers.len()
+    }
+
+    /// The crossfades on the timeline (also the entry point for headless UI tests).
+    pub fn transitions(&self) -> &[Transition] {
+        &self.editor_transitions
     }
 
     /// Duration of the selected clip in seconds, `None` when nothing is selected.
@@ -1288,8 +1317,53 @@ pub struct Transition {
 /// `[0, max]` (half of the shorter neighbouring clip), and returns the new length and velocity.
 pub fn crossfade_handle_step(seconds: f32, vel: f32, target: f32, max: f32, dt: f32) -> (f32, f32) {
     let max = max.max(0.0);
-    let (p, v) = spring_step(seconds, vel, target.clamp(0.0, max), dt);
-    (p.clamp(0.0, max), v)
+    if max <= 0.0 {
+        return (0.0, 0.0);
+    }
+    // `spring_step` works on [0, 1]: normalize by the limit so the whole fade range is usable
+    // (a 5 s clip pair allows 2.5 s, not just 1 s) and a zero limit can never divide.
+    let (p, v) = spring_step(seconds / max, vel / max, target.clamp(0.0, max) / max, dt);
+    ((p * max).clamp(0.0, max), v * max)
+}
+
+/// The longest crossfade the two clips around `after` allow: half of the shorter one.
+pub fn crossfade_max(clips: &[EditorClip], after: usize) -> f32 {
+    match (clips.get(after), clips.get(after + 1)) {
+        (Some(a), Some(b)) => a.seconds.max(0.5).min(b.seconds.max(0.5)) * 0.5,
+        _ => 0.0,
+    }
+}
+
+/// Index of the nearest crossfade handle to `x` when it lies within `radius` pixels.
+pub fn crossfade_handle_at(centres: &[f32], x: f32, radius: f32) -> Option<usize> {
+    centres
+        .iter()
+        .enumerate()
+        .filter_map(|(i, c)| {
+            let d = (c - x).abs();
+            (d <= radius).then_some((i, d))
+        })
+        .min_by(|a, b| a.1.total_cmp(&b.1))
+        .map(|(i, _)| i)
+}
+
+/// Crossfade length a horizontal drag asks for: the length at the grab plus the pointer
+/// distance converted to seconds, snapped to the frame grid and clamped to `[0, max]`.
+pub fn crossfade_drag_seconds(start: f32, dx: f32, width: f32, total: f32, max: f32, fps: f32, snap: bool) -> f32 {
+    let max = max.max(0.0);
+    if width <= 0.0 || total <= 0.0 {
+        return start.clamp(0.0, max);
+    }
+    let raw = (start + dx / width * total).clamp(0.0, max);
+    if snap { quantize_to_frame(raw, fps).min(max) } else { raw }
+}
+
+/// Drops transitions that no longer sit between two clips (a removed clip, a zero length)
+/// and keeps at most one per boundary, in timeline order.
+pub fn prune_transitions(transitions: &mut Vec<Transition>, clip_count: usize) {
+    transitions.retain(|t| t.after + 1 < clip_count && t.seconds > 0.0);
+    transitions.sort_by_key(|t| t.after);
+    transitions.dedup_by_key(|t| t.after);
 }
 
 /// Offsets of the `xfade` chain for clips of the given lengths, crossfading by `seconds`:
@@ -1334,9 +1408,7 @@ pub fn timeline_spans(clips: &[EditorClip], transitions: &[Transition]) -> (Vec<
         spans.push((start, len));
         start += len;
         if let Some(t) = transitions.iter().find(|t| t.after == i) {
-            let next = clips.get(i + 1).map(|n| n.seconds.max(0.5)).unwrap_or(0.0);
-            let overlap = t.seconds.max(0.0).min(len * 0.5).min(next * 0.5);
-            start -= overlap;
+            start -= t.seconds.max(0.0).min(crossfade_max(clips, i));
         }
     }
     (spans, start)
