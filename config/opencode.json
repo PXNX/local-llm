@@ -181,6 +181,29 @@
           }
         }
       }
+    },
+    "vllm": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "vLLM (local)",
+      "options": {
+        "baseURL": "http://127.0.0.1:8000/v1"
+      },
+      "models": {
+        "LoyalAI/Underdog-Poodle-4B": {
+          "name": "Underdog Poodle 4B (agents/tools, 131k)",
+          "limit": {
+            "context": 131072,
+            "output": 32768
+          }
+        },
+        "LoyalAI/Loyal-Puli-30B": {
+          "name": "Loyal Puli 30B (ternary, 131k)",
+          "limit": {
+            "context": 131072,
+            "output": 16384
+          }
+        }
+      }
     }
   }
 }

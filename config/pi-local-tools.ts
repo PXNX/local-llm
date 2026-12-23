@@ -1,4 +1,4 @@
-// Pi extension: keep T3 Code's MCP tools behind tool_search for local models (llama.cpp, Ollama).
+// Pi extension: keep T3 Code's MCP tools behind tool_search for local models (llama.cpp, Ollama, vLLM).
 // T3 Code's Pi bridge declares all ~85 of its tools to every openai-completions model - about 29k tokens
 // of schemas before the first message. That overflows a local model's context (llama.cpp: "request exceeds
 // the available context size") or leaves it a few hundred tokens to answer, so it stops calling tools.

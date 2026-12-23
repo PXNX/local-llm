@@ -2,7 +2,7 @@
 
 Local OpenAI/Anthropic-compatible server for Qwen4-35B-A3B using the [Strata](https://github.com/Niko1221/Strata) engine, adapted from the recipe in [ebelo/Qwen4-35B-A3B-GGUF-RTX-PRO-1000-8GB `strata/`](https://github.com/ebelo/Qwen4-35B-A3B-GGUF-RTX-PRO-1000-8GB/blob/main/strata/README.md).
 
-> **Status: set up, stopped.** While it runs it takes all of the GPU (~5.4 of 6 GB), about 17 GB of RAM and most CPU cores, so the laptop is sluggish. Start it only when you need it, and stop it with Ctrl+C or by closing the window.
+> **Status: not installed on this machine.** Checked 2026-12-23: `%USERPROFILE%\Qwen4-Strata` does not exist here (this box has an RTX 2060, not the 3060 Laptop below), so nothing is set up right now. The setup and measurements below are from the machine described in the table. While it runs it takes all of the GPU (~5.4 of 6 GB), about 17 GB of RAM and most CPU cores, so the laptop is sluggish. Start it only when you need it, and stop it with Ctrl+C or by closing the window.
 
 ## This machine vs. the recipe
 
@@ -21,6 +21,18 @@ What changed relative to the recipe:
 3. **Server only, no Pi/WSL.** The recipe's Pi agent bridge runs from WSL. There is no WSL distro here (only the Podman machine), so that part was skipped. Clients talk to the server on Windows loopback directly.
 
 The runtime archive includes sm_86 kernels (`BUILD.json`: archs 75, 86, 89, 120), and driver 621.24 supports CUDA 13.
+
+## Smaller Qwen4 models
+
+There is no smaller Qwen4 to switch to. Strata v0.2.26 knows exactly one Qwen4 family, Qwen4-35B-A3B:
+
+- `terminal/strata_control/qwen4_family.py` sets `FAMILY = "qwen4-35b-a3b"`, and every file it lists (`Compact`, `Balanced`, `Ultra` `.strata` builds, the PLE table, MTP, Vision, Loop) is for that model. The GGUF side is the same model in `UD-Q4_K_XL`, `UD-IQ4_XS` and `UD-IQ3_XXS`.
+- `terminal/strata_control/qwen4_fit.py` is written around its geometry (40 layers, 256 experts, 10 full-attention layers, 2 KV heads of head_dim 256).
+- `terminal/strata_cli/launch/catalog.py` has the single `qwen4-35b-a3b` entry.
+
+So `config/strata/prepare.py` gets no model-size argument: there is nothing to pass. The smallest ways to run this model stay `UD-IQ3_XXS` (what this doc uses) or the `Compact` `.strata` build (11.49 GB, for 12-16 GB cards; `qwen4_fit.py` notes a 3060 runs it down to 6.5 GB of video memory with experts streamed from RAM or the drive). A smaller Qwen4 would need a new family module and an engine that supports its geometry, not another quant or profile.
+
+Checked 2026-12-23 against the v0.2.26 tag of [Niko1221/Strata](https://github.com/Niko1221/Strata), because the local copy is not on this machine.
 
 ## Location
 
