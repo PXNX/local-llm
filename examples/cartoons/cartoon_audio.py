@@ -108,6 +108,26 @@ def emotion_spec(emotion) -> dict:
     return dict(EMOTIONS[emotion])
 
 
+# Intonation: each clause of a line is spoken with its own contour, so
+# questions rise, exclamations lift and ellipses trail off, then a short
+# pause marks the punctuation. Pitch in semitones, speed as a multiplier.
+_CLAUSE_PITCH = {",": -0.4, ";": -0.3, ":": -0.3, ".": -0.6, "!": 1.0, "?": 1.8, "…": -0.8}
+_CLAUSE_SPEED = {",": 1.0, ".": 0.98, "?": 1.02, "!": 1.06, "…": 0.9}
+_CLAUSE_GAIN = {"!": 1.15, "?": 1.05, "…": 0.9}
+_PAUSES = {",": 0.06, ";": 0.08, ":": 0.08, ".": 0.12, "?": 0.15, "!": 0.12, "…": 0.18}
+
+
+def _clauses(text: str) -> list[tuple[str, str]]:
+    """Split a line at punctuation: [(words, punctuation), ...]."""
+    text = re.sub(r"\.\.\.+", "…", text)
+    out = []
+    for m in re.finditer(r"([^,.;:!?…]+)([,.;:!?…]*)\s*", text):
+        words, punct = m.group(1).strip(), m.group(2)
+        if words:
+            out.append((words, punct[-1:] if punct else ""))
+    return out or [(text, "")]
+
+
 # ---------------------------------------------------------------- wav io
 def write_wav(path: Path, samples: np.ndarray, sr: int = SR):
     """samples: float -1..1, mono or (n, 2)."""
@@ -221,30 +241,45 @@ def _supertonic(text: str, style: str, speed: float) -> tuple[np.ndarray, int]:
     return np.asarray(audio, dtype=np.float32).reshape(-1), 44100
 
 
+def _synth(engine: str, name: str, text: str, speed: float, cache_dir: Path, spec: str) -> tuple[np.ndarray, int]:
+    if engine == "kokoro":
+        return _kokoro(text, name, speed)
+    if engine == "sapi":
+        return _sapi(text, name, speed, cache_dir)
+    if engine == "supertonic":
+        return _supertonic(text, name, speed)
+    raise SystemExit(f"unknown voice engine {engine!r} in {spec!r}")
+
+
 def speak_to(text: str, spec: str, speed: float, cache_dir: Path, emotion=None) -> Path:
-    """One line spoken and cached as a 44.1 kHz mono wav; returns its path."""
+    """One line spoken and cached as a 44.1 kHz mono wav; returns its path.
+
+    The line is spoken clause by clause so punctuation gets real intonation -
+    questions rise, exclamations lift, ellipses trail off - with a short pause.
+    """
     engine, name = parse_voice(spec)
     emo = emotion_spec(emotion)
-    # Pitch is done by resampling, so the engine speaks at 1/f to keep the length.
-    f = 2.0 ** (float(emo.get("pitch", 0.0)) / 12.0)
-    speed = float(speed) * float(emo.get("speed", 1.0)) / f
     tag = "|".join(f"{k}={emo[k]}" for k in sorted(emo))
     cache_dir.mkdir(parents=True, exist_ok=True)
-    key = hashlib.sha1(f"v2|{engine}|{name}|{speed:.2f}|{tag}|{text}".encode()).hexdigest()[:16]
+    key = hashlib.sha1(f"v3|{engine}|{name}|{speed:.2f}|{tag}|{text}".encode()).hexdigest()[:16]
     wav = cache_dir / f"{key}.wav"
     if wav.exists():
         return wav
-    if engine == "kokoro":
-        audio, sr = _kokoro(text, name, speed)
-    elif engine == "sapi":
-        audio, sr = _sapi(text, name, speed, cache_dir)
-    elif engine == "supertonic":
-        audio, sr = _supertonic(text, name, speed)
-    else:
-        raise SystemExit(f"unknown voice engine {engine!r} in {spec!r}")
-    audio = _resample(audio, int(sr), SR)
-    if abs(f - 1.0) > 1e-3:
-        audio = _resample(audio, SR, max(8000, int(round(SR / f))))
+    base_f = 2.0 ** (float(emo.get("pitch", 0.0)) / 12.0)
+    base_speed = float(speed) * float(emo.get("speed", 1.0))
+    pieces: list[np.ndarray] = []
+    for words, punct in _clauses(text):
+        # Pitch is done by resampling, so the engine speaks at 1/f to keep the length.
+        f = base_f * 2.0 ** (_CLAUSE_PITCH.get(punct, 0.0) / 12.0)
+        clause_speed = base_speed / f * _CLAUSE_SPEED.get(punct, 1.0)
+        audio, sr = _synth(engine, name, words, clause_speed, cache_dir, spec)
+        audio = _resample(audio, int(sr), SR)
+        if abs(f - 1.0) > 1e-3:
+            audio = _resample(audio, SR, max(8000, int(round(SR / f))))
+        pieces.append(audio * _CLAUSE_GAIN.get(punct, 1.0))
+        if punct in _PAUSES:
+            pieces.append(np.zeros(int(_PAUSES[punct] * SR), dtype=np.float32))
+    audio = np.concatenate(pieces) if pieces else np.zeros(1, dtype=np.float32)
     audio = _trim(_emotion_fx(audio, emo))
     write_wav(wav, audio)
     return wav
