@@ -22,6 +22,8 @@ pub enum Page {
     Preferences,
     /// architecture notes and a guide for every tool
     Docs,
+    /// the skippable guided tour
+    Tour,
     /// overview: quick start + status; also where an unknown saved page lands
     #[serde(other)]
     Home,
@@ -86,6 +88,9 @@ pub struct Config {
     /// The editor timeline, kept between runs.
     #[serde(default)]
     pub editor_timeline: Vec<crate::app::EditorClip>,
+    /// The guided tour was finished or skipped.
+    #[serde(default)]
+    pub tour_done: bool,
     /// Crossfades between timeline clips.
     #[serde(default)]
     pub editor_transitions: Vec<crate::app::Transition>,
@@ -272,6 +277,7 @@ impl Default for Config {
             preferences: Preferences::default(),
             models_tab: String::new(),
             editor_timeline: Vec::new(),
+            tour_done: false,
             editor_transitions: Vec::new(),
         }
     }

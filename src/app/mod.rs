@@ -7,6 +7,7 @@ mod preferences;
 mod coding_page;
 mod docs_page;
 mod queue_page;
+mod tour;
 mod settings_page;
 mod setup;
 #[cfg(test)]
@@ -145,6 +146,8 @@ pub struct App {
     models_filter: String,
     /// Which section of the Models page is shown.
     models_tab: models_page::ModelsTab,
+    /// Current step of the guided tour.
+    tour_step: usize,
     /// The guide open on the Docs page and the search over all of them.
     docs_selected: Option<String>,
     docs_search: String,
@@ -317,6 +320,7 @@ impl App {
             confirm_delete_model: None,
             models_filter: String::new(),
             models_tab: models_page::ModelsTab::from_key(&cfg.models_tab),
+            tour_step: 0,
             docs_selected: None,
             docs_search: String::new(),
             models_flow_pick: FlowId::Img2Video,
@@ -988,6 +992,7 @@ impl App {
             (icons::DATABASE, "Models", Page::Models),
             (icons::COG, "Preferences / Setup", Page::Preferences),
             (icons::BOOK_OPEN_PAGE_VARIANT, "Docs / Guides", Page::Docs),
+            (icons::HELP_CIRCLE_OUTLINE, "Guided tour", Page::Tour),
             (icons::ROBOT, "Coding / LLM", Page::Coding),
         ] {
             if Self::nav_row(ui, icon, label, self.cfg.page == page, false).clicked() {
@@ -1782,6 +1787,7 @@ impl eframe::App for App {
                 Page::EditorSuite => self.editor_suite_screen(ui),
                 Page::Preferences => self.preferences_page(ui),
                 Page::Docs => self.docs_page(ui),
+                Page::Tour => self.tour_page(ui),
                 Page::Flow(id) => self.flow_page(ui, id),
                 Page::Queue => self.queue_page(ui),
                 Page::Coding => self.coding_page(ui),
