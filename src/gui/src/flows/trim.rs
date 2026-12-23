@@ -25,7 +25,7 @@ impl Flow for Trim {
             w::label(ui, "End", "leave empty to use duration"); ui.text_edit_singleline(&mut self.end); ui.end_row();
             w::label(ui, "Duration", "alternative to end"); ui.text_edit_singleline(&mut self.duration); ui.end_row();
             w::label(ui, "Mode", "accurate = frame-precise"); w::choice(ui, "trim-mode", &mut self.mode, &[("accurate","Accurate"),("fast","Fast copy")]); ui.end_row();
-            w::label(ui, "Output folder", ""); w::folder(ui, &mut self.out, "default: trim/out"); ui.end_row();
+            w::label(ui, "Output folder", ""); w::folder(ui, &mut self.out, "default: workflows/trim/out"); ui.end_row();
         });
     }
     fn args(&self) -> Result<Vec<String>, String> {
@@ -36,6 +36,6 @@ impl Flow for Trim {
         opt(&mut a, "--mode", &self.mode); opt(&mut a, "--out", &self.out); Ok(a)
     }
     fn needs(&self, _llm: &Llm) -> Needs { Needs::default() }
-    fn out_dir(&self, root: &Path) -> PathBuf { out_or(&self.out, root.join("trim").join("out")) }
+    fn out_dir(&self, root: &Path) -> PathBuf { out_or(&self.out, root.join("workflows").join("trim").join("out")) }
     fn drop_files(&mut self, files: Vec<PathBuf>) { if let Some(f)=files.into_iter().next() { self.input=f.display().to_string(); } }
 }
