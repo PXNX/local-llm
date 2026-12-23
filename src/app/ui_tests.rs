@@ -110,6 +110,21 @@ fn the_editor_timeline_round_trips_in_config() {
 }
 
 #[test]
+fn xfade_offsets_follow_the_shortened_timeline() {
+    use crate::app::{Transition, xfade_offsets};
+    assert!(xfade_offsets(&[4.0], 1.0).is_empty(), "one clip has nothing to fade");
+    assert!(xfade_offsets(&[4.0, 6.0], 0.0).is_empty(), "no fade, no chain");
+    assert_eq!(xfade_offsets(&[4.0, 6.0, 2.0], 1.0), [3.0, 8.0]);
+    // a fade longer than the material so far never gets a negative offset
+    assert_eq!(xfade_offsets(&[1.0, 2.0], 5.0), [0.0]);
+    // the end matches the span model with the same fades
+    let clip = |s: f32| crate::app::EditorClip { name: "c".into(), seconds: s, speed: 1.0, muted: false, solo: false, path: None };
+    let (_, total) = crate::app::timeline_spans(&[clip(4.0), clip(6.0), clip(2.0)], &[Transition { after: 0, seconds: 1.0 }, Transition { after: 1, seconds: 1.0 }]);
+    let last = *xfade_offsets(&[4.0, 6.0, 2.0], 1.0).last().unwrap();
+    assert!((last + 1.0 + 2.0 - 1.0 - total).abs() < 0.001, "last fade + tail = total");
+}
+
+#[test]
 fn crossfades_overlap_clips_and_shorten_the_timeline() {
     use crate::app::{EditorClip, Transition, timeline_spans};
     let clip = |s: f32| EditorClip { name: "c".into(), seconds: s, speed: 1.0, muted: false, solo: false, path: None };

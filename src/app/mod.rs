@@ -1284,6 +1284,22 @@ pub struct Transition {
     pub seconds: f32,
 }
 
+/// Offsets of the `xfade` chain for clips of the given lengths, crossfading by `seconds`:
+/// each fade starts `seconds` before the end of the material so far, so the sequence shrinks
+/// like [`timeline_spans`] says it does.
+pub fn xfade_offsets(durations: &[f32], seconds: f32) -> Vec<f32> {
+    let mut offsets = Vec::new();
+    if durations.len() < 2 || seconds <= 0.0 {
+        return offsets;
+    }
+    let mut total = durations[0].max(0.5);
+    for d in &durations[1..] {
+        offsets.push((total - seconds).max(0.0));
+        total += d.max(0.5) - seconds;
+    }
+    offsets
+}
+
 /// Start offset and length of every clip once the crossfades overlap them, plus the total
 /// duration. A fade is clamped to half of both neighbouring clips, so it can never swallow one.
 pub fn timeline_spans(clips: &[EditorClip], transitions: &[Transition]) -> (Vec<(f32, f32)>, f32) {
