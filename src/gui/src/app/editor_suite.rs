@@ -497,9 +497,11 @@ impl App {
                         ui.label(RichText::new(format!("Selected: {}", c.name)).strong());
                         ui.horizontal(|ui| {
                             ui.label("Name");
-                            ui.add(egui::TextEdit::singleline(&mut c.name).desired_width(f32::INFINITY));
+                            // An infinite desired width pushed the row past the inspector.
+                            let w = (ui.available_width() - 4.0).max(40.0);
+                            ui.add_sized([w, 20.0], egui::TextEdit::singleline(&mut c.name));
                         });
-                        ui.add(egui::Slider::new(&mut c.seconds, 0.5..=120.0).text("Duration (s)"));
+                        ui.add(egui::Slider::new(&mut c.seconds, 0.5..=120.0).text("s"));
                         ui.horizontal_wrapped(|ui| {
                             ui.label("Speed");
                             for speed in [0.5_f32, 1.0, 2.0] {
