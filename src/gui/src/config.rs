@@ -78,6 +78,9 @@ pub struct Config {
     /// App-wide preferences; a workspace can override them in its own file.
     #[serde(default)]
     pub preferences: Preferences,
+    /// Last section of the Models page (`overview`, `models`, `storage`, `processes`).
+    #[serde(default)]
+    pub models_tab: String,
 }
 
 fn default_speed_factor() -> f32 { 1.0 }
@@ -254,6 +257,7 @@ impl Default for Config {
             workspaces: Vec::new(),
             active_workspace: String::new(),
             preferences: Preferences::default(),
+            models_tab: String::new(),
         }
     }
 }

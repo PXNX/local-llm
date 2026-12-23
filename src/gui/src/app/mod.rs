@@ -89,6 +89,8 @@ pub struct App {
     confirm_delete_model: Option<String>,
     /// Filter text on the Models page.
     models_filter: String,
+    /// Which section of the Models page is shown.
+    models_tab: models_page::ModelsTab,
     /// Selected flow for "download only what this flow needs".
     models_flow_pick: FlowId,
     /// Storage path whose "delete this?" dialog is open.
@@ -210,6 +212,7 @@ impl App {
             confirm_quit: false,
             confirm_delete_model: None,
             models_filter: String::new(),
+            models_tab: models_page::ModelsTab::from_key(&cfg.models_tab),
             models_flow_pick: FlowId::Img2Video,
             confirm_delete_storage: None,
             trash: Vec::new(),

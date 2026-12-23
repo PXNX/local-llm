@@ -12,6 +12,65 @@ use crate::servers::{self, Server};
 use crate::sys;
 use crate::ui::{self, amber, green, red};
 
+/// Which section of the Models page is shown.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub(super) enum ModelsTab {
+    #[default]
+    Overview,
+    Models,
+    Storage,
+    Processes,
+}
+
+impl ModelsTab {
+    fn label(self) -> &'static str {
+        match self {
+            ModelsTab::Overview => "Overview",
+            ModelsTab::Models => "Models",
+            ModelsTab::Storage => "Storage",
+            ModelsTab::Processes => "Processes",
+        }
+    }
+
+    /// Stable key for the general settings file (the page reopens on the last tab).
+    pub fn key(self) -> &'static str {
+        match self {
+            ModelsTab::Overview => "overview",
+            ModelsTab::Models => "models",
+            ModelsTab::Storage => "storage",
+            ModelsTab::Processes => "processes",
+        }
+    }
+
+    pub fn from_key(key: &str) -> Self {
+        match key.trim().to_ascii_lowercase().as_str() {
+            "models" => ModelsTab::Models,
+            "storage" => ModelsTab::Storage,
+            "processes" => ModelsTab::Processes,
+            _ => ModelsTab::Overview,
+        }
+    }
+}
+
+/// A headline number in the overview: icon, big value, small label.
+fn stat(ui: &mut egui::Ui, icon: icons::Icon, value: String, label: &str, color: egui::Color32) {
+    egui::Frame::new()
+        .fill(crate::theme::surface())
+        .stroke(egui::Stroke::new(1.0, crate::theme::border()))
+        .corner_radius(crate::theme::RADIUS)
+        .inner_margin(egui::Margin::symmetric(12, 8))
+        .show(ui, |ui| {
+            ui.set_min_width(170.0);
+            ui.horizontal(|ui| {
+                ui.add(icon.image(20.0, color));
+                ui.vertical(|ui| {
+                    ui.label(RichText::new(value).size(17.0).strong());
+                    ui.label(RichText::new(label).small().color(crate::theme::muted()));
+                });
+            });
+        });
+}
+
 impl App {
     pub(super) fn models_page(&mut self, ui: &mut egui::Ui) {
         let Some(models) = self.repo.as_ref().map(|r| r.models.clone()) else { return };
@@ -27,52 +86,93 @@ impl App {
         });
         ui.add_space(4.0);
 
+        self.models_tabs(ui, &models);
+        ui.add_space(6.0);
         let dir = self.models_dir();
+        match self.models_tab {
+            ModelsTab::Overview => self.models_overview(ui, &models, &dir),
+            ModelsTab::Models => self.models_catalog(ui, &models),
+            ModelsTab::Storage => self.models_storage(ui, &models, &dir),
+            ModelsTab::Processes => self.model_process_manager(ui),
+        }
+    }
+
+    /// Tab strip of the Models page: one section at a time instead of one long scroll.
+    fn models_tabs(&mut self, ui: &mut egui::Ui, models: &Models) {
+        let catalog = models.comfy.len() + models.ollama.len() + models.local.len();
+        let entries = models.storage().entries.len();
+        let tabs = [
+            (ModelsTab::Overview, None),
+            (ModelsTab::Models, Some(catalog)),
+            (ModelsTab::Storage, Some(entries)),
+            (ModelsTab::Processes, None),
+        ];
+        ui.horizontal_wrapped(|ui| {
+            for (tab, count) in tabs {
+                let selected = self.models_tab == tab;
+                let color = if selected { ui::accent() } else { ui.visuals().text_color() };
+                let text = match count {
+                    Some(n) => format!("{}  {n}", tab.label()),
+                    None => tab.label().to_string(),
+                };
+                let resp = ui.selectable_label(selected, RichText::new(text).color(color));
+                if resp.clicked() {
+                    self.models_tab = tab;
+                    self.cfg.models_tab = tab.key().to_string();
+                    self.save_config();
+                }
+                let t = ui.ctx().animate_bool(resp.id.with("models_tab"), selected);
+                if t > 0.01 {
+                    let y = resp.rect.bottom() - 2.0;
+                    let w = resp.rect.width() * t;
+                    ui.painter().line_segment(
+                        [egui::pos2(resp.rect.left(), y), egui::pos2(resp.rect.left() + w, y)],
+                        egui::Stroke::new(2.0, ui::accent()),
+                    );
+                }
+            }
+        });
+    }
+
+    fn models_overview(&mut self, ui: &mut egui::Ui, models: &Models, dir: &std::path::Path) {
+        // The numbers first: what is installed, what the flows still need, what it costs.
+        let catalog: Vec<String> = models
+            .comfy
+            .iter()
+            .map(|m| m.id.clone())
+            .chain(models.ollama.iter().map(|m| ollama_id(&m.model)))
+            .chain(models.local.iter().map(|m| m.id.clone()))
+            .collect();
+        let installed = catalog.iter().filter(|id| models.status(id).usable()).count();
+        let needed: Vec<String> = FlowId::ALL.iter().flat_map(|id| self.needs(*id).models).collect::<BTreeSet<_>>().into_iter().collect();
+        let missing = needed.iter().filter(|m| !models.status(m).usable()).count();
+        let st = models.storage();
+        let free = st.free_bytes.or_else(|| sys::free_space(dir));
+        let tiles = [
+            (icons::CHECK_CIRCLE, format!("{installed} / {}", catalog.len()), "models installed", green()),
+            (icons::ALERT, missing.to_string(), "missing for flows", if missing == 0 { green() } else { amber() }),
+            (icons::DATABASE, sys::human(st.total_bytes), "used in models folder", ui::accent()),
+            (icons::HARDDISK, free.map(sys::human).unwrap_or_else(|| "?".into()), "free on disk", ui::accent()),
+        ];
+        ui.horizontal_wrapped(|ui| {
+            for (icon, value, label, color) in tiles {
+                stat(ui, icon, value, label, color);
+            }
+        });
+        ui.add_space(6.0);
         ui::card(ui, |ui| {
             ui.horizontal(|ui| {
                 let c = ui.visuals().text_color();
                 ui::icon(ui, icons::HARDDISK, c);
                 ui.label(RichText::new("Models folder").strong());
-                if ui.link(dir.display().to_string()).on_hover_text("open the folder").clicked() { sys::open(&dir); }
-                if let Some(free) = sys::free_space(&dir) { ui.label(RichText::new(format!("{} free", sys::human(free))).weak()); }
+                if ui.link(dir.display().to_string()).on_hover_text("open the folder").clicked() { sys::open(dir); }
+                if let Some(free) = sys::free_space(dir) { ui.label(RichText::new(format!("{} free", sys::human(free))).weak()); }
             });
             ui.label(RichText::new("All model stores (ComfyUI/Ollama/HF/torch/rembg/Kokoro) live here. Downloads, cleanup, duplicates and storage moves are managed below.").small().weak());
         });
         ui.add_space(6.0);
-        self.download_center(ui, &models);
+        self.download_center(ui, models);
         ui.add_space(6.0);
-        self.storage_overview(ui, &models, &dir);
-        ui.add_space(6.0);
-        self.workflow_storage_card(ui);
-        ui.add_space(6.0);
-        self.model_process_manager(ui);
-        ui.add_space(6.0);
-        if !self.trash.is_empty() {
-            ui::card(ui, |ui| {
-                ui::card_title(ui, icons::DELETE_OUTLINE, "Trash / Undo", Some("recently deleted items (30 min window)"));
-                let mut restore = None;
-                let mut clear = false;
-                for (i, t) in self.trash.iter().enumerate().rev().take(10) {
-                    ui.horizontal(|ui| {
-                        ui.label(&t.label);
-                        ui.label(RichText::new(t.original.display().to_string()).small().weak());
-                        if ui.small_button("Restore").clicked() { restore = Some(i); }
-                    });
-                }
-                ui.horizontal(|ui| {
-                    if ui.small_button("Clear trash list").clicked() { clear = true; }
-                });
-                if let Some(i) = restore {
-                    match self.restore_trash(i) {
-                        Ok(()) => { self.notify("Restored from trash".to_string(), false); models.rescan(); models.scan_storage(); }
-                        Err(e) => self.notify(format!("Restore failed: {e}"), true),
-                    }
-                }
-                if clear { self.trash.clear(); }
-            });
-            ui.add_space(6.0);
-        }
-
         // everything the flows need with the current settings
         let needed: Vec<String> = FlowId::ALL.iter().flat_map(|id| self.needs(*id).models).collect::<BTreeSet<_>>().into_iter().collect();
         let missing: Vec<String> = needed.iter().filter(|m| !models.status(m).usable()).cloned().collect();
@@ -105,6 +205,12 @@ impl App {
             }
         });
         ui.add_space(4.0);
+        ui.add_space(4.0);
+        self.move_panel(ui, models);
+    }
+
+    /// The full catalog: filter, cleanup candidates and the grouped model list.
+    fn models_catalog(&mut self, ui: &mut egui::Ui, models: &Models) {
         // Unused models cleanup
         let all_needed: std::collections::BTreeSet<String> = FlowId::ALL.iter().flat_map(|id| self.needs(*id).models).collect();
         let mut unused: Vec<(String, String, u64, bool)> = Vec::new();
@@ -146,10 +252,7 @@ impl App {
                     }
                 });
         }
-
-        self.move_panel(ui, &models);
-        ui.add_space(6.0);
-
+        ui.add_space(4.0);
         let active = models.busy();
         ui.horizontal(|ui| {
             ui.label("Filter:");
@@ -269,7 +372,7 @@ impl App {
                                 };
                                 ui.label(size_text).on_hover_text("On-disk size / downloadable catalog size");
                                 ui.label(model_resources(r.params, r.ram_gb, r.vram_gb)).on_hover_text("Parameters and estimated memory use");
-                                if let Some(id) = row_status(ui, &models, &r.id, r.note) {
+                                if let Some(id) = row_status(ui, models, &r.id, r.note) {
                                     self.confirm_delete_model = Some(id);
                                 }
                                 ui.end_row();
@@ -282,6 +385,39 @@ impl App {
             ui.ctx().request_repaint_after(Duration::from_millis(250));
         }
     }
+
+    fn models_storage(&mut self, ui: &mut egui::Ui, models: &Models, dir: &std::path::Path) {
+        self.storage_overview(ui, models, dir);
+        ui.add_space(6.0);
+        self.workflow_storage_card(ui);
+        ui.add_space(6.0);
+        if !self.trash.is_empty() {
+            ui::card(ui, |ui| {
+                ui::card_title(ui, icons::DELETE_OUTLINE, "Trash / Undo", Some("recently deleted items (30 min window)"));
+                let mut restore = None;
+                let mut clear = false;
+                for (i, t) in self.trash.iter().enumerate().rev().take(10) {
+                    ui.horizontal(|ui| {
+                        ui.label(&t.label);
+                        ui.label(RichText::new(t.original.display().to_string()).small().weak());
+                        if ui.small_button("Restore").clicked() { restore = Some(i); }
+                    });
+                }
+                ui.horizontal(|ui| {
+                    if ui.small_button("Clear trash list").clicked() { clear = true; }
+                });
+                if let Some(i) = restore {
+                    match self.restore_trash(i) {
+                        Ok(()) => { self.notify("Restored from trash".to_string(), false); models.rescan(); models.scan_storage(); }
+                        Err(e) => self.notify(format!("Restore failed: {e}"), true),
+                    }
+                }
+                if clear { self.trash.clear(); }
+            });
+            ui.add_space(6.0);
+        }
+    }
+
 
     fn model_process_manager(&mut self, ui: &mut egui::Ui) {
         ui::card(ui, |ui| {
