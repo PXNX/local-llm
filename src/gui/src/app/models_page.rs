@@ -412,7 +412,10 @@ impl App {
                         Err(e) => self.notify(format!("Restore failed: {e}"), true),
                     }
                 }
-                if clear { self.trash.clear(); }
+                if clear {
+                    self.trash.clear();
+                    if let Some(dir) = self.trash_dir() { let _ = super::trash_save(&dir, &self.trash); }
+                }
             });
             ui.add_space(6.0);
         }

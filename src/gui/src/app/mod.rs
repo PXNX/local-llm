@@ -42,12 +42,43 @@ pub struct Repo {
     pub models: Models,
 }
 
-#[derive(Clone)]
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
 struct TrashItem {
     original: std::path::PathBuf,
     trashed: std::path::PathBuf,
     label: String,
-    at: Instant,
+    /// Unix seconds when it was moved, so the list survives a restart.
+    at: u64,
+}
+
+fn now_secs() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_secs()
+}
+
+/// Where the trash list is remembered between runs.
+fn trash_manifest_path(dir: &std::path::Path) -> std::path::PathBuf {
+    dir.join(".trash_gui").join("manifest.json")
+}
+
+/// Writes the trash list next to the trashed files (best effort from the callers).
+fn trash_save(dir: &std::path::Path, items: &[TrashItem]) -> std::io::Result<()> {
+    let file = trash_manifest_path(dir);
+    if let Some(parent) = file.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    let json = serde_json::to_string_pretty(items).unwrap_or_else(|_| "[]".into());
+    std::fs::write(file, json)
+}
+
+/// Reads the trash list back, dropping entries whose trashed file is gone.
+fn trash_load(dir: &std::path::Path) -> Vec<TrashItem> {
+    std::fs::read_to_string(trash_manifest_path(dir))
+        .ok()
+        .and_then(|t| serde_json::from_str::<Vec<TrashItem>>(&t).ok())
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|t| t.trashed.exists())
+        .collect()
 }
 
 pub struct App {
@@ -295,6 +326,8 @@ impl App {
         }
         self.migrate_model_folders();
         self.configure_models();
+        // The trash list of a previous run, so deletes stay restorable after a restart.
+        self.trash = trash_load(&self.models_dir());
         self.env_edit.clear();
         self.load_mcp_servers();
     }
@@ -841,8 +874,9 @@ impl App {
                 std::fs::remove_file(path).map_err(|e| e.to_string())?;
             }
         }
-        self.trash.push(TrashItem { original: path.to_path_buf(), trashed: dest, label, at: Instant::now() });
-        self.trash.retain(|t| t.at.elapsed() < std::time::Duration::from_secs(30 * 60));
+        self.trash.push(TrashItem { original: path.to_path_buf(), trashed: dest, label, at: now_secs() });
+        self.trash.retain(|t| now_secs().saturating_sub(t.at) < 30 * 60);
+        let _ = trash_save(&trash, &self.trash);
         Ok(())
     }
 
@@ -858,6 +892,9 @@ impl App {
                 std::fs::copy(&item.trashed, &item.original).map_err(|e| e.to_string())?;
                 std::fs::remove_file(&item.trashed).map_err(|e| e.to_string())?;
             }
+        }
+        if let Some(dir) = self.trash_dir() {
+            let _ = trash_save(&dir, &self.trash);
         }
         Ok(())
     }

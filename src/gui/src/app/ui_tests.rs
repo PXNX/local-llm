@@ -75,6 +75,29 @@ fn clamp_clip_seconds_limits_range() {
 
 
 #[test]
+fn trash_manifest_round_trips_and_drops_vanished_files() {
+    use crate::app::{TrashItem, trash_load, trash_save};
+    let dir = std::env::temp_dir().join(format!("local-llm-trash-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join(".trash_gui")).unwrap();
+    let trashed = dir.join(".trash_gui").join("123_model.gguf");
+    std::fs::write(&trashed, "x").unwrap();
+    let item = TrashItem { original: dir.join("model.gguf"), trashed: trashed.clone(), label: "model".into(), at: 123 };
+    trash_save(&dir, &[item]).unwrap();
+    let back = trash_load(&dir);
+    assert_eq!(back.len(), 1);
+    assert_eq!(back[0].original, dir.join("model.gguf"));
+    assert_eq!(back[0].at, 123);
+    // a manifest entry whose file was removed by hand is not offered any more
+    std::fs::remove_file(&trashed).unwrap();
+    assert!(trash_load(&dir).is_empty());
+    // a broken manifest is just empty
+    std::fs::write(dir.join(".trash_gui").join("manifest.json"), "{nope").unwrap();
+    assert!(trash_load(&dir).is_empty());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn output_opens_only_after_success_and_when_asked() {
     use crate::app::output_to_open;
     use crate::jobs::State;
