@@ -60,33 +60,43 @@ def face(
     talk: float = 0.0,
     look: tuple[float, float] = (0.0, 0.0),
     glasses: bool = False,
+    sync: bool = False,
 ):
     """A big freeonis face centred on (cx, cy) with 'head radius' r.
 
     Used for humanoid heads and for object characters (fridges, phones,
-    toasters ...). Moods: idle, happy, angry, shock, sad, smug, deadpan, panic.
-    `talk` (0..1) flaps the mouth; `look` shifts the pupils.
+    toasters ...). Moods: idle, happy, angry, shock, sad, smug, deadpan, panic,
+    listening, worried. `talk` (0..1) opens the mouth; with `sync` it is taken
+    as the real loudness envelope (no extra flap), as `acting.Acting` provides.
+    `look` shifts the pupils.
     """
     ex = r * 0.42  # eye distance from centre
     ey = -r * 0.10
     ew, eh = r * 0.30, r * 0.34  # eye half-size
-    blink = (math.sin(t * 2.3 + cx * 0.013) > 0.96) and mood in ("idle", "happy", "deadpan", "smug")
+    wide = mood in ("shock", "panic")
+    blink = (not wide) and (math.sin(t * 2.3 + cx * 0.013) > 0.96)
+    pupil = {"shock": r * 0.08, "panic": r * 0.09, "angry": r * 0.11, "happy": r * 0.14}.get(mood, r * 0.13)
     for side in (-1, 1):
         x = cx + side * ex
         p.ellipse((x - ew, cy + ey - eh, x + ew, cy + ey + eh), fill="#ffffff", outline=INK, width=max(2, r * 0.06))
         if blink:
             p.line([(x - ew * 0.8, cy + ey), (x + ew * 0.8, cy + ey)], fill=INK, width=max(2, r * 0.07))
         else:
-            pr = r * 0.13
             px = x + look[0] * r * 0.12
             py = cy + ey + look[1] * r * 0.12
-            p.circle(px, py, pr, fill="#1b1b1b")
+            p.circle(px, py, pupil, fill="#1b1b1b")
+            if mood == "happy":
+                p.circle(px - pupil * 0.35, py - pupil * 0.4, pupil * 0.32, fill="#ffffff")
+        if mood in ("smug", "deadpan", "sad") and not blink:
+            # a heavy upper lid
+            lid = cy + ey - eh * (0.15 if mood == "smug" else 0.35)
+            p.line([(x - ew, lid), (x + ew, lid)], fill=INK, width=max(2, r * 0.06))
 
     # brows: outer end at `by`, inner end shifted by `inner` (down = angry)
     bw = r * 0.30
     by = cy - r * 0.58
-    lift = {"shock": r * 0.16, "panic": r * 0.12}.get(mood, 0.0)
-    inner = {"angry": r * 0.16, "sad": -r * 0.12}.get(mood, 0.0)
+    lift = {"shock": r * 0.16, "panic": r * 0.12, "worried": r * 0.07, "listening": r * 0.05}.get(mood, 0.0)
+    inner = {"angry": r * 0.16, "sad": -r * 0.12, "worried": -r * 0.16}.get(mood, 0.0)
     for side in (-1, 1):
         xi = cx + side * (ex - bw)
         xo = cx + side * (ex + bw)
@@ -105,12 +115,18 @@ def face(
 
     # mouth
     my = cy + r * 0.46
-    open_ = clamp01(talk) * (0.35 + 0.65 * abs(math.sin(t * 21.0)))
-    if open_ > 0.10:
-        mh = r * 0.42 * open_
-        mw = r * 0.30
-        p.ellipse((cx - mw, my - mh, cx + mw, my + mh), fill="#5d1a1a", outline=INK, width=max(2, r * 0.06))
-        p.ellipse((cx - mw * 0.5, my + mh * 0.25, cx + mw * 0.5, my + mh * 0.8), fill="#e88")
+    corner = {"happy": -0.10, "angry": 0.10, "sad": 0.14, "worried": 0.10, "smug": -0.06}.get(mood, 0.0) * r
+    open_ = clamp01(talk)
+    if not sync:
+        open_ *= 0.35 + 0.65 * abs(math.sin(t * 21.0))
+    if open_ > 0.08:
+        mh = r * 0.40 * open_
+        mw = r * (0.24 + 0.14 * open_)
+        p.ellipse((cx - mw, my - mh + corner, cx + mw, my + mh + corner), fill="#5d1a1a", outline=INK, width=max(2, r * 0.06))
+        if mood in ("happy", "angry", "panic", "worried"):
+            th = mh * 0.45
+            p.rect((cx - mw * 0.7, my - mh * 0.7 + corner, cx + mw * 0.7, my - mh * 0.7 + th + corner), fill="#ffffff")
+        p.ellipse((cx - mw * 0.5, my + mh * 0.2 + corner, cx + mw * 0.5, my + mh * 0.85 + corner), fill="#e88")
         return
     if mood == "happy":
         p.arc((cx - r * 0.3, my - r * 0.2, cx + r * 0.3, my + r * 0.2), 20, 160, fill=INK, width=max(2, r * 0.08))
@@ -119,6 +135,8 @@ def face(
         p.line([(cx - r * 0.28, my + r * 0.06), (cx - r * 0.34, my - r * 0.08)], fill=INK, width=max(2, r * 0.08))
     elif mood == "sad":
         p.arc((cx - r * 0.26, my, cx + r * 0.26, my + r * 0.24), 200, 340, fill=INK, width=max(2, r * 0.08))
+    elif mood == "worried":
+        p.line([(cx - r * 0.22, my + r * 0.05), (cx, my - r * 0.05), (cx + r * 0.22, my + r * 0.05)], fill=INK, width=max(2, r * 0.07))
     elif mood == "shock":
         p.ellipse((cx - r * 0.16, my - r * 0.18, cx + r * 0.16, my + r * 0.2), fill="#5d1a1a", outline=INK, width=max(2, r * 0.06))
     elif mood == "panic":
@@ -128,6 +146,8 @@ def face(
         p.arc((cx - r * 0.24, my - r * 0.08, cx + r * 0.3, my + r * 0.16), 330, 150, fill=INK, width=max(2, r * 0.08))
     elif mood == "deadpan":
         p.line([(cx - r * 0.24, my), (cx + r * 0.24, my)], fill=INK, width=max(2, r * 0.08))
+    elif mood == "listening":
+        p.arc((cx - r * 0.2, my - r * 0.16, cx + r * 0.2, my + r * 0.1), 15, 165, fill=INK, width=max(2, r * 0.07))
     else:  # idle
         p.arc((cx - r * 0.22, my - r * 0.12, cx + r * 0.22, my + r * 0.14), 15, 165, fill=INK, width=max(2, r * 0.07))
 
@@ -163,6 +183,7 @@ class Humanoid:
         arm_r: float = 0.0,
         look: tuple[float, float] = (0.0, 0.0),
         bounce: float = 0.0,
+        sync: bool = False,
     ):
         r = self.r
         y -= abs(math.sin(t * 6)) * bounce
@@ -215,7 +236,7 @@ class Humanoid:
             p.rect((x - r * 1.15, head_cy - r * 0.9, x + r * 1.15, head_cy + r * 1.1), fill=self.hair, outline=INK, width=lw, radius=r * 0.5)
             p.ellipse((x - r * 0.85, head_cy - r * 0.75, x + r * 0.85, head_cy + r * 0.8), fill=self.skin, outline=None)
 
-        face(p, x, head_cy, r, t, mood=mood, talk=talk, look=(look[0] * flip, look[1]), glasses=self.glasses)
+        face(p, x, head_cy, r, t, mood=mood, talk=talk, look=(look[0] * flip, look[1]), glasses=self.glasses, sync=sync)
 
 
 # ---------------------------------------------------------------- backgrounds
@@ -325,6 +346,7 @@ def closeup(
     hair: str = "#2b2118",
     hair_style: str = "short",
     look: tuple[float, float] = (0.0, 0.0),
+    sync: bool = False,
 ):
     """A giant reaction face filling the frame, hair and ears included."""
     lw = max(3, r * 0.05)
@@ -346,7 +368,7 @@ def closeup(
         p.poly(pts, fill=hair, outline=INK, width=lw)
     else:
         p.arc((cx - r * 1.02, cy - r * 1.02, cx + r * 1.02, cy + r * 0.4), 180, 360, fill=hair, width=int(r * 0.3))
-    face(p, cx, cy, r, t, mood=mood, talk=talk, look=look)
+    face(p, cx, cy, r, t, mood=mood, talk=talk, look=look, sync=sync)
 
 
 def card(p: Pen, title: str, sub: str = "", t: float = 0.0, bg: str = YELLOW, fg: str = INK, accent: str = RED):

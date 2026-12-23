@@ -327,6 +327,11 @@ def render(cartoon, out: str | None = None, music: str | None = MUSIC, fps: int 
             acc = 0.0
             for dur, fn in scenes:
                 if t < acc + dur or (dur, fn) is scenes[-1]:
+                    try:
+                        import acting
+                        acting.set_scene_start(acc)
+                    except Exception:
+                        pass
                     fn(p, t - acc, dur)
                     break
                 acc += dur

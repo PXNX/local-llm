@@ -31,6 +31,11 @@ for m in moments:
     acc = 0.0
     for dur, fn in scenes:
         if m < acc + dur or (dur, fn) is scenes[-1]:
+            try:
+                import acting
+                acting.set_scene_start(acc)
+            except Exception:
+                pass
             fn(p, m - acc, dur)
             break
         acc += dur
