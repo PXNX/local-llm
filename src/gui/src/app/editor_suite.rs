@@ -428,7 +428,6 @@ impl App {
 
     /// Clip properties, export queue, AI plan and meters — everything you change while editing.
     fn studio_inspector(&mut self, ui: &mut egui::Ui, h: f32, total: f32) {
-        let _ = total;
         egui::ScrollArea::vertical()
             .id_salt("inspector_scroll")
             .max_height(h)
@@ -532,13 +531,7 @@ impl App {
                 ui::card(ui, |ui| {
                     ui::card_title(ui, icons::ROBOT, "AI plan", Some("assistant"));
                     if ui::button(ui, icons::ROBOT, "Generate suggestions").clicked() {
-                        self.editor_plan = vec![
-                            "Trim silence".into(),
-                            "Balance audio".into(),
-                            "Captions + chapters".into(),
-                            "Color cleanup".into(),
-                            "Export master + social".into(),
-                        ];
+                        self.editor_plan = crate::app::plan_from_timeline(&self.editor_timeline, total);
                     }
                     for step in &self.editor_plan {
                         ui.label(RichText::new(format!("• {step}")).small());

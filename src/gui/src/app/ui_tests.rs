@@ -98,6 +98,25 @@ fn trash_manifest_round_trips_and_drops_vanished_files() {
 }
 
 #[test]
+fn the_ai_plan_follows_the_timeline() {
+    use crate::app::{EditorClip, plan_from_timeline};
+    let clip = |name: &str, path: bool, muted: bool| EditorClip {
+        name: name.into(),
+        seconds: 5.0,
+        speed: 1.0,
+        muted,
+        solo: false,
+        path: path.then(|| std::path::PathBuf::from("C:/ws/a.mp4")),
+    };
+    let empty = plan_from_timeline(&[], 0.0);
+    assert_eq!(empty, ["Export master + social"]);
+    let one = plan_from_timeline(&[clip("a.mp4", true, false)], 5.0);
+    assert_eq!(one, ["Trim a.mp4", "Export master + social"]);
+    let many = plan_from_timeline(&[clip("a.mp4", true, true), clip("Clip 2", false, false)], 120.0);
+    assert_eq!(many, ["Trim a.mp4", "Replace placeholder Clip 2", "Balance audio (mute/solo)", "Crossfade the joins", "Captions + chapters", "Export master + social"]);
+}
+
+#[test]
 fn output_opens_only_after_success_and_when_asked() {
     use crate::app::output_to_open;
     use crate::jobs::State;

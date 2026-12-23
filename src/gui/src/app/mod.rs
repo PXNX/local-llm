@@ -1152,6 +1152,32 @@ pub fn snap_playhead(p: f32, marks: &[f32], radius: f32) -> f32 {
     best
 }
 
+/// Assistant plan for the current timeline: a step per clip, the audio balance when
+/// mute/solo is used, captions for long cuts, crossfades between clips and the export.
+pub fn plan_from_timeline(clips: &[EditorClip], total_seconds: f32) -> Vec<String> {
+    let mut plan: Vec<String> = clips
+        .iter()
+        .map(|c| {
+            if c.path.is_some() {
+                format!("Trim {}", c.name)
+            } else {
+                format!("Replace placeholder {}", c.name)
+            }
+        })
+        .collect();
+    if clips.iter().any(|c| c.muted || c.solo) {
+        plan.push("Balance audio (mute/solo)".into());
+    }
+    if clips.len() > 1 {
+        plan.push("Crossfade the joins".into());
+    }
+    if total_seconds > 60.0 {
+        plan.push("Captions + chapters".into());
+    }
+    plan.push("Export master + social".into());
+    plan
+}
+
 /// The output folder to open when a run ends: only after success, and only when the
 /// `auto_open_output` preference is on.
 pub fn output_to_open(auto_open: bool, state: &jobs::State, out_dir: &std::path::Path) -> Option<PathBuf> {
