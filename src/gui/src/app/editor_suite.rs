@@ -479,53 +479,6 @@ impl App {
                     }
                     ui.ctx().request_repaint_after(std::time::Duration::from_millis(16));
                 });
-                ui::card(ui, |ui| {
-                    ui::card_title(ui, icons::TUNE, "Inspector", Some("clip"));
-                    let mode = self.cfg.forms.editor.mode.clone();
-                    ui.horizontal(|ui| {
-                        ui.label(RichText::new("Mode").small().color(muted()));
-                        let combo_w = (ui.available_width() - 8.0).max(48.0);
-                        egui::ComboBox::from_id_salt("editor_mode")
-                            .selected_text(mode_name(&mode))
-                            .width(combo_w)
-                            .show_ui(ui, |ui| {
-                                for (key, label) in MODES {
-                                    ui.selectable_value(&mut self.cfg.forms.editor.mode, key.to_string(), label);
-                                }
-                            });
-                    });
-                    ui.checkbox(&mut self.editor_snap, "Magnetic snap");
-                    ui.add(egui::Slider::new(&mut self.editor_zoom, 0.5..=3.0).text("Zoom"));
-                    ui.separator();
-                    if let Some(i) = self.editor_selected_clip
-                        && let Some(c) = self.editor_timeline.get_mut(i) {
-                        ui.label(RichText::new(format!("Selected: {}", c.name)).strong());
-                        ui.horizontal(|ui| {
-                            ui.label("Name");
-                            // An infinite desired width pushed the row past the inspector.
-                            let w = (ui.available_width() - 4.0).max(40.0);
-                            ui.add_sized([w, 20.0], egui::TextEdit::singleline(&mut c.name));
-                        });
-                        ui.add(egui::Slider::new(&mut c.seconds, 0.5..=120.0).text("s"));
-                        ui.horizontal_wrapped(|ui| {
-                            ui.label("Speed");
-                            for speed in [0.5_f32, 1.0, 2.0] {
-                                if ui.small_button(format!("{speed}x")).clicked() {
-                                    c.speed = speed;
-                                }
-                            }
-                            ui.add(egui::DragValue::new(&mut c.speed).speed(0.01).range(0.25..=4.0).suffix("x"));
-                        });
-                        c.speed = crate::app::clamp_clip_speed(c.speed);
-                        ui.horizontal(|ui| {
-                            ui.checkbox(&mut c.muted, "Mute");
-                            ui.checkbox(&mut c.solo, "Solo");
-                        });
-                    } else {
-                        ui.label(RichText::new("No clip selected — click one in the timeline.").small().color(muted()));
-                    }
-                });
-
                 ui.add_space(8.0);
                 ui::card(ui, |ui| {
                     ui::card_title(ui, icons::PLAYLIST_PLAY, "Export", Some("timeline -> mp4"));
@@ -586,6 +539,53 @@ impl App {
                     }
                     if self.editor_plan.is_empty() {
                         ui.label(RichText::new("No plan yet").small().color(muted()));
+                    }
+                });
+
+                ui::card(ui, |ui| {
+                    ui::card_title(ui, icons::TUNE, "Inspector", Some("clip"));
+                    let mode = self.cfg.forms.editor.mode.clone();
+                    ui.horizontal(|ui| {
+                        ui.label(RichText::new("Mode").small().color(muted()));
+                        let combo_w = (ui.available_width() - 8.0).max(48.0);
+                        egui::ComboBox::from_id_salt("editor_mode")
+                            .selected_text(mode_name(&mode))
+                            .width(combo_w)
+                            .show_ui(ui, |ui| {
+                                for (key, label) in MODES {
+                                    ui.selectable_value(&mut self.cfg.forms.editor.mode, key.to_string(), label);
+                                }
+                            });
+                    });
+                    ui.checkbox(&mut self.editor_snap, "Magnetic snap");
+                    ui.add(egui::Slider::new(&mut self.editor_zoom, 0.5..=3.0).text("Zoom"));
+                    ui.separator();
+                    if let Some(i) = self.editor_selected_clip
+                        && let Some(c) = self.editor_timeline.get_mut(i) {
+                        ui.label(RichText::new(format!("Selected: {}", c.name)).strong());
+                        ui.horizontal(|ui| {
+                            ui.label("Name");
+                            // An infinite desired width pushed the row past the inspector.
+                            let w = (ui.available_width() - 4.0).max(40.0);
+                            ui.add_sized([w, 20.0], egui::TextEdit::singleline(&mut c.name));
+                        });
+                        ui.add(egui::Slider::new(&mut c.seconds, 0.5..=120.0).text("s"));
+                        ui.horizontal_wrapped(|ui| {
+                            ui.label("Speed");
+                            for speed in [0.5_f32, 1.0, 2.0] {
+                                if ui.small_button(format!("{speed}x")).clicked() {
+                                    c.speed = speed;
+                                }
+                            }
+                            ui.add(egui::DragValue::new(&mut c.speed).speed(0.01).range(0.25..=4.0).suffix("x"));
+                        });
+                        c.speed = crate::app::clamp_clip_speed(c.speed);
+                        ui.horizontal(|ui| {
+                            ui.checkbox(&mut c.muted, "Mute");
+                            ui.checkbox(&mut c.solo, "Solo");
+                        });
+                    } else {
+                        ui.label(RichText::new("No clip selected — click one in the timeline.").small().color(muted()));
                     }
                 });
 
