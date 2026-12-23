@@ -83,6 +83,11 @@ impl App {
     }
 
     pub(super) fn editor_suite_screen(&mut self, ui: &mut egui::Ui) {
+        // The timeline survives restarts: write it back when it changed.
+        if self.editor_timeline != self.cfg.editor_timeline {
+            self.cfg.editor_timeline = self.editor_timeline.clone();
+            self.save_config();
+        }
         let total: f32 = self.editor_timeline.iter().map(|c| c.seconds.max(0.5)).sum::<f32>().max(1.0);
         let dt = ui.input(|i| i.stable_dt);
 

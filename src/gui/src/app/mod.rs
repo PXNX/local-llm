@@ -188,7 +188,7 @@ pub struct App {
     editor_marker_bounce: f32,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct EditorClip {
     pub name: String,
     pub seconds: f32,
@@ -265,7 +265,7 @@ impl App {
             editor_plan: Vec::new(),
             editor_levels: None,
             editor_levels_clip: None,
-            editor_timeline: Vec::new(),
+            editor_timeline: cfg.editor_timeline.clone(),
             editor_media: Vec::new(),
             editor_media_at: None,
             editor_playhead: 0.0,

@@ -83,6 +83,9 @@ pub struct Config {
     /// Last section of the Models page (`overview`, `models`, `storage`, `processes`).
     #[serde(default)]
     pub models_tab: String,
+    /// The editor timeline, kept between runs.
+    #[serde(default)]
+    pub editor_timeline: Vec<crate::app::EditorClip>,
 }
 
 fn default_speed_factor() -> f32 { 1.0 }
@@ -265,6 +268,7 @@ impl Default for Config {
             active_workspace: String::new(),
             preferences: Preferences::default(),
             models_tab: String::new(),
+            editor_timeline: Vec::new(),
         }
     }
 }
