@@ -99,50 +99,122 @@ fn trash_manifest_round_trips_and_drops_vanished_files() {
 
 #[test]
 fn the_editor_timeline_round_trips_in_config() {
-    use crate::app::EditorClip;
+    use crate::app::{EditorClip, TextClip};
     let mut cfg = Config::default();
     cfg.editor_timeline.push(EditorClip { name: "a.mp4".into(), seconds: 4.0, speed: 1.5, muted: true, solo: false, path: Some(std::path::PathBuf::from("C:/ws/a.mp4")) });
     cfg.editor_timeline.push(EditorClip { name: "Clip 2".into(), seconds: 5.0, speed: 1.0, muted: false, solo: false, path: None });
-    cfg.editor_transitions.push(crate::app::Transition { after: 0, seconds: 0.5 });
+    cfg.editor_transitions.push(crate::app::Transition { after: 0, seconds: 0.5, kind: "wipe-left".into() });
+    cfg.editor_texts.push(TextClip { text: "hello".into(), start: 0.5, end: 2.5, anim: local_llm_media::text::TextAnim::SlideLeft, ..Default::default() });
     let back: Config = serde_json::from_str(&cfg.to_json()).unwrap();
     assert_eq!(back.editor_timeline, cfg.editor_timeline);
     assert_eq!(back.editor_transitions, cfg.editor_transitions);
+    assert_eq!(back.editor_texts, cfg.editor_texts);
+    assert_eq!(back.editor_transitions[0].kind, "wipe-left");
+    assert_eq!(back.editor_texts[0].anim, local_llm_media::text::TextAnim::SlideLeft);
+}
+
+#[test]
+fn transition_kinds_round_trip_and_unknown_names_fall_back_to_fade() {
+    use crate::app::Transition;
+    let t = Transition { after: 0, seconds: 0.5, kind: "wipe-left".into() };
+    assert_eq!(t.kind_name(), "wipe-left");
+    assert_eq!(t.xfade(), local_llm_media::xfade::Transition::WipeLeft);
+    // The ffmpeg spelling resolves too, matching `from_name`.
+    assert_eq!(Transition { kind: "circleopen".into(), ..Default::default() }.xfade(), local_llm_media::xfade::Transition::CircleOpen);
+    // Unknown names never break the timeline: they are a plain fade.
+    assert_eq!(Transition { kind: "nonsense".into(), ..Default::default() }.xfade(), local_llm_media::xfade::Transition::Fade);
+    assert_eq!(Transition { kind: "  ".into(), ..Default::default() }.kind_name(), "fade");
+    // Timelines saved before the catalog existed have no kind field.
+    let old: Transition = serde_json::from_str(r#"{"after":1,"seconds":0.4}"#).unwrap();
+    assert_eq!(old.kind, "fade");
+    assert_eq!(old.kind_name(), "fade");
+}
+
+#[test]
+fn text_clips_load_with_defaults() {
+    use crate::app::TextClip;
+    let t: TextClip = serde_json::from_str(r#"{"text":"hey"}"#).unwrap();
+    assert_eq!((t.start, t.end, t.font_size, t.color.as_str()), (0.0, 3.0, 48, "white"));
+    assert_eq!(t.anim, local_llm_media::text::TextAnim::Fade);
+    let custom: TextClip = serde_json::from_str(r##"{"text":"x","anim":"slide-left","color":"#ffcc00"}"##).unwrap();
+    assert_eq!(custom.anim, local_llm_media::text::TextAnim::SlideLeft);
+}
+
+#[test]
+fn the_transition_picker_toggles_per_band() {
+    use crate::app::toggle_transition_menu;
+    let pos = eframe::egui::pos2(10.0, 20.0);
+    let open = toggle_transition_menu(None, 1, pos);
+    assert_eq!(open, Some((1, pos)));
+    assert_eq!(toggle_transition_menu(open, 1, pos), None, "the same band closes it");
+    let other = eframe::egui::pos2(1.0, 2.0);
+    assert_eq!(toggle_transition_menu(open, 0, other), Some((0, other)), "another band moves it");
+}
+
+#[test]
+fn text_animation_helpers_follow_the_drawtext_math() {
+    use crate::app::{text_alpha, text_offset};
+    use local_llm_media::text::TextAnim;
+    // Fade: in over the first 15% of the window, out over the last 15%.
+    assert_eq!(text_alpha(TextAnim::Fade, 0.0), 0.0);
+    assert!((text_alpha(TextAnim::Fade, 0.075) - 0.5).abs() < 1e-5);
+    assert_eq!(text_alpha(TextAnim::Fade, 0.5), 1.0);
+    assert!((text_alpha(TextAnim::Fade, 0.95) - 1.0 / 3.0).abs() < 1e-5);
+    assert_eq!(text_alpha(TextAnim::Fade, 1.0), 0.0);
+    // Outside its window nothing is drawn.
+    assert_eq!(text_alpha(TextAnim::Fade, -0.1), 0.0);
+    assert_eq!(text_alpha(TextAnim::Fade, 1.1), 0.0);
+    // The typewriter stays opaque while it reveals.
+    assert_eq!(text_alpha(TextAnim::Typewriter, 0.5), 1.0);
+    assert_eq!(text_alpha(TextAnim::Typewriter, 0.0), 1.0);
+    // A slide starts `distance` to the right and eases to x over the first 20%.
+    assert_eq!(text_offset(TextAnim::SlideLeft, 0.0, 50.0), 50.0);
+    assert_eq!(text_offset(TextAnim::SlideLeft, 0.1, 50.0), 25.0);
+    assert_eq!(text_offset(TextAnim::SlideLeft, 0.5, 50.0), 0.0);
+    // Only a slide moves.
+    assert_eq!(text_offset(TextAnim::Fade, 0.0, 50.0), 0.0);
+    assert_eq!(text_offset(TextAnim::Typewriter, 0.0, 50.0), 0.0);
 }
 
 #[test]
 fn the_timeline_maps_to_the_editor_project_and_back() {
-    use crate::app::{EditorClip, Transition, project_from_timeline, timeline_from_project};
+    use crate::app::{EditorClip, TextClip, Transition, project_from_timeline, texts_from_project, timeline_from_project};
     use std::path::PathBuf;
     let clips = vec![
         EditorClip { name: "a.mp4".into(), seconds: 4.0, speed: 1.5, muted: true, solo: true, path: Some(PathBuf::from("C:/ws/a.mp4")) },
         EditorClip { name: "Clip 2".into(), seconds: 5.0, speed: 1.0, muted: false, solo: false, path: None },
     ];
-    let transitions = vec![Transition { after: 0, seconds: 0.5 }];
-    let project = project_from_timeline(&clips, &transitions);
+    let transitions = vec![Transition { after: 0, seconds: 0.5, kind: "circle-open".into() }];
+    let texts = vec![TextClip { text: "hi".into(), start: 1.0, end: 2.0, anim: local_llm_media::text::TextAnim::Typewriter, ..Default::default() }];
+    let project = project_from_timeline(&clips, &transitions, &texts);
     assert_eq!(project.version, local_llm_media::editor::VERSION);
     assert_eq!(project.clips.len(), 2);
     assert_eq!(project.clips[0].path, PathBuf::from("C:/ws/a.mp4"));
     assert_eq!(project.clips[0].speed, 1.5);
     assert!(project.clips[0].muted);
     assert!(project.clips[1].path.as_os_str().is_empty(), "a placeholder has no path");
-    assert_eq!(project.transitions, [local_llm_media::editor::Transition { after: 0, seconds: 0.5 }]);
+    assert_eq!(project.transitions, [local_llm_media::editor::Transition { after: 0, seconds: 0.5, kind: "circle-open".into() }]);
+    assert_eq!(project.texts[0].anim, local_llm_media::text::TextAnim::Typewriter);
 
     let (back, back_transitions) = timeline_from_project(&project);
     assert_eq!(back[0], EditorClip { solo: false, ..clips[0].clone() }, "solo is not in the project format");
     assert_eq!(back[1].path, None);
     assert_eq!(back_transitions, transitions);
+    assert_eq!(texts_from_project(&project), texts);
 
     // A project written outside the GUI (the MCP service) loads with defaults filled in.
-    let partial: local_llm_media::editor::EditorProject = serde_json::from_str(r#"{"clips":[{"path":"x.mp4"}]}"#).unwrap();
+    let partial: local_llm_media::editor::EditorProject =
+        serde_json::from_str(r#"{"clips":[{"path":"x.mp4"}],"transitions":[{"after":0,"seconds":0.5}]}"#).unwrap();
     let (clips, transitions) = timeline_from_project(&partial);
     assert_eq!(clips[0].name, "x.mp4");
     assert_eq!(clips[0].seconds, 5.0);
-    assert!(transitions.is_empty());
+    assert_eq!(transitions[0].kind, "fade", "an old project without a kind loads as a fade");
+    assert!(texts_from_project(&partial).is_empty());
 }
 
 #[test]
-fn project_texts_and_exports_do_not_disturb_the_timeline_mapping() {
-    use crate::app::{Transition, timeline_from_project};
+fn project_texts_land_on_the_text_lane() {
+    use crate::app::{Transition, texts_from_project, timeline_from_project};
     use local_llm_media::editor::{Clip, EditorProject, Export, Text};
     let mut project = EditorProject::default();
     project.add_clip(Clip { path: "a.mp4".into(), name: "a".into(), seconds: 2.0, ..Default::default() }).unwrap();
@@ -154,9 +226,12 @@ fn project_texts_and_exports_do_not_disturb_the_timeline_mapping() {
     let (clips, transitions) = timeline_from_project(&project);
     assert_eq!(clips.len(), 2);
     assert_eq!(clips[0].path.as_deref(), Some(std::path::Path::new("a.mp4")));
-    assert_eq!(transitions, [Transition { after: 0, seconds: 0.5 }]);
-    // The texts and exports stay in the project: the timeline view drops them.
-    assert_eq!(project.summary().texts, 1);
+    assert_eq!(transitions, [Transition { after: 0, seconds: 0.5, ..Default::default() }]);
+    let texts = texts_from_project(&project);
+    assert_eq!(texts.len(), 1);
+    assert_eq!(texts[0].text, "hello");
+    assert_eq!(texts[0].anim, local_llm_media::text::TextAnim::Fade);
+    // The export log stays in the project: the timeline view drops it.
     assert_eq!(project.summary().exports, 1);
 }
 
@@ -231,13 +306,13 @@ fn a_fade_is_limited_by_both_neighbours_and_pruned() {
     assert_eq!(crossfade_max(&[], 0), 0.0);
     // Out of range and doubled transitions are dropped, the first one per boundary wins.
     let mut ts = vec![
-        Transition { after: 0, seconds: 0.3 },
-        Transition { after: 5, seconds: 0.4 },
-        Transition { after: 0, seconds: 0.2 },
-        Transition { after: 1, seconds: 0.0 },
+        Transition { after: 0, seconds: 0.3, kind: "zoom".into() },
+        Transition { after: 5, seconds: 0.4, ..Default::default() },
+        Transition { after: 0, seconds: 0.2, kind: "wipe-left".into() },
+        Transition { after: 1, seconds: 0.0, ..Default::default() },
     ];
     prune_transitions(&mut ts, 3);
-    assert_eq!(ts, [Transition { after: 0, seconds: 0.3 }]);
+    assert_eq!(ts, [Transition { after: 0, seconds: 0.3, kind: "zoom".into() }], "the first one per boundary wins");
 }
 
 #[test]
@@ -276,7 +351,7 @@ fn xfade_offsets_follow_the_shortened_timeline() {
     assert_eq!(xfade_offsets(&[1.0, 2.0], 5.0), [0.0]);
     // the end matches the span model with the same fades
     let clip = |s: f32| crate::app::EditorClip { name: "c".into(), seconds: s, speed: 1.0, muted: false, solo: false, path: None };
-    let (_, total) = crate::app::timeline_spans(&[clip(4.0), clip(6.0), clip(2.0)], &[Transition { after: 0, seconds: 1.0 }, Transition { after: 1, seconds: 1.0 }]);
+    let (_, total) = crate::app::timeline_spans(&[clip(4.0), clip(6.0), clip(2.0)], &[Transition { after: 0, seconds: 1.0, ..Default::default() }, Transition { after: 1, seconds: 1.0, ..Default::default() }]);
     let last = *xfade_offsets(&[4.0, 6.0, 2.0], 1.0).last().unwrap();
     assert!((last + 1.0 + 2.0 - 1.0 - total).abs() < 0.001, "last fade + tail = total");
 }
@@ -289,13 +364,13 @@ fn crossfades_overlap_clips_and_shorten_the_timeline() {
     let (spans, total) = timeline_spans(&clips, &[]);
     assert_eq!(spans, vec![(0.0, 4.0), (4.0, 6.0), (10.0, 2.0)]);
     assert_eq!(total, 12.0);
-    let (spans, total) = timeline_spans(&clips, &[Transition { after: 0, seconds: 1.0 }]);
+    let (spans, total) = timeline_spans(&clips, &[Transition { after: 0, seconds: 1.0, ..Default::default() }]);
     assert_eq!(spans[1].0, 3.0);
     assert_eq!(total, 11.0);
     // a fade longer than half of either clip is clamped, and one after the last clip does nothing
-    let (spans, _) = timeline_spans(&clips, &[Transition { after: 0, seconds: 99.0 }]);
+    let (spans, _) = timeline_spans(&clips, &[Transition { after: 0, seconds: 99.0, ..Default::default() }]);
     assert_eq!(spans[1].0, 2.0);
-    let (spans, total) = timeline_spans(&clips, &[Transition { after: 2, seconds: 1.0 }]);
+    let (spans, total) = timeline_spans(&clips, &[Transition { after: 2, seconds: 1.0, ..Default::default() }]);
     assert_eq!(spans, vec![(0.0, 4.0), (4.0, 6.0), (10.0, 2.0)]);
     assert_eq!(total, 12.0);
 }

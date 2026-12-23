@@ -19,7 +19,8 @@ fn every_page_renders_headless() {
     std::fs::create_dir_all(&models).unwrap();
 
     // Isolated settings: the real config is never read or written. A two-clip timeline with
-    // one crossfade is seeded so the editor renders the overlap band.
+    // one typed crossfade and one text clip is seeded so the editor renders the overlap band
+    // and the text lane.
     let repo = paths::find_repo(None);
     let cfg = dir.join("config.json");
     let mut seed = serde_json::json!({
@@ -28,7 +29,8 @@ fn every_page_renders_headless() {
             { "name": "a.mp4", "seconds": 4.0, "speed": 1.0, "muted": false, "solo": false, "path": null },
             { "name": "b.mp4", "seconds": 6.0, "speed": 1.0, "muted": false, "solo": false, "path": null }
         ],
-        "editor_transitions": [{ "after": 0, "seconds": 0.5 }]
+        "editor_transitions": [{ "after": 0, "seconds": 0.5, "kind": "wipe-left" }],
+        "editor_texts": [{ "text": "seeded", "start": 0.5, "end": 3.0, "anim": "slide-left" }]
     });
     if let Some(root) = &repo {
         seed["repo"] = root.display().to_string().replace('\\', "/").into();
@@ -67,10 +69,15 @@ fn every_page_renders_headless() {
         harness.run_steps(6);
     }
 
-    // The crossfade seeded in the settings survives the editor render.
+    // The crossfade and text clip seeded in the settings survive the editor render.
     let transitions = harness.state().transitions();
     assert_eq!(transitions.len(), 1, "the seeded crossfade is still on the timeline");
     assert!((transitions[0].seconds - 0.5).abs() < 1e-4, "{transitions:?}");
+    assert_eq!(transitions[0].kind, "wipe-left", "the transition type survives too");
+    let texts = harness.state().texts();
+    assert_eq!(texts.len(), 1, "the seeded text clip is still on the lane");
+    assert_eq!(texts[0].text, "seeded");
+    assert_eq!(texts[0].anim, local_llm_media::text::TextAnim::SlideLeft);
 
     // Drive the editor with real input: M drops one marker per frame, never two.
     harness.state_mut().select(Page::EditorSuite);
@@ -133,6 +140,9 @@ fn every_page_renders_headless() {
     harness.state_mut().load_editor_project(&project).unwrap();
     assert_eq!(harness.state().clip_count(), 2);
     assert_eq!(harness.state().transitions().len(), 1);
+    assert_eq!(harness.state().transitions()[0].kind, "fade", "a project transition without a kind is a fade");
+    assert_eq!(harness.state().texts().len(), 1);
+    assert_eq!(harness.state().texts()[0].text, "hello");
     assert_eq!(harness.state().project_counts(), Some((1, 1)));
 
     // A broken file (and a missing one) is an error and keeps the loaded timeline.

@@ -94,6 +94,9 @@ pub struct Config {
     /// Crossfades between timeline clips.
     #[serde(default)]
     pub editor_transitions: Vec<crate::app::Transition>,
+    /// Text overlays on the editor's text lane.
+    #[serde(default)]
+    pub editor_texts: Vec<crate::app::TextClip>,
 }
 
 fn default_speed_factor() -> f32 { 1.0 }
@@ -279,6 +282,7 @@ impl Default for Config {
             editor_timeline: Vec::new(),
             tour_done: false,
             editor_transitions: Vec::new(),
+            editor_texts: Vec::new(),
         }
     }
 }

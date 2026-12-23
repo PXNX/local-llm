@@ -194,6 +194,10 @@ pub struct App {
     editor_timeline: Vec<EditorClip>,
     /// Crossfades between adjacent timeline clips.
     editor_transitions: Vec<Transition>,
+    /// Text overlays on the lane under the clips.
+    editor_texts: Vec<TextClip>,
+    /// Transition kind picker: (index into `editor_transitions`, where it is shown).
+    editor_transition_menu: Option<(usize, egui::Pos2)>,
     /// Project file the timeline was loaded from, with the parts the timeline has no lanes for.
     editor_project: Option<LoadedProject>,
     /// Crossfade handle being dragged: (index into `editor_transitions`, seconds at the grab).
@@ -208,6 +212,8 @@ pub struct App {
     editor_playhead_vel: f32,
     editor_snap: bool,
     editor_selected_clip: Option<usize>,
+    /// Text overlay selected on the text lane.
+    editor_selected_text: Option<usize>,
     editor_trim_drag: Option<usize>,
     editor_zoom: f32,
     editor_playing: bool,
@@ -268,12 +274,11 @@ pub struct EditorClip {
     pub path: Option<PathBuf>,
 }
 
-/// An editor project file opened into the timeline. The timeline has no lanes for text overlays
-/// or the export log yet, so their counts are kept here for the project summary.
+/// An editor project file opened into the timeline. The export log has no lane, so its count is
+/// kept here for the project summary.
 #[derive(Clone, Debug)]
 struct LoadedProject {
     path: PathBuf,
-    texts: usize,
     exports: usize,
 }
 
@@ -351,6 +356,8 @@ impl App {
             editor_frame: None,
             editor_timeline: cfg.editor_timeline.clone(),
             editor_transitions: cfg.editor_transitions.clone(),
+            editor_texts: cfg.editor_texts.clone(),
+            editor_transition_menu: None,
             editor_project: None,
             editor_crossfade_drag: None,
             editor_crossfade_vel: Vec::new(),
@@ -361,6 +368,7 @@ impl App {
             editor_playhead_vel: 0.0,
             editor_snap: true,
             editor_selected_clip: None,
+            editor_selected_text: None,
             editor_trim_drag: None,
             editor_zoom: 1.0,
             editor_playing: false,
@@ -405,7 +413,9 @@ impl App {
         //   LOCAL_LLM_EDITOR_DEMO_MARKERS="a,b"   drop several markers (comma list, 0..1)
         //   LOCAL_LLM_EDITOR_DEMO_NUDGE=<frames>  lengthen the selected clip by that many frames
         //   LOCAL_LLM_EDITOR_DEMO_TRANSITION=<s>  seed a second clip and a crossfade after clip 0
+        //   LOCAL_LLM_EDITOR_DEMO_TRANSITION_KIND=<name>  transition type of that crossfade
         //   LOCAL_LLM_EDITOR_DEMO_TRANSITION_ANIM=1  spring the crossfade handle for a frame sequence
+        //   LOCAL_LLM_EDITOR_DEMO_TEXT=<text>     seed a text clip on the text lane (no media needed)
         if let Some(path) = std::env::var_os("LOCAL_LLM_EDITOR_DEMO") {
             let path = std::path::PathBuf::from(path);
             app.add_asset_clip(path.clone());
@@ -433,8 +443,9 @@ impl App {
                     }
                 }
                 if app.editor_timeline.len() >= 2 {
+                    let kind = std::env::var("LOCAL_LLM_EDITOR_DEMO_TRANSITION_KIND").unwrap_or_else(|_| default_transition_kind());
                     app.editor_transitions.retain(|t| t.after != 0);
-                    app.editor_transitions.push(Transition { after: 0, seconds: seconds.max(0.0) });
+                    app.editor_transitions.push(Transition { after: 0, seconds: seconds.max(0.0), kind });
                     app.editor_transitions.sort_by_key(|t| t.after);
                     // Select the first clip so the fade affordance in the header is visible.
                     app.editor_selected_clip = Some(0);
@@ -443,13 +454,26 @@ impl App {
             // Animated capture: start the crossfade handle mid-spring. Every frame steps it
             // toward the longest fade the clips allow, so a frame sequence shows the motion.
             if std::env::var_os("LOCAL_LLM_EDITOR_DEMO_TRANSITION_ANIM").is_some()
-                && let Some(t) = app.editor_transitions.first().copied()
+                && let Some(t) = app.editor_transitions.first().cloned()
             {
                 let max = crossfade_max(&app.editor_timeline, t.after);
                 app.editor_crossfade_demo = Some(CrossfadeDemo { start: t.seconds, target: max * 0.96 });
                 app.editor_crossfade_vel = vec![0.0];
                 app.editor_demo_frame = 0;
             }
+        }
+        // Text lane hook (works without media too): one text clip, with the playhead in its
+        // middle so the monitor previews its animation in a capture.
+        if let Some(text) = std::env::var("LOCAL_LLM_EDITOR_DEMO_TEXT").ok().filter(|t| !t.trim().is_empty()) {
+            let total = timeline_spans(&app.editor_timeline, &app.editor_transitions).1.max(1.0);
+            let end = total.clamp(0.5, 3.0);
+            app.editor_texts.push(TextClip { text, start: 0.0, end, ..Default::default() });
+            app.editor_selected_text = Some(app.editor_texts.len() - 1);
+            let mid = (end * 0.5 / total).clamp(0.0, 1.0);
+            app.editor_playhead = mid;
+            app.editor_playhead_target = mid;
+            app.editor_playhead_vel = 0.0;
+            app.select(Page::EditorSuite);
         }
         // Project hook: open an editor project file (the JSON `local-llm-tools editor-mcp` edits)
         // and land on the editor page. Later than the demo hooks, so an explicit project wins.
@@ -788,9 +812,9 @@ impl App {
         self.editor_select_pulse = 1.0;
     }
 
-    /// Opens an editor project file into the timeline (`local-llm-tools editor-mcp` edits the same
-    /// JSON). Text overlays and the export log have no timeline lanes yet: they are counted in the
-    /// project summary instead. On any error the current timeline is left untouched.
+    /// Opens an editor project file into the timeline and text lane (`local-llm-tools
+    /// editor-mcp` edits the same JSON). The export log has no lane: it is counted in the project
+    /// summary instead. On any error the current timeline is left untouched.
     pub fn load_editor_project(&mut self, path: &std::path::Path) -> Result<(), String> {
         if !path.is_file() {
             // EditorProject::load treats a missing file as a fresh project; opening one must not.
@@ -807,12 +831,14 @@ impl App {
             t.seconds = t.seconds.min(crossfade_max(&clips, t.after));
         }
         prune_transitions(&mut transitions, clips.len());
-        let summary = project.summary();
         self.editor_timeline = clips;
         self.editor_transitions = transitions;
-        self.editor_project = Some(LoadedProject { path: path.to_path_buf(), texts: summary.texts, exports: summary.exports });
+        self.editor_texts = texts_from_project(&project);
+        self.editor_project = Some(LoadedProject { path: path.to_path_buf(), exports: project.exports.len() });
         // The old selection, drags and playhead belong to the timeline that just went away.
         self.editor_selected_clip = None;
+        self.editor_selected_text = None;
+        self.editor_transition_menu = None;
         self.editor_crossfade_drag = None;
         self.editor_crossfade_vel.clear();
         self.editor_trim_drag = None;
@@ -830,7 +856,7 @@ impl App {
 
     /// Text overlays and exports of the loaded project file, `None` when no project was opened.
     pub fn project_counts(&self) -> Option<(usize, usize)> {
-        self.editor_project.as_ref().map(|p| (p.texts, p.exports))
+        self.editor_project.as_ref().map(|p| (self.editor_texts.len(), p.exports))
     }
 
     /// The decoded meter levels of the selected clip (empty until the editor has drawn once).
@@ -851,6 +877,11 @@ impl App {
     /// The crossfades on the timeline (also the entry point for headless UI tests).
     pub fn transitions(&self) -> &[Transition] {
         &self.editor_transitions
+    }
+
+    /// The text overlays on the text lane (also the entry point for headless UI tests).
+    pub fn texts(&self) -> &[TextClip] {
+        &self.editor_texts
     }
 
     /// Duration of the selected clip in seconds, `None` when nothing is selected.
@@ -1470,19 +1501,121 @@ pub fn snap_playhead(p: f32, marks: &[f32], radius: f32) -> f32 {
     best
 }
 
+fn default_transition_kind() -> String {
+    "fade".into()
+}
+
 /// A crossfade between two adjacent timeline clips.
-#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Transition {
     /// Index of the clip before the fade.
     pub after: usize,
     pub seconds: f32,
+    /// Transition type from the `xfade` catalog (`fade`, `wipe-left`, ...). Unknown names and
+    /// old saved timelines without the field fall back to a plain fade.
+    #[serde(default = "default_transition_kind")]
+    pub kind: String,
+}
+
+impl Default for Transition {
+    fn default() -> Self {
+        Self { after: 0, seconds: 0.0, kind: default_transition_kind() }
+    }
+}
+
+impl Transition {
+    /// The catalog entry for [`kind`](Self::kind); an unknown name is a plain fade.
+    pub fn xfade(&self) -> local_llm_media::xfade::Transition {
+        local_llm_media::xfade::Transition::from_name(&self.kind).unwrap_or_default()
+    }
+
+    /// Friendly catalog name, what the band shows.
+    pub fn kind_name(&self) -> &'static str {
+        self.xfade().name()
+    }
+}
+
+/// A text overlay on the editor's text lane: what to draw, its window in seconds on the
+/// output timeline, and where in output pixels from the top-left.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct TextClip {
+    pub text: String,
+    pub start: f32,
+    pub end: f32,
+    pub x: i32,
+    pub y: i32,
+    pub font_size: u32,
+    pub color: String,
+    pub anim: local_llm_media::text::TextAnim,
+}
+
+impl Default for TextClip {
+    fn default() -> Self {
+        Self {
+            text: String::new(),
+            start: 0.0,
+            end: 3.0,
+            x: 40,
+            y: 40,
+            font_size: 48,
+            color: "white".into(),
+            anim: local_llm_media::text::TextAnim::Fade,
+        }
+    }
+}
+
+/// Alpha of a text overlay at `progress` (0..1 through its start..end window), mirroring
+/// `text::alpha_expr`: a fade in and out over the first and last 15% of the window, while the
+/// typewriter stays fully opaque until it has revealed everything.
+pub fn text_alpha(anim: local_llm_media::text::TextAnim, progress: f32) -> f32 {
+    use local_llm_media::text::TextAnim;
+    if !(0.0..=1.0).contains(&progress) {
+        return 0.0;
+    }
+    match anim {
+        TextAnim::Fade | TextAnim::SlideLeft => (progress / 0.15).min((1.0 - progress) / 0.15).clamp(0.0, 1.0),
+        TextAnim::Typewriter => 1.0,
+    }
+}
+
+/// Horizontal offset in pixels from the final x at `progress`, mirroring `text::slide_x_expr`:
+/// a slide-in starts `distance` to the right and eases to 0 over the first 20% of the window.
+pub fn text_offset(anim: local_llm_media::text::TextAnim, progress: f32, distance: f32) -> f32 {
+    use local_llm_media::text::TextAnim;
+    if !(0.0..=1.0).contains(&progress) {
+        return 0.0;
+    }
+    match anim {
+        TextAnim::SlideLeft => distance * (1.0 - (progress / 0.2).clamp(0.0, 1.0)),
+        _ => 0.0,
+    }
+}
+
+/// The transition kind picker after a band click: opens at `pos`, or closes when the band that
+/// is already open is clicked again.
+pub fn toggle_transition_menu(
+    current: Option<(usize, egui::Pos2)>,
+    after: usize,
+    pos: egui::Pos2,
+) -> Option<(usize, egui::Pos2)> {
+    match current {
+        Some((open, _)) if open == after => None,
+        _ => Some((after, pos)),
+    }
 }
 
 /// The editor project file view of the current timeline. `solo` is a GUI-only monitoring flag and
 /// is not part of the project format; the transition list is written in timeline order.
-pub fn project_from_timeline(clips: &[EditorClip], transitions: &[Transition]) -> local_llm_media::editor::EditorProject {
-    let mut fades: Vec<local_llm_media::editor::Transition> =
-        transitions.iter().map(|t| local_llm_media::editor::Transition { after: t.after, seconds: t.seconds }).collect();
+pub fn project_from_timeline(
+    clips: &[EditorClip],
+    transitions: &[Transition],
+    texts: &[TextClip],
+) -> local_llm_media::editor::EditorProject {
+    let mut fades: Vec<local_llm_media::editor::Transition> = transitions
+        .iter()
+        .map(|t| local_llm_media::editor::Transition { after: t.after, seconds: t.seconds, kind: t.kind.clone() })
+        .collect();
     fades.sort_by_key(|t| t.after);
     fades.dedup_by_key(|t| t.after);
     local_llm_media::editor::EditorProject {
@@ -1497,12 +1630,25 @@ pub fn project_from_timeline(clips: &[EditorClip], transitions: &[Transition]) -
             })
             .collect(),
         transitions: fades,
+        texts: texts
+            .iter()
+            .map(|t| local_llm_media::editor::Text {
+                text: t.text.clone(),
+                start: t.start,
+                end: t.end,
+                x: t.x,
+                y: t.y,
+                font_size: t.font_size,
+                color: t.color.clone(),
+                anim: t.anim,
+            })
+            .collect(),
         ..Default::default()
     }
 }
 
-/// The timeline view of a project file. Text overlays and the export log stay in the project:
-/// the timeline has no lanes for them yet. Placeholder clips have no path.
+/// The timeline view of a project file. The export log stays in the project; placeholder
+/// clips have no path.
 pub fn timeline_from_project(project: &local_llm_media::editor::EditorProject) -> (Vec<EditorClip>, Vec<Transition>) {
     let clips = project
         .clips
@@ -1520,8 +1666,26 @@ pub fn timeline_from_project(project: &local_llm_media::editor::EditorProject) -
             path: (!c.path.as_os_str().is_empty()).then(|| c.path.clone()),
         })
         .collect();
-    let transitions = project.transitions.iter().map(|t| Transition { after: t.after, seconds: t.seconds }).collect();
+    let transitions = project.transitions.iter().map(|t| Transition { after: t.after, seconds: t.seconds, kind: t.kind.clone() }).collect();
     (clips, transitions)
+}
+
+/// The text lane view of a project file's overlays.
+pub fn texts_from_project(project: &local_llm_media::editor::EditorProject) -> Vec<TextClip> {
+    project
+        .texts
+        .iter()
+        .map(|t| TextClip {
+            text: t.text.clone(),
+            start: t.start,
+            end: t.end,
+            x: t.x,
+            y: t.y,
+            font_size: t.font_size,
+            color: t.color.clone(),
+            anim: t.anim,
+        })
+        .collect()
 }
 
 /// One step of the spring behind a crossfade handle: it chases `target`, clamped to
@@ -1693,6 +1857,10 @@ pub fn output_to_open(auto_open: bool, state: &jobs::State, out_dir: &std::path:
 }
 
 /// Arguments for the timeline export: every clip file in order, re-encoded, into `out`.
+///
+/// Limitation: `local-llm-tools merge` takes one crossfade length for every join and always
+/// renders a plain fade, so only the first transition's seconds are exported. Per-gap lengths
+/// and transition kinds (wipe, slide, circle, zoom) live in the editor project and the GUI band.
 pub fn timeline_export_args(clips: &[PathBuf], out: &std::path::Path, crossfade: f32) -> Vec<String> {
     let mut args = Vec::new();
     for c in clips {

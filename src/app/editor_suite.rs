@@ -9,6 +9,9 @@ use crate::icons;
 use crate::theme::{accent, amber, green, muted, red, text};
 use crate::ui;
 
+/// Height of the text lane under the clip strip.
+const TEXT_LANE_H: f32 = 20.0;
+
 /// The three editing modes the studio offers, in the order they are shown.
 const MODES: [(&str, &str); 3] = [
     ("approval", "Edit approval"),
@@ -149,6 +152,10 @@ impl App {
             self.cfg.editor_transitions = self.editor_transitions.clone();
             self.save_config();
         }
+        if self.editor_texts != self.cfg.editor_texts {
+            self.cfg.editor_texts = self.editor_texts.clone();
+            self.save_config();
+        }
         // The overlaps make the sequence shorter than the sum of its clips.
         let (_, span_total) = crate::app::timeline_spans(&self.editor_timeline, &self.editor_transitions);
         let total: f32 = span_total.max(1.0);
@@ -159,7 +166,7 @@ impl App {
         // The saved-frame counter drives it while a sequence is captured (egui may run several
         // passes per painted frame), the pass counter otherwise.
         if let Some(demo) = self.editor_crossfade_demo
-            && let Some(t) = self.editor_transitions.first().copied()
+            && let Some(t) = self.editor_transitions.first().cloned()
         {
             let frame = match &self.shot_seq {
                 Some(seq) => seq.saved.load(std::sync::atomic::Ordering::SeqCst),
@@ -184,6 +191,7 @@ impl App {
             let mut play = false;
             let mut home = false;
             let mut end = false;
+            let mut delete = false;
             ui.input_mut(|i| {
                 if i.consume_key(egui::Modifiers::SHIFT, egui::Key::ArrowLeft) { nudge = -5; }
                 else if i.consume_key(egui::Modifiers::NONE, egui::Key::ArrowLeft) { nudge = -1; }
@@ -194,6 +202,8 @@ impl App {
                 play = i.consume_key(egui::Modifiers::NONE, egui::Key::Space);
                 home = i.consume_key(egui::Modifiers::NONE, egui::Key::Home);
                 end = i.consume_key(egui::Modifiers::NONE, egui::Key::End);
+                delete = i.consume_key(egui::Modifiers::NONE, egui::Key::Delete)
+                    || i.consume_key(egui::Modifiers::NONE, egui::Key::Backspace);
             });
             if play {
                 self.toggle_playback();
@@ -221,6 +231,22 @@ impl App {
                 } else {
                     self.editor_playhead_target = crate::app::nudge_playhead(self.editor_playhead_target, nudge, self.editor_fps, total);
                     self.editor_playhead_vel = 0.0;
+                }
+            }
+            if delete {
+                // Delete removes the selected text overlay, else the selected clip.
+                if let Some(i) = self.editor_selected_text.take() {
+                    if i < self.editor_texts.len() {
+                        self.editor_texts.remove(i);
+                    }
+                } else if let Some(i) = self.editor_selected_clip.filter(|i| *i < self.editor_timeline.len()) {
+                    self.editor_timeline.remove(i);
+                    self.forget_clip_fades(i);
+                    self.editor_selected_clip = if self.editor_timeline.is_empty() {
+                        None
+                    } else {
+                        Some(i.min(self.editor_timeline.len() - 1))
+                    };
                 }
             }
         }
@@ -339,7 +365,7 @@ impl App {
                             "{} clip(s) · {} transition(s) · {} text(s){}",
                             self.editor_timeline.len(),
                             self.editor_transitions.len(),
-                            project.texts,
+                            self.editor_texts.len(),
                             if project.exports > 0 { format!(" · {} export(s)", project.exports) } else { String::new() },
                         )).small().color(muted()));
                     });
@@ -531,9 +557,43 @@ impl App {
                 p.circle_filled(egui::pos2(cx, cy), radius, accent().gamma_multiply(0.22));
                 p.circle_stroke(egui::pos2(cx, cy), radius, egui::Stroke::new(2.0, accent()));
             }
-            p.text(frame.left_top() + egui::vec2(10.0, 8.0), egui::Align2::LEFT_TOP, "PROGRAM", egui::FontId::proportional(11.0), muted());
+            // The selected text overlay, animated like its drawtext would be.
+            if let Some(t) = self.editor_selected_text.and_then(|i| self.editor_texts.get(i))
+                && t.end > t.start
+            {
+                let at = self.editor_playhead * total;
+                if (t.start..=t.end).contains(&at) {
+                    let progress = ((at - t.start) / (t.end - t.start)).clamp(0.0, 1.0);
+                    // Output pixels -> monitor pixels (the project frame is 1920 wide).
+                    let scale = frame.width() / 1920.0;
+                    let size = (t.font_size as f32 * scale).max(8.0);
+                    let offset = crate::app::text_offset(t.anim, progress, size * 2.0);
+                    let pos = egui::pos2(frame.left() + t.x as f32 * scale + offset, frame.top() + t.y as f32 * scale);
+                    let alpha = crate::app::text_alpha(t.anim, progress);
+                    let shown: String = match t.anim {
+                        local_llm_media::text::TextAnim::Typewriter => {
+                            let chars: Vec<char> = t.text.chars().collect();
+                            let n = ((progress * chars.len() as f32).ceil() as usize).clamp(1, chars.len().max(1));
+                            chars[..n.min(chars.len())].iter().collect()
+                        }
+                        _ => t.text.clone(),
+                    };
+                    if !shown.is_empty() {
+                        p.with_clip_rect(frame).text(
+                            pos,
+                            egui::Align2::LEFT_TOP,
+                            shown,
+                            egui::FontId::proportional(size),
+                            text_color(&t.color).gamma_multiply(alpha),
+                        );
+                    }
+                }
+            }
+            // Chrome labels sit just above the frame, so a text overlay in the frame never runs
+            // under them.
+            p.text(egui::pos2(frame.left(), frame.top() - 2.0), egui::Align2::LEFT_BOTTOM, "PROGRAM", egui::FontId::proportional(10.0), muted());
             if crate::sys::mock_mode() {
-                p.text(frame.right_top() + egui::vec2(-10.0, 8.0), egui::Align2::RIGHT_TOP, "MOCK MODE", egui::FontId::proportional(11.0), amber());
+                p.text(egui::pos2(frame.right(), frame.top() - 2.0), egui::Align2::RIGHT_BOTTOM, "MOCK MODE", egui::FontId::proportional(10.0), amber());
             }
             let tc = format_timecode(self.editor_playhead * total);
             p.text(frame.left_bottom() + egui::vec2(10.0, -9.0), egui::Align2::LEFT_BOTTOM, tc, egui::FontId::monospace(15.0), egui::Color32::WHITE);
@@ -849,6 +909,73 @@ impl App {
                     }
                 });
 
+                ui.add_space(8.0);
+                ui::card(ui, |ui| {
+                    ui::card_title(ui, icons::TUNE, "Text overlay", Some("lane"));
+                    let Some(i) = self.editor_selected_text else {
+                        ui.label(RichText::new("Select a text block on the text lane, or add one with + Text.").small().color(muted()));
+                        return;
+                    };
+                    if self.editor_texts.get(i).is_none() {
+                        self.editor_selected_text = None;
+                        return;
+                    }
+                    let playhead = self.editor_playhead * total;
+                    let t = &mut self.editor_texts[i];
+                    ui.horizontal(|ui| {
+                        ui.label("Text");
+                        let w = (ui.available_width() - 4.0).max(40.0);
+                        ui.add_sized([w, 20.0], egui::TextEdit::singleline(&mut t.text));
+                    });
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label(RichText::new("Window").small().color(muted()));
+                        ui.add(egui::DragValue::new(&mut t.start).speed(0.05).range(0.0..=total.max(0.5)).suffix("s"));
+                        ui.label("–");
+                        ui.add(egui::DragValue::new(&mut t.end).speed(0.05).range(0.0..=total.max(0.5)).suffix("s"));
+                    });
+                    if t.end <= t.start {
+                        t.end = t.start + 0.5;
+                    }
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label(RichText::new("Size").small().color(muted()));
+                        ui.add(egui::DragValue::new(&mut t.font_size).range(8..=200));
+                        ui.label(RichText::new("Color").small().color(muted()));
+                        ui.add_sized([80.0, 20.0], egui::TextEdit::singleline(&mut t.color));
+                        let (swatch, _) = ui.allocate_exact_size(egui::vec2(18.0, 14.0), egui::Sense::hover());
+                        ui.painter().rect_filled(swatch, 3.0, text_color(&t.color));
+                    });
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label(RichText::new("Animation").small().color(muted()));
+                        egui::ComboBox::from_id_salt("editor_text_anim")
+                            .selected_text(anim_name(t.anim))
+                            .width((ui.available_width() - 8.0).max(48.0))
+                            .show_ui(ui, |ui| {
+                                for anim in [
+                                    local_llm_media::text::TextAnim::Fade,
+                                    local_llm_media::text::TextAnim::SlideLeft,
+                                    local_llm_media::text::TextAnim::Typewriter,
+                                ] {
+                                    ui.selectable_value(&mut t.anim, anim, anim_name(anim));
+                                }
+                            });
+                    });
+                    let mut delete = false;
+                    ui.horizontal_wrapped(|ui| {
+                        if ui.small_button("At playhead").on_hover_text("Move the text window to start at the playhead").clicked() {
+                            let len = (t.end - t.start).max(0.5);
+                            t.start = playhead.clamp(0.0, total.max(0.5));
+                            t.end = t.start + len;
+                        }
+                        if ui.small_button("Delete").clicked() {
+                            delete = true;
+                        }
+                    });
+                    if delete {
+                        self.editor_texts.remove(i);
+                        self.editor_selected_text = None;
+                    }
+                });
+
             });
     }
 
@@ -868,6 +995,13 @@ impl App {
                         path: None,
                     });
                 }
+                if ui.small_button("+ Text").on_hover_text("Add a text overlay at the playhead").clicked() {
+                    let start = (self.editor_playhead * total).clamp(0.0, total.max(0.5));
+                    let end = (start + 3.0).min(total.max(start + 0.5));
+                    self.editor_texts.push(crate::app::TextClip { text: "Text".into(), start, end, ..Default::default() });
+                    self.editor_selected_text = Some(self.editor_texts.len() - 1);
+                    self.editor_selected_clip = None;
+                }
                 if ui.small_button("Split").on_hover_text("Split the selected clip at the playhead (S)").clicked() {
                     self.split_selected_at_playhead(total);
                 }
@@ -881,7 +1015,7 @@ impl App {
                             self.editor_crossfade_drag = None;
                         } else {
                             let max = crate::app::crossfade_max(&self.editor_timeline, i);
-                            self.editor_transitions.push(crate::app::Transition { after: i, seconds: 0.5f32.min(max) });
+                            self.editor_transitions.push(crate::app::Transition { after: i, seconds: 0.5f32.min(max), ..Default::default() });
                             self.editor_transitions.sort_by_key(|t| t.after);
                             self.editor_crossfade_vel.resize(self.editor_transitions.len(), 0.0);
                         }
@@ -964,6 +1098,48 @@ impl App {
                         .or_else(|| resp.interact_pointer_pos())
                         .and_then(|p| crate::app::crossfade_handle_at(&handle_xs, p.x, 9.0));
 
+                    // Layout: the clip strip, the crossfade bands over it and the text lane under
+                    // it all share the same time base.
+                    let strip_top = rect.top() + 24.0;
+                    let text_lane = egui::Rect::from_min_max(
+                        egui::pos2(rect.left(), rect.bottom() - TEXT_LANE_H - 2.0),
+                        egui::pos2(rect.right(), rect.bottom() - 2.0),
+                    );
+                    let strip_bottom = text_lane.top() - 4.0;
+                    let pointer = resp.hover_pos().or_else(|| resp.interact_pointer_pos());
+                    let text_rects: Vec<(usize, egui::Rect)> = self
+                        .editor_texts
+                        .iter()
+                        .enumerate()
+                        .filter_map(|(i, t)| {
+                            let (start, end) = if t.start <= t.end { (t.start, t.end) } else { (t.end, t.start) };
+                            let x1 = rect.left() + rect.width() * (start / seconds_total).clamp(0.0, 1.0);
+                            let x2 = rect.left() + rect.width() * (end / seconds_total).clamp(0.0, 1.0);
+                            (x2 - x1 >= 2.0).then(|| {
+                                (i, egui::Rect::from_min_max(egui::pos2(x1, text_lane.top() + 1.0), egui::pos2(x2, text_lane.bottom() - 1.0)))
+                            })
+                        })
+                        .collect();
+                    let text_hit = pointer.and_then(|p| text_rects.iter().rev().find(|(_, r)| r.contains(p)).map(|(i, _)| *i));
+                    let band_rects: Vec<(usize, egui::Rect)> = self
+                        .editor_transitions
+                        .iter()
+                        .enumerate()
+                        .filter_map(|(ti, t)| {
+                            let d = t.seconds.min(crate::app::crossfade_max(&self.editor_timeline, t.after));
+                            let (a, b) = (spans.get(t.after)?, spans.get(t.after + 1)?);
+                            if d <= 0.0 {
+                                return None;
+                            }
+                            let x1 = rect.left() + rect.width() * b.0 / seconds_total;
+                            let x2 = rect.left() + rect.width() * (a.0 + a.1) / seconds_total;
+                            (x2 - x1 >= 2.0).then(|| {
+                                (ti, egui::Rect::from_min_max(egui::pos2(x1, strip_top + 2.0), egui::pos2(x2, strip_bottom - 2.0)))
+                            })
+                        })
+                        .collect();
+                    let band_hit = pointer.and_then(|p| band_rects.iter().find(|(_, r)| r.contains(p)).map(|(i, _)| *i));
+
                     // Ruler.
                     let step = if self.editor_zoom > 2.0 { 1.0 } else if self.editor_zoom > 1.2 { 2.0 } else { 5.0 };
                     let mut s = 0.0f32;
@@ -999,6 +1175,8 @@ impl App {
                         && self.editor_trim_drag.is_none()
                         && self.editor_crossfade_drag.is_none()
                         && handle_hit.is_none()
+                        && band_hit.is_none()
+                        && text_hit.is_none()
                         && let Some(pos) = resp.interact_pointer_pos() {
                         let mut np = ((pos.x - rect.left()) / rect.width()).clamp(0.0, 1.0);
                         let mut marks = vec![0.0, 1.0];
@@ -1028,6 +1206,13 @@ impl App {
                         ui.ctx().request_repaint_after(std::time::Duration::from_millis(16));
                     }
 
+                    // A click on a text block selects it (the lane is the only place texts live).
+                    if resp.clicked()
+                        && let Some(i) = text_hit
+                    {
+                        self.editor_selected_text = Some(i);
+                        self.editor_selected_clip = None;
+                    }
                     let mut clicked_clip = None;
                     let mut razor_hit: Option<(f32, crate::app::RazorKeep)> = None;
                     let mut trim_delta: Option<(usize, f32)> = None;
@@ -1060,7 +1245,10 @@ impl App {
                         let (start, len) = spans.get(i).copied().unwrap_or((0.0, clip.seconds.max(0.5)));
                         let x = rect.left() + rect.width() * start / seconds_total;
                         let w = rect.width() * len / seconds_total;
-                        let r = egui::Rect::from_min_size(egui::pos2(x + 2.0, rect.top() + 24.0), egui::vec2((w - 4.0).max(24.0), rect.height() - 34.0));
+                        let r = egui::Rect::from_min_size(
+                            egui::pos2(x + 2.0, strip_top),
+                            egui::vec2((w - 4.0).max(24.0), (strip_bottom - strip_top - 2.0).max(14.0)),
+                        );
                         let inset = if incoming[i] > 0.0 { w * incoming[i] / len.max(0.001) + 8.0 } else { 8.0 };
                         let selected = self.editor_selected_clip == Some(i);
                         let pulse = if selected { self.editor_select_pulse } else { 0.0 };
@@ -1078,7 +1266,9 @@ impl App {
                         if clip.solo {
                             tags.push_str("  SOLO");
                         }
-                        painter.text(r.left_top() + egui::vec2(inset, 24.0), egui::Align2::LEFT_TOP, tags, egui::FontId::monospace(10.0), muted());
+                        if r.height() >= 32.0 {
+                            painter.text(r.left_top() + egui::vec2(inset, 24.0), egui::Align2::LEFT_TOP, tags, egui::FontId::monospace(10.0), muted());
+                        }
 
                         // Trim handle on the right edge.
                         let handle = egui::Rect::from_min_max(egui::pos2(r.right() - 8.0, r.top() + 3.0), egui::pos2(r.right() + 2.0, r.bottom() - 3.0));
@@ -1101,6 +1291,7 @@ impl App {
                         }
                         if resp.clicked()
                             && handle_hit.is_none()
+                            && band_hit.is_none()
                             && let Some(p) = resp.interact_pointer_pos()
                             && r.contains(p)
                             && !handle.expand(3.0).contains(p) {
@@ -1186,23 +1377,39 @@ impl App {
                         self.editor_select_pulse = 1.0;
                     }
 
+                    // Text lane: one block per overlay on the shared time base, click to select.
+                    painter.rect_filled(text_lane, 4.0, egui::Color32::from_rgb(26, 22, 14));
+                    painter.text(
+                        egui::pos2(text_lane.left() + 4.0, text_lane.center().y),
+                        egui::Align2::LEFT_CENTER,
+                        "T",
+                        egui::FontId::monospace(9.0),
+                        muted(),
+                    );
+                    for (i, r) in &text_rects {
+                        let t = &self.editor_texts[*i];
+                        let selected = self.editor_selected_text == Some(*i);
+                        painter.rect_filled(*r, 4.0, amber().gamma_multiply(if selected { 0.55 } else { 0.26 }));
+                        painter.rect_stroke(*r, 4.0, egui::Stroke::new(if selected { 2.0 } else { 1.0 }, amber()), egui::StrokeKind::Inside);
+                        painter.with_clip_rect(*r).text(
+                            r.left_top() + egui::vec2(5.0, 2.0),
+                            egui::Align2::LEFT_TOP,
+                            &t.text,
+                            egui::FontId::proportional(10.0),
+                            if selected { text() } else { muted() },
+                        );
+                    }
+                    if text_hit.is_some() && resp.hovered() {
+                        ui.output_mut(|o| o.cursor_icon = egui::CursorIcon::PointingHand);
+                    }
+
                     // Crossfade bands: the overlap of two neighbouring clips, hatched with both
-                    // clip colours blended, with a handle that drags the fade length.
-                    let strip_top = rect.top() + 24.0;
-                    let strip_bottom = rect.bottom() - 10.0;
-                    for (ti, t) in self.editor_transitions.iter().enumerate() {
-                        let (Some(a), Some(b)) = (spans.get(t.after), spans.get(t.after + 1)) else { continue };
+                    // clip colours blended, with a handle that drags the fade length and a click
+                    // that opens the transition picker.
+                    for (ti, band) in band_rects.iter().copied() {
+                        let t = &self.editor_transitions[ti];
                         let max = crate::app::crossfade_max(&self.editor_timeline, t.after);
                         let d = t.seconds.clamp(0.0, max);
-                        if d <= 0.0 {
-                            continue;
-                        }
-                        let x1 = rect.left() + rect.width() * b.0 / seconds_total;
-                        let x2 = rect.left() + rect.width() * (a.0 + a.1) / seconds_total;
-                        if x2 - x1 < 2.0 {
-                            continue;
-                        }
-                        let band = egui::Rect::from_min_max(egui::pos2(x1, strip_top + 2.0), egui::pos2(x2, strip_bottom - 2.0));
                         let ca = colors.get(t.after).copied().unwrap_or_else(accent);
                         let cb = colors.get(t.after + 1).copied().unwrap_or_else(green);
                         let mix = |a: u8, b: u8| ((a as u16 + b as u16) / 2) as u8;
@@ -1232,18 +1439,44 @@ impl App {
                             painter.line_segment([center + egui::vec2(side * 4.0, 0.0), center + egui::vec2(side * 1.8, -2.4)], egui::Stroke::new(1.5, hc));
                             painter.line_segment([center + egui::vec2(side * 4.0, 0.0), center + egui::vec2(side * 1.8, 2.4)], egui::Stroke::new(1.5, hc));
                         }
-                        if band.width() > 46.0 {
-                            painter.text(egui::pos2(center.x, band.bottom() - 4.0), egui::Align2::CENTER_BOTTOM, format!("{d:.2}s"), egui::FontId::monospace(9.0), hc);
+                        // The transition type on top and the seconds at the bottom, each clipped
+                        // to the band so a narrow one truncates instead of spilling over a clip.
+                        if band.width() > 28.0 {
+                            let labels = painter.with_clip_rect(band.shrink(2.0));
+                            labels.text(
+                                egui::pos2(center.x, band.top() + 4.0),
+                                egui::Align2::CENTER_TOP,
+                                t.kind_name(),
+                                egui::FontId::monospace(8.0),
+                                hc,
+                            );
+                            labels.text(
+                                egui::pos2(center.x, band.bottom() - 4.0),
+                                egui::Align2::CENTER_BOTTOM,
+                                format!("{d:.2}s"),
+                                egui::FontId::monospace(9.0),
+                                hc,
+                            );
                         }
                         if hovered || active {
                             ui.output_mut(|o| o.cursor_icon = if active { egui::CursorIcon::Grabbing } else { egui::CursorIcon::ResizeHorizontal });
                         }
                     }
+                    if let Some(ti) = band_hit
+                        && handle_hit.is_none()
+                        && let Some(t) = self.editor_transitions.get(ti)
+                    {
+                        let _ = resp.clone().on_hover_text(format!(
+                            "{} · {:.2}s - click to change the transition",
+                            t.kind_name(),
+                            t.seconds
+                        ));
+                    }
 
                     // Dragging a handle: the spring chases the pointer, clamped to half of both clips.
                     if resp.drag_started()
                         && let Some(ti) = handle_hit
-                        && let Some(t) = self.editor_transitions.get(ti).copied()
+                        && let Some(t) = self.editor_transitions.get(ti).cloned()
                     {
                         self.editor_crossfade_drag = Some((ti, t.seconds));
                         if self.editor_crossfade_vel.len() <= ti {
@@ -1255,7 +1488,7 @@ impl App {
                         if resp.drag_stopped() {
                             self.editor_crossfade_drag = None;
                         } else if resp.dragged()
-                            && let Some(t) = self.editor_transitions.get(ti).copied()
+                            && let Some(t) = self.editor_transitions.get(ti).cloned()
                         {
                             let max = crate::app::crossfade_max(&self.editor_timeline, t.after);
                             // The band's right edge (the first clip's end) is fixed and it grows
@@ -1270,6 +1503,48 @@ impl App {
                                 *slot = v;
                             }
                             ui.ctx().request_repaint_after(std::time::Duration::from_millis(16));
+                        }
+                    }
+
+                    // A band click (not the handle) opens the transition picker with the catalog.
+                    if resp.clicked()
+                        && handle_hit.is_none()
+                        && let Some(ti) = band_hit
+                    {
+                        let pos = band_rects.iter().find(|(i, _)| *i == ti).map(|(_, r)| r.center()).unwrap_or_default();
+                        self.editor_transition_menu = crate::app::toggle_transition_menu(self.editor_transition_menu, ti, pos);
+                    }
+                    if let Some((ti, pos)) = self.editor_transition_menu {
+                        let mut close = false;
+                        let shown = egui::Popup::from_response(&resp)
+                            .id(egui::Id::unique("editor_transition_kind"))
+                            .open(true)
+                            .at_position(pos)
+                            .show(|ui| {
+                                ui.set_min_width(170.0);
+                                ui.label(RichText::new("Transition").small().strong().color(muted()));
+                                let current = self.editor_transitions.get(ti).map(|t| t.xfade()).unwrap_or_default();
+                                for kind in local_llm_media::xfade::Transition::ALL {
+                                    if ui.selectable_label(kind == current, kind.name()).clicked() {
+                                        if let Some(t) = self.editor_transitions.get_mut(ti) {
+                                            t.kind = kind.name().to_string();
+                                        }
+                                        close = true;
+                                    }
+                                }
+                            });
+                        if let Some(shown) = shown {
+                            let pointer = ui.input(|i| i.pointer.interact_pos());
+                            let outside = ui.input(|i| i.pointer.any_click())
+                                && pointer.is_some_and(|p| !shown.response.rect.contains(p));
+                            if outside || ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+                                close = true;
+                            }
+                        } else if ui.input(|i| i.pointer.any_click()) {
+                            close = true;
+                        }
+                        if close {
+                            self.editor_transition_menu = None;
                         }
                     }
 
@@ -1405,6 +1680,36 @@ fn render_progress(ui: &mut egui::Ui, fraction: Option<f32>) {
     let seg = egui::Rect::from_min_size(egui::pos2(left, rect.top()), egui::vec2(span, rect.height()));
     p.rect_filled(seg, 3.0, accent().gamma_multiply(0.85));
     ui.ctx().request_repaint_after(std::time::Duration::from_millis(16));
+}
+
+/// Label of a text animation in the picker.
+fn anim_name(anim: local_llm_media::text::TextAnim) -> &'static str {
+    use local_llm_media::text::TextAnim;
+    match anim {
+        TextAnim::Fade => "Fade",
+        TextAnim::SlideLeft => "Slide in",
+        TextAnim::Typewriter => "Typewriter",
+    }
+}
+
+/// The colour a text overlay draws with: a CSS-ish name (`white`, `yellow`, ...) or `#rrggbb`.
+fn text_color(name: &str) -> egui::Color32 {
+    let name = name.trim().to_lowercase();
+    if let Some(hex) = name.strip_prefix('#')
+        && let Ok(v) = u32::from_str_radix(hex, 16)
+        && hex.len() == 6
+    {
+        return egui::Color32::from_rgb((v >> 16) as u8, (v >> 8) as u8, v as u8);
+    }
+    match name.as_str() {
+        "black" => egui::Color32::BLACK,
+        "red" => egui::Color32::from_rgb(255, 90, 90),
+        "yellow" => egui::Color32::from_rgb(255, 220, 80),
+        "green" => egui::Color32::from_rgb(120, 220, 120),
+        "blue" => egui::Color32::from_rgb(110, 160, 255),
+        "orange" => egui::Color32::from_rgb(255, 170, 70),
+        _ => egui::Color32::WHITE,
+    }
 }
 
 fn format_timecode(seconds: f32) -> String {

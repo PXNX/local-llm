@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 use serde_json::{json, Value};
 
 use local_llm_media::editor::{Clip, EditorProject, Export, Text};
+use local_llm_media::text::TextAnim;
 
 /// Protocol version answered when the client does not ask for one.
 pub const PROTOCOL: &str = "2024-11-05";
@@ -186,6 +187,7 @@ fn call_tool(params: &Value, project_path: &Path) -> Result<Value, RpcError> {
                 y: optional_i32(&args, "y")?.unwrap_or(40),
                 font_size: optional_u32(&args, "font_size")?.unwrap_or(48),
                 color: args.get("color").and_then(Value::as_str).unwrap_or("white").to_string(),
+                anim: TextAnim::Fade,
             };
             let index = project.add_text(text).map_err(RpcError::invalid)?;
             project.save(project_path).map_err(RpcError::server)?;

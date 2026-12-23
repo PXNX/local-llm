@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use crate::{merge, xfade};
+use crate::{merge, text::TextAnim, xfade};
 
 /// Current project file version.
 pub const VERSION: u32 = 1;
@@ -69,12 +69,30 @@ impl Clip {
     }
 }
 
+fn fade() -> String {
+    "fade".into()
+}
+
+fn is_fade(kind: &str) -> bool {
+    kind == "fade"
+}
+
 /// A crossfade after clip `after` (0-based, so it sits between `after` and `after + 1`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+/// `kind` is the transition catalog name (`fade`, `wipe-left`, ...); old files without it
+/// load as a plain fade.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Transition {
     pub after: usize,
     pub seconds: f32,
+    #[serde(default = "fade", skip_serializing_if = "is_fade")]
+    pub kind: String,
+}
+
+impl Default for Transition {
+    fn default() -> Self {
+        Self { after: 0, seconds: 0.0, kind: fade() }
+    }
 }
 
 /// A text overlay on the timeline. `x`/`y` are pixels from the top-left.
@@ -88,6 +106,8 @@ pub struct Text {
     pub y: i32,
     pub font_size: u32,
     pub color: String,
+    /// How the overlay enters the frame (fade, slide-in or typewriter).
+    pub anim: TextAnim,
 }
 
 impl Default for Text {
@@ -100,6 +120,7 @@ impl Default for Text {
             y: margin(),
             font_size: font_size(),
             color: white(),
+            anim: TextAnim::Fade,
         }
     }
 }
@@ -226,7 +247,7 @@ impl EditorProject {
         match self.transitions.iter_mut().find(|t| t.after == after) {
             Some(t) => t.seconds = seconds,
             None => {
-                self.transitions.push(Transition { after, seconds });
+                self.transitions.push(Transition { after, seconds, ..Default::default() });
                 self.transitions.sort_by_key(|t| t.after);
             }
         }
@@ -392,7 +413,7 @@ mod tests {
         project.set_transition(0, 1.0).unwrap();
         // The same boundary is replaced, never duplicated.
         project.set_transition(0, 0.25).unwrap();
-        assert_eq!(project.transitions, [Transition { after: 0, seconds: 0.25 }]);
+        assert_eq!(project.transitions, [Transition { after: 0, seconds: 0.25, ..Default::default() }]);
         // A second boundary stays sorted.
         project.add_clip(clip(2.0)).unwrap();
         project.set_transition(1, 0.5).unwrap();
