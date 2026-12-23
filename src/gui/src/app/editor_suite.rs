@@ -392,7 +392,7 @@ impl App {
             if let Some(path) = path {
                 let at = crate::app::frame_time(self.editor_playhead, total, start, seconds);
                 let bucket = (at * 2.0) as u32;
-                if self.editor_frame.as_ref().is_none_or(|(ci, b, _)| *ci != i || *b != bucket) {
+                if self.editor_frame.as_ref().is_none_or(|(ci, b, _, _)| *ci != i || *b != bucket) {
                     self.editor_frame = None;
                     let dir = std::env::temp_dir().join("local-llm-frames");
                     if let Ok(png) = local_llm_media::extract::frame_opts(&path, at, &dir, crate::app::proxy_max_width(self.cfg.preferences.preview_proxy), self.cfg.preferences.hw_accel)
@@ -402,7 +402,7 @@ impl App {
                         let (w, hgt) = rgba.dimensions();
                         let color = egui::ColorImage::from_rgba_unmultiplied([w as usize, hgt as usize], rgba.as_raw());
                         let tex = ui.ctx().load_texture(format!("editor_frame_{i}_{bucket}"), color, egui::TextureOptions::LINEAR);
-                        self.editor_frame = Some((i, bucket, tex));
+                        self.editor_frame = Some((i, bucket, tex, w as f32 / hgt.max(1) as f32));
                     }
                 }
             }
@@ -433,10 +433,9 @@ impl App {
                 p.line_segment([egui::pos2(frame.left(), y), egui::pos2(frame.right(), y)], egui::Stroke::new(1.0, egui::Color32::from_white_alpha(10)));
             }
 
-            if let Some((_, _, tex)) = &self.editor_frame {
+            if let Some((_, _, tex, aspect)) = &self.editor_frame {
                 // Letterbox: the image keeps its own aspect ratio inside the 16:9 frame.
-                let size = tex.size_vec2();
-                let aspect = size.x / size.y.max(1.0);
+                let aspect = *aspect;
                 let target = if frame.width() / frame.height().max(1.0) > aspect {
                     egui::Rect::from_center_size(frame.center(), egui::vec2(frame.height() * aspect, frame.height()))
                 } else {

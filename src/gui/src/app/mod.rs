@@ -164,8 +164,8 @@ pub struct App {
     editor_levels: Option<(std::path::PathBuf, Vec<f32>)>,
     /// Which clip `editor_levels` belongs to, so it is decoded only once per selection.
     editor_levels_clip: Option<usize>,
-    /// Program monitor frame: (clip index, half-second bucket, texture).
-    editor_frame: Option<(usize, u32, egui::TextureHandle)>,
+    /// Program monitor frame: (clip index, half-second bucket, texture, aspect ratio).
+    editor_frame: Option<(usize, u32, egui::TextureHandle, f32)>,
     editor_timeline: Vec<EditorClip>,
     /// Files in the workspace's assets folder, refreshed lazily by the media bin.
     editor_media: Vec<(String, u64)>,
