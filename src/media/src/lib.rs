@@ -12,6 +12,7 @@ pub mod compare;
 pub mod extract;
 pub mod gallery;
 pub mod merge;
+pub mod overlay;
 pub mod qa;
 pub mod slideshow;
 pub mod speed;

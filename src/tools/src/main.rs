@@ -31,6 +31,8 @@ enum Cmd {
     Compare(cli::Compare),
     /// Build a slideshow from images
     Slideshow(cli::Slideshow),
+    /// Add text, an image/logo overlay or a watermark
+    Overlay(cli::Overlay),
     /// Adjust color, fades, vignette or grayscale
     Adjust(cli::Adjust),
     /// Mix voiceover, music bed and SFX with ducking and fades
@@ -76,6 +78,7 @@ fn main() {
         Cmd::Extract(a) => done(local_llm_media::extract::run(&a.into()), "extract"),
         Cmd::Compare(a) => done(local_llm_media::compare::run(&a.into()), "compare"),
         Cmd::Slideshow(a) => done(local_llm_media::slideshow::run(&a.into()), "slideshow"),
+        Cmd::Overlay(a) => done(local_llm_media::overlay::run(&a.into()), "overlay"),
         Cmd::Adjust(a) => done(local_llm_media::adjust::run(&a.into()), "adjust"),
         Cmd::AudioMix(a) => done(local_llm_media::audio::run(&a.into()), "audio-mix"),
         Cmd::Gallery(a) => done(local_llm_media::gallery::run(&a.into()), "gallery"),

@@ -182,6 +182,66 @@ impl From<Slideshow> for local_llm_media::slideshow::Options {
 }
 
 #[derive(ClapArgs, Debug, Clone)]
+pub struct Overlay {
+    #[arg(long)]
+    pub input: PathBuf,
+    #[arg(long, default_value = "")]
+    pub text: String,
+    #[arg(long = "text-x", default_value = "(w-text_w)/2")]
+    pub text_x: String,
+    #[arg(long = "text-y", default_value = "h-th-40")]
+    pub text_y: String,
+    #[arg(long = "font-size", default_value_t = 48)]
+    pub font_size: u32,
+    #[arg(long = "font-color", default_value = "white")]
+    pub font_color: String,
+    /// Draw a box behind the text
+    #[arg(long = "box")]
+    pub box_enabled: bool,
+    #[arg(long = "box-color", default_value = "black@0.5")]
+    pub box_color: String,
+    /// Overlay image/logo
+    #[arg(long, default_value = "")]
+    pub image: String,
+    #[arg(long = "image-x", default_value = "W-w-20")]
+    pub image_x: String,
+    #[arg(long = "image-y", default_value = "H-h-20")]
+    pub image_y: String,
+    #[arg(long = "image-scale", default_value_t = 1.0)]
+    pub image_scale: f32,
+    #[arg(long = "image-opacity", default_value_t = 1.0)]
+    pub image_opacity: f32,
+    /// Font file for the text (a common system font when empty)
+    #[arg(long)]
+    pub font: Option<PathBuf>,
+    /// Output folder
+    #[arg(long)]
+    pub out: Option<PathBuf>,
+}
+
+impl From<Overlay> for local_llm_media::overlay::Options {
+    fn from(a: Overlay) -> Self {
+        Self {
+            input: a.input,
+            text: a.text,
+            text_x: a.text_x,
+            text_y: a.text_y,
+            font_size: a.font_size,
+            font_color: a.font_color,
+            text_box: a.box_enabled,
+            box_color: a.box_color,
+            image: (!a.image.trim().is_empty()).then(|| PathBuf::from(a.image.trim())),
+            image_x: a.image_x,
+            image_y: a.image_y,
+            image_scale: a.image_scale,
+            image_opacity: a.image_opacity,
+            font: a.font,
+            out: a.out,
+        }
+    }
+}
+
+#[derive(ClapArgs, Debug, Clone)]
 pub struct Adjust {
     #[arg(long)]
     pub input: PathBuf,
