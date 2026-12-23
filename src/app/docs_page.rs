@@ -242,10 +242,14 @@ fn render_blocks(ui: &mut egui::Ui, blocks: &[Block], current: &str, nav: &mut O
                 inline_line(ui, text, current, nav, 13.5, false);
                 ui.add_space(3.0);
             }
-            Block::Bullet(text) => list_item(ui, "•", theme::accent(), text, current, nav),
-            Block::Numbered { n, text } => list_item(ui, &format!("{n}."), muted(), text, current, nav),
+            Block::Bullet { depth, text } => list_item(ui, "•", theme::accent(), text, *depth, current, nav),
+            Block::Numbered { depth, n, text } => list_item(ui, &format!("{n}."), muted(), text, *depth, current, nav),
             Block::Quote(text) => quote(ui, text),
-            Block::Code { lang, lines } => code_block(ui, lang, lines, i),
+            Block::Code { lang, lines } => {
+                if !(lang == "mermaid" && crate::mermaid::render(ui, lines)) {
+                    code_block(ui, lang, lines, i);
+                }
+            }
             Block::Table { header, rows } => table(ui, header, rows, current, nav, i),
             Block::Rule => {
                 ui.add_space(6.0);
@@ -260,10 +264,11 @@ fn render_blocks(ui: &mut egui::Ui, blocks: &[Block], current: &str, nav: &mut O
 }
 
 /// A bullet or numbered item: marker and text in one wrapped row, so continuation lines flow.
-fn list_item(ui: &mut egui::Ui, marker: &str, color: Color32, text: &str, current: &str, nav: &mut Option<String>) {
+/// Nested items are indented by their depth.
+fn list_item(ui: &mut egui::Ui, marker: &str, color: Color32, text: &str, depth: u8, current: &str, nav: &mut Option<String>) {
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing.x = 0.0;
-        ui.add_space(6.0);
+        ui.add_space(6.0 + depth as f32 * 18.0);
         ui.label(RichText::new(marker).size(13.0).strong().color(color));
         ui.add_space(6.0);
         for span in markdown::inline(text) {

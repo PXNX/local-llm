@@ -1,4 +1,4 @@
-﻿[workspace]
+[workspace]
 members = [".", "services/core", "services/media", "services/mock", "services/tools"]
 resolver = "2"
 
@@ -35,6 +35,7 @@ local-llm-mock = { path = "services/mock" }
 material-design-icons = "7.4.48"
 nvml-wrapper = "0.13.0"
 open = "5.4.5"
+pulldown-cmark = { version = "0.13.6", default-features = false }
 rfd = "0.18.0"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"

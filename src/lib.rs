@@ -18,6 +18,7 @@ pub mod icons;
 pub mod jobs;
 pub mod llamacpp;
 pub mod markdown;
+pub mod mermaid;
 pub mod models;
 pub mod paths;
 pub mod servers;

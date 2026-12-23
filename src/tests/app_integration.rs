@@ -73,10 +73,14 @@ fn every_embedded_doc_parses_and_keeps_its_text() {
             match block {
                 markdown::Block::Heading { text, .. }
                 | markdown::Block::Paragraph(text)
-                | markdown::Block::Bullet(text)
                 | markdown::Block::Quote(text) => check(text),
-                markdown::Block::Numbered { text, .. } => check(text),
-                markdown::Block::Code { lines, .. } => lines.iter().for_each(|line| check(line)),
+                markdown::Block::Bullet { text, .. } | markdown::Block::Numbered { text, .. } => check(text),
+                // code is verbatim: every line must come back exactly as it is in the source
+                markdown::Block::Code { lines, .. } => {
+                    for line in lines {
+                        assert!(doc.body.contains(line.as_str()), "{}: code line changed: {line:?}", doc.path);
+                    }
+                }
                 markdown::Block::Table { header, rows } => {
                     header.iter().chain(rows.iter().flatten()).for_each(|cell| check(cell));
                 }
@@ -94,6 +98,16 @@ fn strip_inline(line: &str) -> String {
     while let Some(c) = rest.chars().next() {
         let len = c.len_utf8();
         match c {
+            '\\' if !code => match rest[len..].chars().next() {
+                Some(next) => {
+                    out.push(next);
+                    rest = &rest[len + next.len_utf8()..];
+                }
+                None => {
+                    out.push('\\');
+                    rest = &rest[len..];
+                }
+            },
             '`' => {
                 code = !code;
                 rest = &rest[len..];

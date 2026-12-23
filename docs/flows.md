@@ -2,6 +2,17 @@
 
 Flows are Python scripts with GUI forms and `.bat` wrappers. Most heavy flows run through ComfyUI's embedded Python.
 
+```mermaid
+flowchart LR
+    Form[GUI form] -->|runs| Kind{Flow kind?}
+    Kind -->|python| Py[workflows/ script]
+    Kind -->|rust_tool| Cli[local-llm-tools]
+    Py --> Comfy[ComfyUI embedded Python]
+    Py --> Store[(MODELS_DIR)]
+    Comfy --> Out[Video / image / audio]
+    Cli --> Out
+```
+
 ## Main flows
 
 | Flow | Script | Output |

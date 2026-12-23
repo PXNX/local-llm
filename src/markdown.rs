@@ -1,20 +1,25 @@
-//! A small markdown subset for the Docs page: headings, lists, fenced code, tables, quotes, rules
-//! and paragraphs. Pure text in, blocks out - the rendering lives in `app::docs_page`.
+//! CommonMark for the Docs page, parsed with pulldown-cmark: headings, paragraphs, lists,
+//! quotes, fenced/indented code, GFM tables and rules. Pure text in, blocks out - the
+//! rendering lives in `app::docs_page`.
+
+use pulldown_cmark::{CodeBlockKind, Event, HeadingLevel, Options, Parser, Tag, TagEnd};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Block {
     Heading { level: u8, text: String },
     Paragraph(String),
-    Bullet(String),
-    /// A numbered list item: the number as written and the item text.
-    Numbered { n: u32, text: String },
+    /// A bullet list item and how deep it is nested (0 = top level).
+    Bullet { depth: u8, text: String },
+    /// A numbered list item: the number as written, its nesting depth and the item text.
+    Numbered { depth: u8, n: u64, text: String },
     Quote(String),
-    /// A fenced code block: the info string after the opening fence and its lines verbatim.
+    /// A fenced or indented code block: the info string after the opening fence and its lines verbatim.
     Code { lang: String, lines: Vec<String> },
     /// A pipe table: the header row and the body rows, cells still with their inline markup.
     Table { header: Vec<String>, rows: Vec<Vec<String>> },
     /// A horizontal rule (`---`, `***`, `___`).
     Rule,
+    /// Vertical breathing room between blocks; never produced by the CommonMark parser.
     Blank,
 }
 
@@ -29,137 +34,187 @@ pub struct Span {
     pub link: Option<String>,
 }
 
+/// The state of the table being read, if any.
+struct Table {
+    header: Vec<String>,
+    rows: Vec<Vec<String>>,
+    row: Vec<String>,
+    in_head: bool,
+}
+
 pub fn parse(text: &str) -> Vec<Block> {
-    let lines: Vec<&str> = text.lines().collect();
-    let mut blocks = Vec::new();
-    let mut i = 0;
-    while i < lines.len() {
-        let line = lines[i].trim_end();
-        let t = line.trim_start();
-        // Fenced code: everything up to the closing fence (or the end of the text) is verbatim.
-        if let Some(lang) = fence(t) {
-            let mut code = Vec::new();
-            i += 1;
-            while i < lines.len() && fence(lines[i].trim_start()).is_none() {
-                code.push(lines[i].trim_end().to_string());
-                i += 1;
-            }
-            blocks.push(Block::Code { lang: lang.to_string(), lines: code });
-            i += 1; // the closing fence
-            continue;
-        }
-        if t.is_empty() {
-            blocks.push(Block::Blank);
-        } else if let Some(rest) = t.strip_prefix("### ") {
-            blocks.push(Block::Heading { level: 3, text: rest.trim().into() });
-        } else if let Some(rest) = t.strip_prefix("## ") {
-            blocks.push(Block::Heading { level: 2, text: rest.trim().into() });
-        } else if let Some(rest) = t.strip_prefix("# ") {
-            blocks.push(Block::Heading { level: 1, text: rest.trim().into() });
-        } else if t.starts_with('|') {
-            // A pipe table: header row, optional |---|---| separator, then the body rows.
-            let header = table_cells(t);
-            let mut rows = Vec::new();
-            if i + 1 < lines.len() && is_table_separator(lines[i + 1]) {
-                i += 1;
-            }
-            while i + 1 < lines.len() && lines[i + 1].trim_start().starts_with('|') {
-                i += 1;
-                rows.push(table_cells(lines[i]));
-            }
-            blocks.push(Block::Table { header, rows });
-        } else if is_rule(t) {
-            blocks.push(Block::Rule);
-        } else if let Some((n, rest)) = numbered(t) {
-            blocks.push(Block::Numbered { n, text: rest.into() });
-        } else if let Some(rest) = t.strip_prefix("- ").or_else(|| t.strip_prefix("* ")) {
-            blocks.push(Block::Bullet(rest.into()));
-        } else if let Some(rest) = t.strip_prefix("> ") {
-            blocks.push(Block::Quote(rest.into()));
-        } else if t == ">" {
-            blocks.push(Block::Quote(String::new()));
-        } else {
-            blocks.push(Block::Paragraph(t.into()));
-        }
-        i += 1;
-    }
-    blocks
-}
+    let mut opts = Options::empty();
+    opts.insert(Options::ENABLE_TABLES);
+    let mut out = Vec::new();
+    let mut buf = String::new(); // inline text of the block being read
+    let mut items: Vec<String> = Vec::new(); // open list items, innermost last
+    let mut item_at: Vec<usize> = Vec::new(); // where each open item started in `out`
+    let mut lists: Vec<u64> = Vec::new(); // open lists: 0 = bullet, else the next number
+    let mut links: Vec<String> = Vec::new(); // open link/image targets
+    let mut quote = 0u32;
+    let mut heading: Option<u8> = None;
+    let mut code: Option<(String, String)> = None; // info string, text
+    let mut table: Option<Table> = None;
 
-/// The info string of an opening code fence, if this line is one.
-fn fence(line: &str) -> Option<&str> {
-    line.trim_start().strip_prefix("```").map(|rest| rest.trim())
-}
-
-/// `---`, `***` or `___` (three or more, spaces allowed) on a line of its own.
-fn is_rule(line: &str) -> bool {
-    let t = line.trim();
-    let mut marker = None;
-    let mut count = 0;
-    for c in t.chars() {
-        match c {
-            '-' | '*' | '_' => {
-                if marker.is_some_and(|m| m != c) {
-                    return false;
+    for ev in Parser::new_ext(text, opts) {
+        match ev {
+            Event::Start(Tag::Paragraph) => buf.clear(),
+            Event::End(TagEnd::Paragraph) => {
+                let text = std::mem::take(&mut buf);
+                if let Some(top) = items.last_mut() {
+                    if !text.is_empty() {
+                        if !top.is_empty() {
+                            top.push(' ');
+                        }
+                        top.push_str(&text);
+                    }
+                } else if quote > 0 {
+                    out.push(Block::Quote(text));
+                } else {
+                    out.push(Block::Paragraph(text));
                 }
-                marker = Some(c);
-                count += 1;
             }
-            ' ' => {}
-            _ => return false,
+            Event::Start(Tag::Heading { level, .. }) => {
+                heading = Some(match level {
+                    HeadingLevel::H1 => 1,
+                    HeadingLevel::H2 => 2,
+                    HeadingLevel::H3 => 3,
+                    HeadingLevel::H4 => 4,
+                    HeadingLevel::H5 => 5,
+                    HeadingLevel::H6 => 6,
+                });
+                buf.clear();
+            }
+            Event::End(TagEnd::Heading(_)) => {
+                out.push(Block::Heading { level: heading.unwrap_or(1), text: std::mem::take(&mut buf) });
+            }
+            Event::Start(Tag::List(start)) => lists.push(start.unwrap_or(0)),
+            Event::End(TagEnd::List(_)) => {
+                lists.pop();
+            }
+            Event::Start(Tag::Item) => {
+                // tight items have no paragraph events: whatever was read so far belongs to the parent
+                if let Some(parent) = items.last_mut() {
+                    parent.push_str(&std::mem::take(&mut buf));
+                }
+                items.push(String::new());
+                item_at.push(out.len());
+            }
+            Event::End(TagEnd::Item) => {
+                let mut text = items.pop().unwrap_or_default();
+                if text.is_empty() {
+                    text = std::mem::take(&mut buf);
+                }
+                let depth = lists.len().saturating_sub(1) as u8;
+                let block = match lists.last_mut() {
+                    Some(n) if *n > 0 => {
+                        *n += 1;
+                        Block::Numbered { depth, n: *n - 1, text }
+                    }
+                    _ => Block::Bullet { depth, text },
+                };
+                // items close inside-out, so insert where the item started to keep source order
+                let at = item_at.pop().unwrap_or(out.len()).min(out.len());
+                out.insert(at, block);
+            }
+            Event::Start(Tag::BlockQuote(_)) => quote += 1,
+            Event::End(TagEnd::BlockQuote(_)) => quote -= 1,
+            Event::Start(Tag::CodeBlock(kind)) => {
+                let lang = match kind {
+                    CodeBlockKind::Fenced(info) => info.split_whitespace().next().unwrap_or("").to_string(),
+                    CodeBlockKind::Indented => String::new(),
+                };
+                code = Some((lang, String::new()));
+            }
+            Event::End(TagEnd::CodeBlock) => {
+                if let Some((lang, body)) = code.take() {
+                    let lines = body.lines().map(str::to_string).collect();
+                    out.push(Block::Code { lang, lines });
+                }
+            }
+            Event::Start(Tag::Table(_)) => table = Some(Table { header: Vec::new(), rows: Vec::new(), row: Vec::new(), in_head: false }),
+            Event::End(TagEnd::Table) => {
+                if let Some(t) = table.take() {
+                    out.push(Block::Table { header: t.header, rows: t.rows });
+                }
+            }
+            Event::Start(Tag::TableHead) => {
+                if let Some(t) = table.as_mut() {
+                    t.in_head = true;
+                }
+            }
+            Event::End(TagEnd::TableHead) => {
+                if let Some(t) = table.as_mut() {
+                    t.header = std::mem::take(&mut t.row);
+                    t.in_head = false;
+                }
+            }
+            Event::Start(Tag::TableRow) => {
+                if let Some(t) = table.as_mut() {
+                    t.row.clear();
+                }
+            }
+            Event::End(TagEnd::TableRow) => {
+                if let Some(t) = table.as_mut()
+                    && !t.in_head
+                {
+                    let row = std::mem::take(&mut t.row);
+                    t.rows.push(row);
+                }
+            }
+            Event::Start(Tag::TableCell) => buf.clear(),
+            Event::End(TagEnd::TableCell) => {
+                if let Some(t) = table.as_mut() {
+                    let cell = std::mem::take(&mut buf);
+                    t.row.push(cell.trim().to_string());
+                }
+            }
+            Event::Start(Tag::Emphasis) => buf.push('*'),
+            Event::End(TagEnd::Emphasis) => buf.push('*'),
+            Event::Start(Tag::Strong) => buf.push_str("**"),
+            Event::End(TagEnd::Strong) => buf.push_str("**"),
+            Event::Start(Tag::Link { dest_url, .. }) => {
+                buf.push('[');
+                links.push(dest_url.to_string());
+            }
+            Event::Start(Tag::Image { dest_url, .. }) => {
+                buf.push_str("![");
+                links.push(dest_url.to_string());
+            }
+            Event::End(TagEnd::Link) | Event::End(TagEnd::Image) => {
+                if let Some(url) = links.pop() {
+                    buf.push_str("](");
+                    buf.push_str(&url);
+                    buf.push(')');
+                }
+            }
+            Event::Text(t) => match code.as_mut() {
+                Some((_, body)) => body.push_str(&t),
+                None => push_text(&mut buf, &t),
+            },
+            Event::Code(c) => {
+                buf.push('`');
+                buf.push_str(&c);
+                buf.push('`');
+            }
+            Event::SoftBreak | Event::HardBreak => buf.push(' '),
+            Event::Rule => out.push(Block::Rule),
+            Event::Html(h) | Event::InlineHtml(h) => push_text(&mut buf, &h),
+            _ => {}
         }
     }
-    count >= 3
+    out
 }
 
-/// `1. item` or `1) item` -> the number and the text.
-fn numbered(line: &str) -> Option<(u32, &str)> {
-    let digits = line.chars().take_while(char::is_ascii_digit).count();
-    if digits == 0 {
-        return None;
-    }
-    let rest = &line[digits..];
-    let rest = rest.strip_prefix(". ").or_else(|| rest.strip_prefix(") "))?;
-    Some((line[..digits].parse().ok()?, rest.trim_start()))
-}
-
-/// Splits a table line into trimmed cells. `|` inside `code` spans or written as `\|` stays text.
-fn table_cells(line: &str) -> Vec<String> {
-    let t = line.trim();
-    let inner = t.strip_prefix('|').unwrap_or(t);
-    let inner = inner.strip_suffix('|').unwrap_or(inner);
-    let mut cells = Vec::new();
-    let mut cur = String::new();
-    let mut code = false;
-    let mut chars = inner.chars().peekable();
-    while let Some(c) = chars.next() {
-        match c {
-            '`' => {
-                code = !code;
-                cur.push(c);
-            }
-            '\\' if chars.peek() == Some(&'|') => {
-                chars.next();
-                cur.push('|');
-            }
-            '|' if !code => {
-                cells.push(cur.trim().to_string());
-                cur.clear();
-            }
-            _ => cur.push(c),
+/// Appends a text event, escaping what the inline renderer would read as markup: pulldown
+/// hands us resolved literals (`a * b`), but `inline()` must see them as plain text again.
+fn push_text(buf: &mut String, text: &str) {
+    for c in text.chars() {
+        if matches!(c, '\\' | '*' | '_' | '`' | '[' | ']') {
+            buf.push('\\');
         }
+        buf.push(c);
     }
-    cells.push(cur.trim().to_string());
-    cells
-}
-
-/// The `|---|---|` line under a table header: every cell is dashes, colons or empty.
-fn is_table_separator(line: &str) -> bool {
-    let t = line.trim();
-    t.starts_with('|')
-        && table_cells(t)
-            .iter()
-            .all(|c| c.chars().all(|ch| matches!(ch, '-' | ':' | ' ')))
 }
 
 /// Splits a line into plain, `code`, **bold**, *italic* and [link](url) runs.
@@ -176,6 +231,16 @@ pub fn inline(line: &str) -> Vec<Span> {
     while let Some(c) = rest.chars().next() {
         let len = c.len_utf8();
         match c {
+            '\\' if !code => match rest[len..].chars().next() {
+                Some(next) => {
+                    buf.push(next);
+                    rest = &rest[len + next.len_utf8()..];
+                }
+                None => {
+                    buf.push('\\');
+                    rest = &rest[len..];
+                }
+            },
             '`' => {
                 flush(&mut buf, &mut spans, code, bold, italic);
                 code = !code;
@@ -254,16 +319,23 @@ mod tests {
 
     #[test]
     fn headings_lists_and_paragraphs() {
-        let blocks = parse("# Title\n\n- one\n  - nested\n> quote\n| a | b |\nplain **bold**\n");
+        let blocks = parse("# Title\n\n- one\n  - nested\n\n> quote\n\n| a | b |\n|---|---|\n\nplain **bold**\n");
         assert_eq!(blocks[0], Block::Heading { level: 1, text: "Title".into() });
-        assert_eq!(blocks[1], Block::Blank);
-        assert_eq!(blocks[2], Block::Bullet("one".into()));
-        assert_eq!(blocks[3], Block::Bullet("nested".into()));
-        assert_eq!(blocks[4], Block::Quote("quote".into()));
-        assert_eq!(blocks[5], Block::Table { header: vec!["a".into(), "b".into()], rows: Vec::new() });
-        assert_eq!(blocks[6], Block::Paragraph("plain **bold**".into()));
+        assert_eq!(blocks[1], Block::Bullet { depth: 0, text: "one".into() });
+        assert_eq!(blocks[2], Block::Bullet { depth: 1, text: "nested".into() });
+        assert_eq!(blocks[3], Block::Quote("quote".into()));
+        assert_eq!(blocks[4], Block::Table { header: vec!["a".into(), "b".into()], rows: Vec::new() });
+        assert_eq!(blocks[5], Block::Paragraph("plain **bold**".into()));
         assert!(matches!(parse("## Sub").as_slice(), [Block::Heading { level: 2, .. }]));
         assert!(matches!(parse("### Deep").as_slice(), [Block::Heading { level: 3, .. }]));
+    }
+
+    #[test]
+    fn setext_headings_and_thematic_breaks() {
+        let blocks = parse("Title\n=====\n\nSub\n---\n\n***\n");
+        assert_eq!(blocks[0], Block::Heading { level: 1, text: "Title".into() });
+        assert_eq!(blocks[1], Block::Heading { level: 2, text: "Sub".into() });
+        assert_eq!(blocks[2], Block::Rule);
     }
 
     #[test]
@@ -275,6 +347,16 @@ mod tests {
         );
         assert_eq!(blocks[1], Block::Code { lang: String::new(), lines: Vec::new() });
         assert_eq!(blocks.last(), Some(&Block::Paragraph("after".into())));
+        // tildes and four-space indents are fences / code too
+        assert!(matches!(parse("~~~\ncode\n~~~\n").as_slice(), [Block::Code { lines, .. }] if lines.join("\n") == "code"));
+        assert!(matches!(parse("    indented\n").as_slice(), [Block::Code { lang, lines, .. }] if lang.is_empty() && lines.join("\n") == "indented"));
+    }
+
+    #[test]
+    fn paragraphs_join_their_lines() {
+        let blocks = parse("one line\nand the next\n\nsecond para\n");
+        assert_eq!(blocks[0], Block::Paragraph("one line and the next".into()));
+        assert_eq!(blocks[1], Block::Paragraph("second para".into()));
     }
 
     #[test]
@@ -287,27 +369,29 @@ mod tests {
                 rows: vec![vec!["core".into(), "`src/core`".into()], vec!["gui".into(), "`src/`".into()]],
             }
         );
-        assert_eq!(blocks[1], Block::Blank);
-        assert_eq!(blocks[2], Block::Paragraph("after".into()));
-        // no separator line: still a table, just without body rows
-        assert_eq!(parse("| only |").as_slice(), [Block::Table { header: vec!["only".into()], rows: Vec::new() }]);
-        // a pipe inside inline code does not split the cell
+        assert_eq!(blocks[1], Block::Paragraph("after".into()));
+        // GFM splits cells on every unescaped pipe, even inside code spans; `\|` stays content
         assert_eq!(
-            parse("| a | `x | y` |\n|---|---|\n").as_slice(),
-            [Block::Table { header: vec!["a".into(), "`x | y`".into()], rows: Vec::new() }]
+            parse("| a | x \\| y |\n|---|---|\n").as_slice(),
+            [Block::Table { header: vec!["a".into(), "x | y".into()], rows: Vec::new() }]
         );
     }
 
     #[test]
     fn numbered_lists_and_rules() {
         let blocks = parse("1. first\n2) second\n\n---\n***\n");
-        assert_eq!(blocks[0], Block::Numbered { n: 1, text: "first".into() });
-        assert_eq!(blocks[1], Block::Numbered { n: 2, text: "second".into() });
-        assert_eq!(blocks[2], Block::Blank);
+        assert_eq!(blocks[0], Block::Numbered { depth: 0, n: 1, text: "first".into() });
+        assert_eq!(blocks[1], Block::Numbered { depth: 0, n: 2, text: "second".into() });
+        assert_eq!(blocks[2], Block::Rule);
         assert_eq!(blocks[3], Block::Rule);
-        assert_eq!(blocks[4], Block::Rule);
-        // a dash separator under a table header is not a rule
-        assert!(matches!(parse("| a |\n|---|\n").as_slice(), [Block::Table { .. }]));
+        // a list that starts at 3 keeps counting from there
+        assert_eq!(
+            parse("3. three\n4. four\n")[..2],
+            [
+                Block::Numbered { depth: 0, n: 3, text: "three".into() },
+                Block::Numbered { depth: 0, n: 4, text: "four".into() }
+            ]
+        );
     }
 
     #[test]
@@ -340,6 +424,9 @@ mod tests {
                 Span { text: "not *slanted*".into(), code: true, bold: false, italic: false, link: None },
             ]
         );
+        // backslash escapes are literal and are not shown
+        assert_eq!(plain("2 \\* 3 and \\`code\\`"), "2 * 3 and `code`");
+        assert_eq!(inline("\\[not a link\\]")[0].text, "[not a link]");
     }
 
     #[test]
@@ -362,5 +449,18 @@ mod tests {
         );
         // an unmatched bracket stays text
         assert_eq!(plain("[not a link"), "[not a link");
+    }
+
+    #[test]
+    fn commonmark_details_round_trip() {
+        // entities are decoded, and a literal star in the text survives the inline round trip
+        let blocks = parse("fish &amp; chips 2 * 3\n");
+        assert_eq!(blocks[0], Block::Paragraph("fish & chips 2 \\* 3".into()));
+        assert_eq!(plain("fish & chips 2 \\* 3"), "fish & chips 2 * 3");
+        // a link inside a heading keeps its target
+        let blocks = parse("## see [docs](a.md)\n");
+        assert_eq!(blocks[0], Block::Heading { level: 2, text: "see [docs](a.md)".into() });
+        // quotes keep their paragraphs
+        assert_eq!(parse("> one\n>\n> two\n"), [Block::Quote("one".into()), Block::Quote("two".into())]);
     }
 }
