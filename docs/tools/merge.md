@@ -1,6 +1,6 @@
 # Merge / Concat
 
-**GUI:** Studio > Edit Video > *Edit: Merge/Concat* · **Rust:** `src/media/src/merge.rs` ·
+**GUI:** Studio > Edit Video > *Edit: Merge/Concat* · **Rust:** `src/services/media/src/merge.rs` ·
 **Python:** `workflows/merge/merge_videos.py` · **CLI:** `local-llm-tools merge` · **Models:** none
 
 Join several videos in the order they are listed. Without re-encoding the streams are copied

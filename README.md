@@ -27,11 +27,11 @@ setups (ComfyUI's own folder, `%USERPROFILE%\.ollama\models`, the Hugging Face /
 `comedy\models`, `kokoro\` in the repo root) are offered to be moved on the GUI's Models page (the Start page flags
 them too); `download-models.sh` moves ComfyUI files over by itself.
 
-## GUI - one window for all flows (`src/gui/`)
+## GUI - one window for all flows (`src/`)
 `local-llm.exe` runs every flow below with a form instead of command-line options. Download it from the
 [GitHub releases](https://github.com/PXNX/local-llm/releases) (built by `.github/workflows/gui.yml` on every
-semver tag `vX.Y.Z` - `release.bat [patch|minor|major|X.Y.Z[-pre]]` bumps `src/gui/Cargo.toml`, builds the exe locally
-with the release profile, then tags and pushes) or build it: `cd src/gui && cargo build --release` -> `gui\target\release\local-llm.exe`. Put it anywhere; it
+semver tag `vX.Y.Z` - `release.sh [patch|minor|major|X.Y.Z[-pre]]` bumps `src/Cargo.toml`, builds the exe locally
+with the release profile, then tags and pushes) or build it: `cd src && cargo build --release` -> `src\target\release\local-llm.exe`. Put it anywhere; it
 finds this folder next to itself or asks for it (and can clone it on a fresh PC).
 - **Start page**: setup checklist (ComfyUI/Python, NVIDIA driver >= 580, vision AI key, models, Telegram) with one-click fixes, a short line about what is running and CPU/RAM/GPU/VRAM usage.
 - **Queue**: one flow runs at a time (the GPU gets everything). "Add to queue" works on any flow at any time - also the running one, e.g. a second sticker batch with other input; each waiting run keeps the settings it was added with. The Queue page shows the running run (progress, ETA, cancel), the waiting runs (reorder, remove, clear) and the runs finished this session with their result; the top bar has one compact progress indicator that links there.
@@ -39,7 +39,7 @@ finds this folder next to itself or asks for it (and can clone it on a fresh PC)
 - **Coding**: Speed/Quality toggle and setup buttons (build an Ollama variant from a model that is already on disk - nothing is downloaded), plus a llama.cpp card: starts `llama serve` hidden in the background, loads the GGUF model, unloads or stops it again, and writes the `llama-cpp` provider into Pi/OpenCode (and enables Pi in T3 Code). The router uses the one models folder (`HF_HOME`), so its GGUFs live under `models\huggingface\`. A notification-area icon offers Open/Unload/Stop/Quit; the router is a separate process, so it keeps serving after the window closes. A Console card shows the command lines the GUI starts, what the router prints and Ollama's `server.log` (the editors keep their own console). **Flows use** picks the flow LLM: the tuned Ollama model, OpenCode Zen (deepseek flash), the llama.cpp router or OpenRouter.
 - **Models**: everything the flows need, what is on disk, resumable downloads with progress - ComfyUI checkpoints, Ollama models, and other local model files the flows manage themselves (e.g. the comedy flow's Kokoro TTS voices). Nothing is fetched twice: `.done` markers (same as `download-models.sh`), hard links for files that exist under another name, and ComfyUI files that are byte-identical to an Ollama blob are shared (sha256). Everything is in the one models folder, on any drive (Settings > Model storage); files still in old places (ComfyUI's own folder, Ollama's default folder, the Hugging Face / torch / rembg caches, `comedy\models`, a previous models folder) are listed with a "Move them" button (instant on the same drive).
 - Starts Ollama/ComfyUI when a flow needs them (Ollama with low-VRAM settings), runs itself at below-normal priority and draws nothing while idle, so the models get the machine.
-- **Desktop shortcut**: Settings > Installation > *Create desktop shortcut* puts `local-llm.lnk` (with the app icon, started in this folder) on the Desktop, also a OneDrive-redirected one; `setup.bat` does the same when `gui\target\release\local-llm.exe` exists. The icon source is `gui/assets/icon.svg` (`gui/assets/make_icon.py` regenerates `icon.ico`/`icon.png`).
+- **Desktop shortcut**: Settings > Installation > *Create desktop shortcut* puts `local-llm.lnk` (with the app icon, started in this folder) on the Desktop, also a OneDrive-redirected one; `setup.bat` does the same when `src\target\release\local-llm.exe` exists. The icon source is `src/assets/icon.svg` (`src/assets/make_icon.py` regenerates `icon.ico`/`icon.png`).
 - GUI settings live in `%APPDATA%\local-llm-gui\`, keys in the git-ignored `.env` - nothing private is committed.
 
 ## Vision AI: OpenRouter (free), OpenCode Zen (free, no key) or local Ollama
@@ -503,10 +503,10 @@ Note: ComfyUI and Ollama share the 6 GB of VRAM. Don't run both at the same time
 
 ## Rust services
 
-Selected workflows can use the Rust `src/tools/` CLI for faster asset scanning, gallery generation, media QA, and chapter detection.
+Selected workflows can use the Rust `src/services/tools/` CLI for faster asset scanning, gallery generation, media QA, and chapter detection.
 
-- Build: `cargo build --manifest-path src/tools/Cargo.toml`
-- Test: `cargo test --manifest-path src/tools/Cargo.toml`
+- Build: `cargo build --manifest-path src/services/tools/Cargo.toml`
+- Test: `cargo test --manifest-path src/services/tools/Cargo.toml`
 - Python smoke tests: `ComfyUI_windows_portable\python_embeded\python.exe -m unittest discover -s tests -v`
 
-When the built binary exists at `src/tools/target/debug/local-llm-tools.exe` or `src/tools/target/release/local-llm-tools.exe`, the corresponding Python workflow scripts delegate to it automatically.
+When the built binary exists at `src/services/tools/target/debug/local-llm-tools.exe` or `src/services/tools/target/release/local-llm-tools.exe`, the corresponding Python workflow scripts delegate to it automatically.

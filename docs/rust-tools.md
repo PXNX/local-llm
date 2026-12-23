@@ -1,17 +1,17 @@
 # Rust Tools
 
-`src/tools/` contains `local-llm-tools`, a small Rust CLI for workflow services that benefit from
-fast, dependency-light execution. The actual media work lives in `src/media/`; the CLI only parses
+`src/services/tools/` contains `local-llm-tools`, a small Rust CLI for workflow services that benefit from
+fast, dependency-light execution. The actual media work lives in `src/services/media/`; the CLI only parses
 arguments and calls it, so the GUI runs exactly the same code.
 
 ## Crates
 
 | Crate | Path | What it does |
 |---|---|---|
-| `local-llm-core` | `src/core/` | Repo + models folder resolution, `.env`, old model stores, `which`/run helpers, formatting |
-| `local-llm-media` | `src/media/` | ffmpeg workflows: trim, merge, speed, transform, extract, compare, slideshow, QA, chapters, gallery, assets |
-| `local-llm-tools` | `src/tools/` | The CLI (`clap`) and setup/admin commands |
-| `local-llm-gui` | `src/gui/` | egui desktop app |
+| `local-llm-core` | `src/services/core/` | Repo + models folder resolution, `.env`, old model stores, `which`/run helpers, formatting |
+| `local-llm-media` | `src/services/media/` | ffmpeg workflows: trim, merge, speed, transform, extract, compare, slideshow, QA, chapters, gallery, assets |
+| `local-llm-tools` | `src/services/tools/` | The CLI (`clap`) and setup/admin commands |
+| `local-llm-gui` | `src/` | egui desktop app (the workspace root package) |
 
 ## Commands
 

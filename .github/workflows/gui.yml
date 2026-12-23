@@ -1,8 +1,8 @@
 name: GUI
 
-# Builds src/gui/ (local-llm.exe) on every push/PR that touches it. A push to main whose src/gui/Cargo.toml version
+# Builds the GUI (src/, local-llm.exe) on every push/PR that touches it. A push to main whose src/Cargo.toml version
 # (semver: 1.2.0, 1.3.0-rc.1) has no GitHub release yet publishes one as vX.Y.Z (pre-release for a -suffix),
-# tagging the commit if release.bat didn't already. Releases come only from here - release.bat just bumps,
+# tagging the commit if release.sh didn't already. Releases come only from here - release.sh just bumps,
 # builds locally, tags and pushes. Nothing private is used or embedded: keys live in the user's local .env.
 # (No tag trigger: GitHub applies the paths filter to tag pushes too, so tags alone never built a release.)
 on:
@@ -32,8 +32,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           semver='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$'
-          version=$(sed -n 's/^version = "\(.*\)"/\1/p' gui/Cargo.toml | head -n 1)
-          [[ $version =~ $semver ]] || { echo "::error::src/gui/Cargo.toml version '$version' is no semver (X.Y.Z[-pre])"; exit 1; }
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
+          [[ $version =~ $semver ]] || { echo "::error::src/Cargo.toml version '$version' is no semver (X.Y.Z[-pre])"; exit 1; }
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
           if [ "$GITHUB_EVENT_NAME" != pull_request ] && [ "$GITHUB_REF" = refs/heads/main ] \
              && ! gh release view "v$version" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then

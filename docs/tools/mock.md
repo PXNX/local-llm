@@ -1,7 +1,7 @@
 # Mock Server
 
-**Crate:** `local-llm-mock` (`src/mock/`) · **Code:** `src/mock/src/lib.rs`, `src/mock/src/main.rs`,
-`src/gui/src/servers.rs`, `src/gui/src/sys.rs`
+**Crate:** `local-llm-mock` (`src/services/mock/`) · **Code:** `src/services/mock/src/lib.rs`, `src/services/mock/src/main.rs`,
+`src/servers.rs`, `src/sys.rs`
 
 A tiny dependency-free HTTP server that answers the Ollama and ComfyUI endpoints the GUI calls,
 so UI and end-to-end tests can run against real sockets without models, a GPU or the real

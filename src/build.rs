@@ -35,7 +35,7 @@ fn embed_tools() {
 /// Embeds every markdown file under `<repo>/docs` as `Doc { path, title, category, body }`, so
 /// the GUI's Docs page works from a standalone exe without the checkout next to it.
 fn embed_docs() {
-    let docs = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("..").join("docs");
+    let docs = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("docs");
     println!("cargo:rerun-if-changed={}", docs.display());
     let mut entries: Vec<(String, String, String, String)> = Vec::new();
     collect(&docs, &docs, &mut entries);

@@ -1,6 +1,6 @@
 # Text / Overlay
 
-**GUI:** Studio > Edit Video > *Edit: Text/Overlay* · **Rust:** `src/media/src/overlay.rs` ·
+**GUI:** Studio > Edit Video > *Edit: Text/Overlay* · **Rust:** `src/services/media/src/overlay.rs` ·
 **Python:** `workflows/overlay/overlay_video.py` · **CLI:** `local-llm-tools overlay` ·
 **Models:** none
 

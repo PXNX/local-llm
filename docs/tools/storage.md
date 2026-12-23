@@ -1,6 +1,6 @@
 # Storage
 
-**GUI:** Models > Storage · **Code:** `src/core/src/paths.rs`, `src/gui/src/models/store.rs`, `common/storage.py`
+**GUI:** Models > Storage · **Code:** `src/services/core/src/paths.rs`, `src/models/store.rs`, `common/storage.py`
 
 One models folder for every tool. `MODELS_DIR` is read from the environment first, then the
 repo's `.env`, else it is `<repo>/models`. A relative value is resolved inside the checkout.

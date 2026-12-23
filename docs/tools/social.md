@@ -1,6 +1,6 @@
 # Social Export Pack
 
-**GUI:** Studio > Publish > *Social Export Pack* · **Rust:** `src/media/src/social.rs` ·
+**GUI:** Studio > Publish > *Social Export Pack* · **Rust:** `src/services/media/src/social.rs` ·
 **Python:** `workflows/social/export_social.py` · **CLI:** `local-llm-tools social` ·
 **Models:** none
 

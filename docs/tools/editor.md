@@ -1,7 +1,7 @@
 # Video Editor
 
 **GUI:** Video Editor (editor suite) and Studio > Edit Video > *Video Editor* ·
-**Python:** `workflows/editor/edit_video.py` · **GUI editor:** `src/gui/src/app/editor_suite.rs` ·
+**Python:** `workflows/editor/edit_video.py` · **GUI editor:** `src/app/editor_suite.rs` ·
 **Models:** none
 
 Two related things:

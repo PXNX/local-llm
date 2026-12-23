@@ -1,6 +1,6 @@
 # Slideshow Maker
 
-**GUI:** Studio > Edit Video > *Slideshow Maker* · **Rust:** `src/media/src/slideshow.rs` ·
+**GUI:** Studio > Edit Video > *Slideshow Maker* · **Rust:** `src/services/media/src/slideshow.rs` ·
 **Python:** `workflows/slideshow/make_slideshow.py` · **CLI:** `local-llm-tools slideshow` ·
 **Models:** none
 

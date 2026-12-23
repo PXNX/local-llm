@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# New GUI release (semver): bumps src/gui/Cargo.toml (+ Cargo.lock), builds local-llm.exe locally with the release
+# New GUI release (semver): bumps src/Cargo.toml (+ Cargo.lock), builds local-llm.exe locally with the release
 # profile (clippy, tests, build), then commits, tags vX.Y.Z and pushes. The push to main starts
 # .github/workflows/gui.yml, which builds again and publishes the GitHub release for the new version (any
 # version bump pushed to main does, even without this script) - nothing is uploaded from here.
@@ -8,7 +8,7 @@
 #   release.sh 1.2.3[-rc.1]    exact version (a -suffix makes a GitHub pre-release)
 set -euo pipefail
 cd "$(dirname "$0")"
-TOML=src/gui/Cargo.toml LOCK=src/Cargo.lock
+TOML=src/Cargo.toml LOCK=src/Cargo.lock
 SEMVER='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$'
 
 [ "$(git rev-parse --abbrev-ref HEAD)" = main ] || { echo "Releases are made from main."; exit 1; }

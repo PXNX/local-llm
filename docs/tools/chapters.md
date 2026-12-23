@@ -1,6 +1,6 @@
 # Auto-Chapters / Highlights
 
-**GUI:** Studio > Publish > *Auto-Chapters / Highlights* · **Rust:** `src/media/src/chapters.rs` ·
+**GUI:** Studio > Publish > *Auto-Chapters / Highlights* · **Rust:** `src/services/media/src/chapters.rs` ·
 **Python:** `workflows/chapters/make_chapters.py` · **CLI:** `local-llm-tools chapters` ·
 **Models:** none
 

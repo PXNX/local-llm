@@ -1,7 +1,7 @@
 # Preferences / Setup
 
 **GUI:** Preferences / Setup (navigation), and Settings for advanced options ·
-**Code:** `src/gui/src/app/preferences.rs`, `src/gui/src/app/settings_page.rs`, `src/gui/src/config.rs`
+**Code:** `src/app/preferences.rs`, `src/app/settings_page.rs`, `src/config.rs`
 
 Two settings files, nothing private in git:
 

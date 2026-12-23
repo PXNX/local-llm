@@ -4,7 +4,7 @@
 
 See `AGENTS.md` for repository conventions. Key areas:
 
-- `src/` - Rust workspace: `core/`, `media/`, `tools/`, `gui/`
+- `src/` - Rust workspace: the GUI package at the root plus `services/` (`core/`, `media/`, `mock/`, `tools/`)
 - `common/` - shared Python helpers
 - flow dirs - `workflows/img2video/`, `workflows/stickers/`, `workflows/comedy/`, `workflows/topvideos/`, etc.
 - `models.json` - model catalog
@@ -44,5 +44,5 @@ ComfyUI_windows_portable\python_embeded\python.exe -m py_compile <files>
 ## Releases
 
 - Use `release.sh [patch|minor|major|X.Y.Z[-pre]]` on `main`.
-- CI publishes the GitHub release when `src/gui/Cargo.toml` has no release yet.
+- CI publishes the GitHub release when `src/Cargo.toml` has no release yet.
 - Release assets should include the Windows exe; changelog notes come from `docs/releases/vX.Y.Z.md`.

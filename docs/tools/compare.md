@@ -1,6 +1,6 @@
 # Video Compare
 
-**GUI:** Studio > Edit Video > *Video Compare* · **Rust:** `src/media/src/compare.rs` ·
+**GUI:** Studio > Edit Video > *Video Compare* · **Rust:** `src/services/media/src/compare.rs` ·
 **Python:** `workflows/compare/make_compare.py` · **CLI:** `local-llm-tools compare` ·
 **Models:** none
 

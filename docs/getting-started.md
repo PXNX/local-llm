@@ -24,7 +24,7 @@ setup.bat
 - Or build locally:
 
 ```bat
-cd src/gui
+cd src
 cargo build --release --locked
 ```
 

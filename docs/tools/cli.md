@@ -1,6 +1,6 @@
 # local-llm-tools CLI
 
-**Crate:** `local-llm-tools` (`src/tools/`) · **Media code:** `src/media/` · **Entry:** `src/tools/src/main.rs`
+**Crate:** `local-llm-tools` (`src/services/tools/`) · **Media code:** `src/services/media/` · **Entry:** `src/services/tools/src/main.rs`
 
 The Rust command-line surface for the same media workflows the GUI runs, plus repo and
 maintenance commands. Build it from `src/`:
@@ -62,7 +62,7 @@ local-llm-tools gallery --scan-dir assets/out --title "My assets"
 ## GUI integration
 
 A flow that has a native implementation reports it through `Flow::rust_tool`
-(`src/gui/src/flows/mod.rs`); the GUI then runs `local-llm-tools <command>` instead of the
+(`src/flows/mod.rs`); the GUI then runs `local-llm-tools <command>` instead of the
 Python script. When the binary is not built the flow falls back to Python and the page shows a
 "Python (tools not built)" pill. The CLI and GUI call the same `local_llm_media` code, so a
 workflow behaves the same no matter where it was started.

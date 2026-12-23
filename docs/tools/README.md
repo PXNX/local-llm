@@ -74,11 +74,11 @@ The big picture is in [../architecture.md](../architecture.md).
 
 ## How the GUI shows these docs
 
-`src/gui/build.rs` walks `docs/` at build time and embeds every markdown file into the exe as
-`Doc { path, title, category, body }` (`src/gui/src/docs.rs`). The title is the first `# `
+`src/build.rs` walks `docs/` at build time and embeds every markdown file into the exe as
+`Doc { path, title, category, body }` (`src/docs.rs`). The title is the first `# `
 heading, and the category is the first folder (`tools`, `releases`, ...) or `guides` for a
 top-level file. The Docs page lists them grouped by category and renders them with
-`src/gui/src/markdown.rs`. `for_script` resolves a flow script to its page
+`src/markdown.rs`. `for_script` resolves a flow script to its page
 (`workflows/comedy/...` -> `tools/comedy.md`), and a bare file name like `comedy.md` also
 matches inside its folder. Because the docs are embedded, they work from the standalone exe -
 and a docs change only shows up after rebuilding the GUI.

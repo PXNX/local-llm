@@ -1,6 +1,6 @@
 # Color / Filters
 
-**GUI:** Studio > Edit Video > *Edit: Color/Filters* · **Rust:** `src/media/src/adjust.rs` ·
+**GUI:** Studio > Edit Video > *Edit: Color/Filters* · **Rust:** `src/services/media/src/adjust.rs` ·
 **Python:** `workflows/adjust/adjust_video.py` · **CLI:** `local-llm-tools adjust` ·
 **Models:** none
 

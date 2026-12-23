@@ -1,6 +1,6 @@
 # Trim / Cut
 
-**GUI:** Studio > Edit Video > *Edit: Trim/Cut* · **Rust:** `src/media/src/trim.rs` ·
+**GUI:** Studio > Edit Video > *Edit: Trim/Cut* · **Rust:** `src/services/media/src/trim.rs` ·
 **Python:** `workflows/trim/trim_video.py` · **CLI:** `local-llm-tools trim` · **Models:** none
 
 Cut a section out of a video by start/end or by duration. *Accurate* mode re-encodes

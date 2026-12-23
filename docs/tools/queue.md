@@ -1,6 +1,6 @@
 # Queue
 
-**GUI:** Queue (navigation) · **Code:** `src/gui/src/jobs.rs`, `src/gui/src/app/queue_page.rs`
+**GUI:** Queue (navigation) · **Code:** `src/jobs.rs`, `src/app/queue_page.rs`
 
 Every run goes through one job system. One job runs at a time (the heavy flows share the GPU);
 everything else waits in the queue. Flows started from their page either run immediately or are

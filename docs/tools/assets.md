@@ -1,6 +1,6 @@
 # Asset Library / Tagger
 
-**GUI:** Studio > Tools > *Asset Library / Tagger* · **Rust:** `src/media/src/assets.rs` ·
+**GUI:** Studio > Tools > *Asset Library / Tagger* · **Rust:** `src/services/media/src/assets.rs` ·
 **Python:** `workflows/assets/scan_assets.py` · **CLI:** `local-llm-tools asset-scan` ·
 **Models:** none
 

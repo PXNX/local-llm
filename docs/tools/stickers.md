@@ -25,7 +25,7 @@ and text are composed into a 512x512 transparent WebP.
 | `--brand-kit` | empty | logo/handle overlay |
 | `--out` | `stickers/out` | one subfolder per input image |
 
-Engines (`ENGINES` in `src/gui/src/flows/stickers.rs`): `iris3b` (default, small,
+Engines (`ENGINES` in `src/flows/stickers.rs`): `iris3b` (default, small,
 experimental), `flux1` (FLUX.1 schnell, works), `sdxl` and `photomaker` (broken on this ComfyUI
 build), `qwen-image21`, `flux2-klein` (large edit models). The needed ComfyUI models come from
 `models.json` (`FLUX1`, `iris3b-gguf-q4ks`, ...).

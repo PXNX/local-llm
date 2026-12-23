@@ -1,6 +1,6 @@
 # Transform
 
-**GUI:** Studio > Edit Video > *Edit: Transform* · **Rust:** `src/media/src/transform.rs` ·
+**GUI:** Studio > Edit Video > *Edit: Transform* · **Rust:** `src/services/media/src/transform.rs` ·
 **Python:** `workflows/transform/transform_video.py` · **CLI:** `local-llm-tools transform` ·
 **Models:** none
 

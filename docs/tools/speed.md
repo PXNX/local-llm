@@ -1,6 +1,6 @@
 # Speed / Reverse
 
-**GUI:** Studio > Edit Video > *Edit: Speed/Reverse* · **Rust:** `src/media/src/speed.rs` ·
+**GUI:** Studio > Edit Video > *Edit: Speed/Reverse* · **Rust:** `src/services/media/src/speed.rs` ·
 **Python:** `workflows/speed/speed_video.py` · **CLI:** `local-llm-tools speed` ·
 **Models:** none
 

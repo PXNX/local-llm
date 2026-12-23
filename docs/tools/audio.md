@@ -1,6 +1,6 @@
 # Audio Mix / Ducking
 
-**GUI:** Studio > Tools > *Audio Mix / Ducking* · **Rust:** `src/media/src/audio.rs` ·
+**GUI:** Studio > Tools > *Audio Mix / Ducking* · **Rust:** `src/services/media/src/audio.rs` ·
 **Python:** `workflows/audio/mix_audio.py` · **CLI:** `local-llm-tools audio-mix` ·
 **Models:** none
 

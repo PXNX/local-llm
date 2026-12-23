@@ -15,24 +15,24 @@ Other agent sessions may be working in this same checkout at the same time and m
 
 | Area | Path | Notes |
 |---|---|---|
-| Rust workspace | `src/` | `src/Cargo.toml` with four crates: `core` (repo/model paths, process helpers), `media` (ffmpeg workflows), `tools` (the `local-llm-tools` CLI), `gui` (egui app). |
+| Rust workspace | `src/` | `src/Cargo.toml`: the GUI package (`local-llm-gui`) at the root, plus four crates under `src/services/`: `core` (repo/model paths, process helpers), `media` (ffmpeg workflows), `mock` (test HTTP server), `tools` (the `local-llm-tools` CLI). |
 | Models (all tools) | `models/` = `MODELS_DIR` | ComfyUI checkpoints directly inside; `ollama/`, `huggingface/`, `torch/`, `u2net/`, `kokoro/` for the other tools. Resolve it with `common/storage.py` or `local_llm_core::Repo`. |
 | Model manifest | `models.json` | Model list for the GUI, also embedded into the exe. |
-| GUI | `src/gui/` (Rust/egui) | Pages in `gui/src/app/`, one module per flow in `gui/src/flows/`, servers in `servers.rs`, llama.cpp router in `llamacpp.rs`, model store in `models/`. |
+| GUI | `src/` (Rust/egui) | Pages in `src/app/`, one module per flow in `src/flows/`, servers in `servers.rs`, llama.cpp router in `llamacpp.rs`, model store in `models/`. |
 | GUI settings | `%APPDATA%\local-llm-gui\config.json` | The **general** settings file. Each workspace also keeps `.local-llm/workspace.json` inside its own folder. |
-| Flow scripts | `workflows/` | Python + ComfyUI graphs, run with ComfyUI's embedded Python. Flows that are plain ffmpeg work are in `src/media` instead. |
+| Flow scripts | `workflows/` | Python + ComfyUI graphs, run with ComfyUI's embedded Python. Flows that are plain ffmpeg work are in `src/services/media` instead. |
 | Shared Python | `common/` | `storage.py` (paths, routes HF/torch/rembg), `console_run.py`, `llm.py`, `log.py`. |
 | Agent configs | `config/` | `llama-models.ini`, `opencode*.json`, `pi-*.{md,json,ts}`, `*.Modelfile`. |
-| Entry points | `release.sh`, `download-models.sh` | The GUI is the product; the CLI is `local-llm-tools` from `src/tools/`. There are no `.bat` launchers any more. |
+| Entry points | `release.sh`, `download-models.sh` | The GUI is the product; the CLI is `local-llm-tools` from `src/services/tools/`. There are no `.bat` launchers any more. |
 | ComfyUI | `ComfyUI_windows_portable/` | Local install, not tracked in git. |
-| Release CI | `.github/workflows/gui.yml` | Builds and publishes on every new `src/gui/Cargo.toml` version on `main`. |
+| Release CI | `.github/workflows/gui.yml` | Builds and publishes on every new `src/Cargo.toml` version on `main`. |
 
 Conventions:
 
 - Every model download goes into `MODELS_DIR`. Never download into another place; the folders models used to live in are listed in `local_llm_core::paths::old_stores` so the GUI can offer to move them.
 - Python is only ever `ComfyUI_windows_portable/python_embeded/python.exe`, there is no system Python.
 - Check the workspace with `cargo clippy --workspace --all-targets --locked -- -D warnings` and `cargo test --workspace --locked` from `src/`.
-- New flow = Python script in `workflows/<flow>/` (or a `src/media` module when it is pure ffmpeg) + a page in `src/gui/src/flows/`, plus an entry in `models.json` when models are involved.
+- New flow = Python script in `workflows/<flow>/` (or a `src/services/media` module when it is pure ffmpeg) + a page in `src/flows/`, plus an entry in `models.json` when models are involved.
 - Releases go through `release.sh [patch|minor|major|X.Y.Z[-pre]]`; never upload a GitHub release by hand.
 - Line endings follow `.gitattributes` (`.bat` CRLF, everything else LF).
 

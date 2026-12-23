@@ -1,6 +1,6 @@
 # Gallery Export
 
-**GUI:** Studio > Publish > *Gallery Export* · **Rust:** `src/media/src/gallery.rs` ·
+**GUI:** Studio > Publish > *Gallery Export* · **Rust:** `src/services/media/src/gallery.rs` ·
 **Python:** `workflows/gallery/make_gallery.py` · **CLI:** `local-llm-tools gallery` ·
 **Models:** none
 

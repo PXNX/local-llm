@@ -1,6 +1,6 @@
 # Coding / LLM
 
-**GUI:** Coding / LLM (navigation) · **Code:** `src/gui/src/app/coding_page.rs`, `src/gui/src/coding.rs`, `src/gui/src/llamacpp.rs`
+**GUI:** Coding / LLM (navigation) · **Code:** `src/app/coding_page.rs`, `src/coding.rs`, `src/llamacpp.rs`
 
 The page where local coding models are set up and the LLM provider used by every flow is chosen.
 
@@ -30,7 +30,7 @@ recommended sampling; the editor configs say whether the model thinks before ans
 
 ## llama.cpp router
 
-`src/gui/src/llamacpp.rs` starts `llama serve` hidden in the background with one GGUF and
+`src/llamacpp.rs` starts `llama serve` hidden in the background with one GGUF and
 exposes an OpenAI-compatible endpoint (default `http://127.0.0.1:8080`) for Pi, T3 Code and
 OpenCode. The page can start/stop the router, load/unload models, and pick the context size
 (16k up to 256k; default 65,536). Presets live in `config/llama-models.ini`; the default model is

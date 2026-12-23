@@ -1,6 +1,6 @@
 # Models Manager
 
-**GUI:** Models (navigation) · **Code:** `src/gui/src/app/models_page.rs`, `src/gui/src/models/`
+**GUI:** Models (navigation) · **Code:** `src/app/models_page.rs`, `src/models/`
 
 Everything around the model files: what the app expects, what is on disk, what to download,
 where it lives and which model servers are running. The page has four tabs (the last one is
@@ -39,4 +39,4 @@ check ComfyUI, and refresh/start/load/unload/stop the llama.cpp router.
 - `models.json` - the manifest (also embedded in the GUI).
 - `models/` - the default `MODELS_DIR`.
 - `download-models.sh` - the shell downloader for ComfyUI models.
-- `src/gui/src/models/download.rs` and `store.rs` - download queue and on-disk store.
+- `src/models/download.rs` and `store.rs` - download queue and on-disk store.

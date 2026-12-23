@@ -1,6 +1,6 @@
 # Frame Extractor
 
-**GUI:** Studio > Edit Video > *Frame Extractor* · **Rust:** `src/media/src/extract.rs` ·
+**GUI:** Studio > Edit Video > *Frame Extractor* · **Rust:** `src/services/media/src/extract.rs` ·
 **Python:** `workflows/extract/extract_frames.py` · **CLI:** `local-llm-tools extract` ·
 **Models:** none
 

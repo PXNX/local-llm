@@ -1,6 +1,6 @@
 # Media QA
 
-**GUI:** Studio > Tools > *Media QA* · **Rust:** `src/media/src/qa.rs` ·
+**GUI:** Studio > Tools > *Media QA* · **Rust:** `src/services/media/src/qa.rs` ·
 **Python:** `workflows/qa/check_media.py` · **CLI:** `local-llm-tools media-qa` ·
 **Models:** none
 
