@@ -555,7 +555,8 @@ impl App {
         }
     }
 
-    fn select(&mut self, page: Page) {
+    /// Switches to a page (also the entry point for headless UI tests).
+    pub fn select(&mut self, page: Page) {
         self.cfg.page = page;
         if let Page::Flow(id) = page {
             // ask for missing env vars / models right when the flow is picked (once per visit)
