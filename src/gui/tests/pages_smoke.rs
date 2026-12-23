@@ -53,9 +53,10 @@ fn every_page_renders_headless() {
 
     for page in pages {
         harness.state_mut().select(page);
-        // Two passes without waiting for settle: the pages animate forever on purpose
-        // (spinners, pulsing dots), so `run()` would never return.
-        harness.run_steps(2);
+        // A few passes without waiting for settle: the pages animate forever on purpose
+        // (spinners, pulsing dots), so `run()` would never return. More frames also catch
+        // widgets that only appear after the first layout.
+        harness.run_steps(6);
     }
 
     unsafe {
