@@ -8,6 +8,7 @@ license = "MIT"
 clap = { version = "4.5.39", features = ["derive"] }
 local-llm-core = { path = "../core" }
 local-llm-media = { path = "../media" }
+serde_json = "1.0.154"
 
 [dev-dependencies]
 serde_json = "1.0.154"

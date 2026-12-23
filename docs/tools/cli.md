@@ -32,6 +32,7 @@ Each one maps to a `local_llm_media::<module>::Options` struct and `run()`:
 | `chapters` | `media/chapters.rs` | chapters from scenes and silences |
 | `gallery` | `media/gallery.rs` | HTML gallery + JSON manifest |
 | `asset-scan` | `media/assets.rs` | tag, hash and manifest assets |
+| `editor-mcp` | `tools/editor_mcp.rs` | MCP over stdio editing an editor project (see [editor-mcp.md](editor-mcp.md)) |
 
 Without `--out`, the media commands write to `workflows/<command>/out` relative to the working
 directory; the GUI always passes its own `<flow>/out` folder.

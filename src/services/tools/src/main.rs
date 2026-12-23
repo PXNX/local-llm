@@ -4,6 +4,7 @@ use clap::{Parser, Subcommand};
 
 mod admin;
 mod cli;
+mod editor_mcp;
 mod paths_cmd;
 mod run;
 mod start_comfyui;
@@ -47,6 +48,12 @@ enum Cmd {
     Gallery(cli::Gallery),
     /// Scan assets into tagged manifests
     AssetScan(cli::Assets),
+    /// Serve the editor project over MCP (stdio JSON-RPC)
+    EditorMcp {
+        /// Editor project file (JSON); created on first edit
+        #[arg(long)]
+        project: Option<PathBuf>,
+    },
     /// Run a workflow Python script with the repo env resolved
     Run(run::Args),
     /// Start ComfyUI with the repo model env
@@ -87,6 +94,7 @@ fn main() {
         Cmd::Gallery(a) => done(local_llm_media::gallery::run(&a.into()), "gallery"),
         Cmd::AssetScan(a) => done(local_llm_media::assets::run(&a.into()), "assets"),
         Cmd::Chapters(a) => done(local_llm_media::chapters::run(&a.into()), "chapters"),
+        Cmd::EditorMcp { project } => editor_mcp::run(project),
         Cmd::MediaQa(a) => match local_llm_media::qa::run(&a.into()) {
             Ok((path, ok)) => { println!("[qa] wrote {}", path.display()); if ok { 0 } else { 1 } }
             Err(e) => { eprintln!("[qa] ERROR: {e}"); 2 }

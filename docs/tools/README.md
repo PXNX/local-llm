@@ -23,6 +23,7 @@ One page per workflow folder and per non-flow tool. These files are the docs the
 | Tool | Category | One-liner | Doc |
 |---|---|---|---|
 | Video Editor | Edit Video | all-in-one edit and the timeline editor suite | [editor.md](editor.md) |
+| Editor MCP | Edit Video | drive the editor project from an MCP client over stdio | [editor-mcp.md](editor-mcp.md) |
 | Trim / Cut | Edit Video | cut by start/end or duration | [trim.md](trim.md) |
 | Merge / Concat | Edit Video | join videos in order | [merge.md](merge.md) |
 | Transform | Edit Video | resize, crop, rotate, flip, pad | [transform.md](transform.md) |
