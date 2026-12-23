@@ -690,7 +690,6 @@ impl App {
         ui.add_space(10.0);
 
         let mut clicked = None;
-        let current = self.cfg.page;
         for (icon, label, page) in [
             (icons::HOME, "Home", Page::Home),
             (icons::MOVIE_OPEN_PLAY, "Video Editor", Page::EditorSuite),
@@ -698,38 +697,23 @@ impl App {
             (icons::PLAYLIST_PLAY, "Queue", Page::Queue),
             (icons::DATABASE, "Models", Page::Models),
             (icons::COG, "Preferences / Setup", Page::Preferences),
+            (icons::ROBOT, "Coding / LLM", Page::Coding),
         ] {
             if Self::nav_row(ui, icon, label, self.cfg.page == page, false).clicked() {
                 clicked = Some(page);
             }
         }
+        // The running job stays one click away - everything else lives in Studio.
+        if let Some(r) = self.running
+            && Self::nav_row(ui, r.icon(), &format!("Running · {}", self.cfg.forms.get(r).title()), self.cfg.page == Page::Flow(r), true).clicked()
+        {
+            clicked = Some(Page::Flow(r));
+        }
 
         ui.add_space(8.0);
         ui.separator();
         ui.add_space(6.0);
-        ui.label(RichText::new("  QUICK ACCESS").small().weak());
-        ui.add_space(4.0);
-
         egui::ScrollArea::vertical().id_salt("nav").auto_shrink([false, false]).show(ui, |ui| {
-            let mut quick: Vec<FlowId> = FlowId::ALL.iter().copied().filter(|id| id.featured()).collect();
-            if let Page::Flow(active) = current && !quick.contains(&active) { quick.insert(0, active); }
-            if let Some(r) = self.running && !quick.contains(&r) { quick.insert(0, r); }
-            for id in quick.into_iter().take(10) {
-                let selected = current == Page::Flow(id);
-                let busy = self.running == Some(id);
-                if Self::nav_row(ui, id.icon(), self.cfg.forms.get(id).title(), selected, busy).clicked() {
-                    clicked = Some(Page::Flow(id));
-                }
-            }
-            ui.add_space(8.0);
-            if ui.small_button("Browse all workflows…").clicked() { clicked = Some(Page::Studio); }
-            ui.add_space(10.0);
-            ui.separator();
-            ui.add_space(6.0);
-            if Self::nav_row(ui, icons::ROBOT, "Coding / LLM", self.cfg.page == Page::Coding, false).clicked() {
-                clicked = Some(Page::Coding);
-            }
-            ui.add_space(8.0);
             self.nav_footer(ui);
         });
         if let Some(p) = clicked { self.select(p); }

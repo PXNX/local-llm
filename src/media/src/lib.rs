@@ -5,6 +5,7 @@
 //! same no matter where it was started from.
 
 pub mod assets;
+pub mod audio;
 pub mod chapters;
 pub mod compare;
 pub mod extract;

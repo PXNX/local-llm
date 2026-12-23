@@ -182,6 +182,54 @@ impl From<Slideshow> for local_llm_media::slideshow::Options {
 }
 
 #[derive(ClapArgs, Debug, Clone)]
+pub struct AudioMix {
+    /// Main voiceover/speech audio
+    #[arg(long)]
+    pub voice: PathBuf,
+    /// Background music bed (looped, ducked under the voice)
+    #[arg(long, default_value = "")]
+    pub music: String,
+    /// Extra SFX/audio layer (repeatable)
+    #[arg(long = "sfx")]
+    pub sfx: Vec<PathBuf>,
+    #[arg(long, default_value = "")]
+    pub out: String,
+    /// mp3, wav or m4a
+    #[arg(long, default_value = "mp3")]
+    pub format: String,
+    /// Music volume before ducking (0-1)
+    #[arg(long = "music-volume", default_value_t = 0.20)]
+    pub music_volume: f32,
+    /// Ducking amount (sidechain ratio)
+    #[arg(long, default_value_t = 8.0)]
+    pub duck: f32,
+    #[arg(long = "fade-in", default_value_t = 0.5)]
+    pub fade_in: f32,
+    #[arg(long = "fade-out", default_value_t = 1.0)]
+    pub fade_out: f32,
+    /// Apply EBU R128 loudness normalization to the final mix
+    #[arg(long)]
+    pub loudnorm: bool,
+}
+
+impl From<AudioMix> for local_llm_media::audio::Options {
+    fn from(a: AudioMix) -> Self {
+        Self {
+            voice: a.voice,
+            music: (!a.music.trim().is_empty()).then(|| PathBuf::from(a.music.trim())),
+            sfx: a.sfx,
+            out: (!a.out.trim().is_empty()).then(|| PathBuf::from(a.out.trim())),
+            format: a.format,
+            music_volume: a.music_volume,
+            duck: a.duck,
+            fade_in: a.fade_in,
+            fade_out: a.fade_out,
+            loudnorm: a.loudnorm,
+        }
+    }
+}
+
+#[derive(ClapArgs, Debug, Clone)]
 pub struct Qa {
     #[arg(long = "input")]
     pub inputs: Vec<PathBuf>,

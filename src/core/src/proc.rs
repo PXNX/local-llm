@@ -1,6 +1,6 @@
 //! Finding and running external programs (ffmpeg, ffprobe, ...).
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 /// Looks `bin` up on `PATH` (also trying `.exe` on Windows).
@@ -24,6 +24,17 @@ pub fn ffmpeg() -> Option<PathBuf> {
 
 pub fn ffprobe() -> Option<PathBuf> {
     which("ffprobe")
+}
+
+/// Duration of a media file in seconds (container-level, via ffprobe).
+pub fn duration(path: &Path) -> Option<f64> {
+    let ff = ffprobe()?;
+    let out = Command::new(ff)
+        .args(["-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1"])
+        .arg(path)
+        .output()
+        .ok()?;
+    String::from_utf8_lossy(&out.stdout).trim().parse().ok()
 }
 
 /// Runs a command, returning stdout on success and the tail of stderr on failure.

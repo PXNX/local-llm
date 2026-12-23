@@ -31,6 +31,8 @@ enum Cmd {
     Compare(cli::Compare),
     /// Build a slideshow from images
     Slideshow(cli::Slideshow),
+    /// Mix voiceover, music bed and SFX with ducking and fades
+    AudioMix(cli::AudioMix),
     /// Probe media and write a QA report
     MediaQa(cli::Qa),
     /// Detect chapters from scenes and silences
@@ -72,6 +74,7 @@ fn main() {
         Cmd::Extract(a) => done(local_llm_media::extract::run(&a.into()), "extract"),
         Cmd::Compare(a) => done(local_llm_media::compare::run(&a.into()), "compare"),
         Cmd::Slideshow(a) => done(local_llm_media::slideshow::run(&a.into()), "slideshow"),
+        Cmd::AudioMix(a) => done(local_llm_media::audio::run(&a.into()), "audio-mix"),
         Cmd::Gallery(a) => done(local_llm_media::gallery::run(&a.into()), "gallery"),
         Cmd::AssetScan(a) => done(local_llm_media::assets::run(&a.into()), "assets"),
         Cmd::Chapters(a) => done(local_llm_media::chapters::run(&a.into()), "chapters"),
