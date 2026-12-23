@@ -70,6 +70,7 @@ impl App {
         let step = self.tour_step.min(STEPS.len().saturating_sub(1));
         let s = &STEPS[step];
         let mut finish = false;
+        let mut restart = false;
         ui::card(ui, |ui| {
             ui.label(RichText::new(format!("Step {} of {}", step + 1, STEPS.len())).small().color(muted()));
             ui.add_space(4.0);
@@ -93,10 +94,16 @@ impl App {
                 if ui.small_button("Skip").clicked() {
                     finish = true;
                 }
+                if step > 0 && ui.small_button("Restart").clicked() {
+                    restart = true;
+                }
             });
             ui.add_space(6.0);
             ui::progress(ui, Some(Step::progress(step)), ui.available_width().min(420.0), "", accent());
         });
+        if restart {
+            self.tour_step = 0;
+        }
         if finish {
             self.finish_tour();
         }

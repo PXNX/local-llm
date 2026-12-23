@@ -290,7 +290,11 @@ pub enum FreeModels {
 
 impl App {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
-        let cfg = Config::load();
+        let mut cfg = Config::load();
+        // First run: show the tour once, it can be skipped at any step.
+        if !cfg.tour_done && cfg.page == Page::Home {
+            cfg.page = Page::Tour;
+        }
         egui_extras::install_image_loaders(&cc.egui_ctx);
         crate::fonts::install(&cc.egui_ctx);
         crate::theme::install(&cc.egui_ctx, if cfg.dark { theme::Mode::Dark } else { theme::Mode::Light });
