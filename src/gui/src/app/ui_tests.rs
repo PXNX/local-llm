@@ -49,22 +49,20 @@ fn workspace_settings_live_in_the_workspace_folder() {
 
 #[test]
 fn mock_server_serves_ollama_and_comfy_endpoints() {
+    // Own ports and URLs: no shared environment, so this never races other tests.
     let ollama = local_llm_mock::MockServer::start(0).unwrap();
     let comfy = local_llm_mock::MockServer::start(0).unwrap();
-    unsafe {
-        std::env::set_var(crate::paths::OLLAMA_URL_KEY, ollama.url());
-        std::env::set_var(crate::paths::COMFY_URL_KEY, comfy.url());
-    }
-    let tags: serde_json::Value = ureq::get(&crate::paths::ollama_url("/api/tags")).call().unwrap().body_mut().read_json().unwrap();
+    let get = |url: String| -> serde_json::Value {
+        let mut resp = ureq::get(&url).call().unwrap();
+        resp.body_mut().read_json().unwrap()
+    };
+    let tags = get(format!("{}/api/tags", ollama.url()));
     assert_eq!(tags["models"][0]["name"], "mock:latest");
-    let stats: serde_json::Value = ureq::get(&crate::paths::comfy_url("/system_stats")).call().unwrap().body_mut().read_json().unwrap();
+    let stats = get(format!("{}/system_stats", comfy.url()));
     assert_eq!(stats["devices"][0]["name"], "Mock GPU");
-    let prompt: serde_json::Value = ureq::post(&crate::paths::comfy_url("/prompt")).send_json(serde_json::json!({"prompt":{}})).unwrap().body_mut().read_json().unwrap();
+    let mut resp = ureq::post(&format!("{}/prompt", comfy.url())).send_json(serde_json::json!({"prompt": {}})).unwrap();
+    let prompt: serde_json::Value = resp.body_mut().read_json().unwrap();
     assert_eq!(prompt["prompt_id"], "mock-prompt");
-    unsafe {
-        std::env::remove_var(crate::paths::OLLAMA_URL_KEY);
-        std::env::remove_var(crate::paths::COMFY_URL_KEY);
-    }
 }
 
 
