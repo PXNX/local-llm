@@ -6,6 +6,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use eframe::egui;
+use local_llm_core::Repo;
 
 use crate::paths;
 use crate::sys;
@@ -113,8 +114,8 @@ impl Servers {
     }
 }
 
-/// Low-VRAM defaults (as in setup.bat) so Ollama and ComfyUI fit next to each other on a small GPU;
-/// values the user set in the environment win.
+/// Low-VRAM defaults so Ollama and ComfyUI fit next to each other on a small GPU; values the user
+/// set in the environment win.
 const OLLAMA_ENV: &[(&str, &str)] =
     &[("OLLAMA_FLASH_ATTENTION", "1"), ("OLLAMA_KV_CACHE_TYPE", "q8_0"), ("OLLAMA_MAX_LOADED_MODELS", "1"), ("OLLAMA_NUM_PARALLEL", "1")];
 
@@ -127,8 +128,8 @@ pub fn starting(server: Server) -> bool {
     LAUNCHED.lock().unwrap().iter().any(|(s, at)| *s == server && at.elapsed() < server.start_timeout())
 }
 
-/// Launches the server the same way the .bat flows do. Returns immediately, with the launcher process;
-/// None when a launch is already under way (wait for it with `ensure` instead).
+/// Launches the server. Returns immediately, with the launcher process; None when a launch is
+/// already under way (wait for it with `ensure` instead).
 pub fn start(server: Server, root: &Path) -> Result<Option<std::process::Child>, String> {
     if starting(server) {
         return Ok(None);
@@ -158,22 +159,18 @@ fn launch(server: Server, root: &Path) -> Result<std::process::Child, String> {
             }
             cmd.envs(paths::current_env());
             sys::hide_window(&mut cmd).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
-            cmd.spawn().map_err(|e| format!("could not start Ollama ({e}) - is it installed? (setup.bat)"))
+            cmd.spawn().map_err(|e| format!("could not start Ollama ({e}) - is it installed?"))
         }
         Server::Comfy => {
-            let bat = root.join("start-comfyui.bat");
-            if !bat.is_file() {
-                return Err(format!("{} not found", bat.display()));
+            let repo = Repo::new(root.to_path_buf());
+            let python = repo.python();
+            if !python.is_file() {
+                return Err(format!("ComfyUI is not installed: {} not found", python.display()));
             }
-            // own minimized console window, like the .bat flows: ComfyUI keeps running when the GUI closes;
-            // "gui" = the window closes when ComfyUI exits, instead of piling up paused windows
-            let mut cmd = Command::new("cmd");
-            #[cfg(windows)]
-            {
-                use std::os::windows::process::CommandExt;
-                cmd.raw_arg(format!("/C start \"ComfyUI\" /min /normal \"{}\" gui", bat.display()));
-            }
-            sys::hide_window(&mut cmd).current_dir(root).envs(paths::current_env());
+            // No console window; ComfyUI keeps running when the GUI closes.
+            let mut cmd = repo.comfy_command();
+            cmd.envs(paths::current_env());
+            sys::hide_window(&mut cmd).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
             cmd.spawn().map_err(|e| format!("could not start ComfyUI: {e}"))
         }
     }

@@ -1,5 +1,4 @@
 use std::path::PathBuf;
-use std::process::Command;
 
 use clap::Args as ClapArgs;
 use local_llm_core::Repo;
@@ -17,20 +16,11 @@ pub fn run(_args: Args) -> i32 {
         eprintln!("[start-comfyui] ERROR: could not find the local-llm checkout");
         return 2;
     };
-    let comfy = repo.comfy_portable();
-    let python = comfy.join("python_embeded").join("python.exe");
-    let main_py = comfy.join("ComfyUI").join("main.py");
-    let config = repo.root.join("config").join("comfyui-old-models.yaml");
+    let python = repo.python();
+    let main_py = repo.comfy().join("main.py");
     if !python.exists() { eprintln!("[start-comfyui] ERROR: missing {}", python.display()); return 2; }
     if !main_py.exists() { eprintln!("[start-comfyui] ERROR: missing {}", main_py.display()); return 2; }
-    let mut cmd = Command::new(&python);
-    cmd.arg("-s").arg(&main_py)
-        .arg("--windows-standalone-build")
-        .arg("--lowvram")
-        .arg("--models-directory").arg(repo.models_dir())
-        .arg("--extra-model-paths-config").arg(&config)
-        .current_dir(&comfy);
-    repo.apply_env(&mut cmd);
+    let mut cmd = repo.comfy_command();
     match cmd.status() {
         Ok(s) if s.success() => 0,
         Ok(s) => { eprintln!("[start-comfyui] ERROR: {s}"); 1 }

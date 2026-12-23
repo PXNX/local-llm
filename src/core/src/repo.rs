@@ -87,6 +87,21 @@ impl Repo {
             cmd.env(k, v);
         }
     }
+
+    /// The ComfyUI launch command: embedded Python, the models folder and the old-models extra
+    /// paths config, run from `ComfyUI_windows_portable` with the models env applied.
+    pub fn comfy_command(&self) -> Command {
+        let portable = self.comfy_portable();
+        let mut cmd = Command::new(self.python());
+        cmd.arg("-s").arg(self.comfy().join("main.py"))
+            .arg("--windows-standalone-build")
+            .arg("--lowvram")
+            .arg("--models-directory").arg(self.models_dir())
+            .arg("--extra-model-paths-config").arg(self.root.join("config").join("comfyui-old-models.yaml"))
+            .current_dir(&portable);
+        self.apply_env(&mut cmd);
+        cmd
+    }
 }
 
 #[cfg(test)]
