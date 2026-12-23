@@ -311,7 +311,7 @@ impl App {
                     }
                 }
                 "ollama" => {
-                    match ureq::get("http://127.0.0.1:11434/api/tags").call() {
+                    match ureq::get(&crate::paths::ollama_url("/api/tags")).call() {
                         Ok(r) => format!("Ollama: {} in {} ms", r.status(), t0.elapsed().as_millis()),
                         Err(e) => format!("Ollama: error {e}"),
                     }

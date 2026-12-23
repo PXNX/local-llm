@@ -4,7 +4,8 @@ use std::path::{Path, PathBuf};
 // the app keeps using `crate::paths::...`.
 #[allow(unused_imports)]
 pub use local_llm_core::paths::{
-    current_env, models_env, set_models, OldStore, Previous, HUGGINGFACE, MODELS_KEY, OLLAMA, TORCH, U2NET,
+    comfy_base, comfy_url, current_env, join_url, models_env, ollama_base, ollama_url, set_models, url_port, OldStore, Previous,
+    COMFY_URL_KEY, HUGGINGFACE, MODELS_KEY, OLLAMA, OLLAMA_URL_KEY, TORCH, U2NET,
 };
 
 /// Locations inside a local-llm checkout.

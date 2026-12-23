@@ -101,7 +101,7 @@ pub fn apply(profile: Profile, base: &str, log: &mut dyn FnMut(String)) -> Resul
     let never = Default::default();
     servers::ensure(Server::Ollama, Path::new("."), &never, log)?;
     log(format!("[gui  ] building {} from {base} ...", profile.variant()));
-    let resp = ureq::post("http://127.0.0.1:11434/api/create")
+    let resp = ureq::post(&crate::paths::ollama_url("/api/create"))
         .send_json(json!({ "model": profile.variant(), "from": base, "parameters": profile.parameters(), "stream": false }))
         .map_err(|e| format!("Ollama could not build {} from {base}: {e}", profile.variant()))?;
     if resp.status().as_u16() != 200 {
@@ -233,7 +233,7 @@ fn t3_pi_provider(v: &mut Value) {
 /// Loads the variant into memory now, so the first message in the editor doesn't wait for it.
 pub fn preload(profile: Profile) {
     std::thread::spawn(move || {
-        let _ = ureq::post("http://127.0.0.1:11434/api/generate").send_json(json!({ "model": profile.variant(), "keep_alive": "30m" }));
+        let _ = ureq::post(&crate::paths::ollama_url("/api/generate")).send_json(json!({ "model": profile.variant(), "keep_alive": "30m" }));
     });
 }
 
@@ -246,7 +246,7 @@ fn opencode_entry(v: &mut Value, profile: Profile, base: &str) {
     if ollama.get("npm").is_none() {
         ollama["npm"] = json!("@ai-sdk/openai-compatible");
         ollama["name"] = json!("Ollama (local)");
-        ollama["options"] = json!({ "baseURL": "http://localhost:11434/v1" });
+        ollama["options"] = json!({ "baseURL": format!("{}/v1", crate::paths::ollama_base()) });
     }
     let mut entry = json!({
         "name": display_name(profile, base),
@@ -262,7 +262,7 @@ fn opencode_entry(v: &mut Value, profile: Profile, base: &str) {
 fn pi_entry(v: &mut Value, profile: Profile, base: &str) {
     let ollama = &mut v["providers"]["ollama"];
     if ollama.get("baseUrl").is_none() {
-        *ollama = json!({ "name": "Ollama (local)", "baseUrl": "http://localhost:11434/v1", "api": "openai-completions", "apiKey": "ollama", "models": [] });
+        *ollama = json!({ "name": "Ollama (local)", "baseUrl": format!("{}/v1", crate::paths::ollama_base()), "api": "openai-completions", "apiKey": "ollama", "models": [] });
     }
     // Pi only sends reasoning_effort for reasoning models; without it Ollama lets Qwen think. Speed maps
     // every Pi thinking level to "none", so it never thinks whatever level Pi is set to.

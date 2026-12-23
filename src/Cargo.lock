@@ -1572,6 +1572,7 @@ dependencies = [
  "egui_extras",
  "egui_kittest",
  "local-llm-core",
+ "local-llm-mock",
  "material-design-icons",
  "nvml-wrapper",
  "open",
@@ -1596,6 +1597,13 @@ dependencies = [
  "sha2 0.10.9",
  "tempfile",
  "walkdir",
+]
+
+[[package]]
+name = "local-llm-mock"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
 ]
 
 [[package]]

@@ -410,7 +410,9 @@ fn run(ctx: &egui::Context, h: &JobHandle, l: Launch) -> State {
 fn comfy_progress(job: &Mutex<Job>, ctx: &egui::Context, ended: &AtomicBool) {
     let Ok(stream) = std::net::TcpStream::connect(("127.0.0.1", Server::Comfy.port())) else { return };
     let _ = stream.set_read_timeout(Some(Duration::from_secs(1)));
-    let Ok((mut ws, _)) = tungstenite::client("ws://127.0.0.1:8188/ws?clientId=local-llm-gui", stream) else { return };
+    let ws_base = crate::paths::comfy_base().replace("https://", "wss://").replace("http://", "ws://");
+    let ws_url = format!("{ws_base}/ws?clientId=local-llm-gui");
+    let Ok((mut ws, _)) = tungstenite::client(ws_url.as_str(), stream) else { return };
     while !ended.load(Ordering::Relaxed) {
         match ws.read() {
             Ok(tungstenite::Message::Text(t)) => {

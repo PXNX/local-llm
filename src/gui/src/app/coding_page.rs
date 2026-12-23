@@ -779,7 +779,7 @@ impl App {
                             ureq::post(&url).send_json(serde_json::json!({"model": actual_model, "messages":[{"role":"user","content":p}], "temperature":0.2, "max_tokens":120}))
                                 .ok().and_then(|r| r.into_body().read_json::<serde_json::Value>().ok())
                         } else {
-                            ureq::post("http://127.0.0.1:11434/api/generate").send_json(serde_json::json!({"model": actual_model, "prompt": p, "stream": false, "options":{"temperature":0.2, "num_predict":120}}))
+                            ureq::post(&crate::paths::ollama_url("/api/generate")).send_json(serde_json::json!({"model": actual_model, "prompt": p, "stream": false, "options":{"temperature":0.2, "num_predict":120}}))
                                 .ok().and_then(|r| r.into_body().read_json::<serde_json::Value>().ok())
                         };
                         let elapsed = t0.elapsed().as_secs_f32().max(0.001);
@@ -884,7 +884,7 @@ impl App {
         let state = self.coding.clone();
         let ctx = self.ctx.clone();
         std::thread::spawn(move || {
-            let names = ureq::get("http://127.0.0.1:11434/api/tags")
+            let names = ureq::get(&crate::paths::ollama_url("/api/tags"))
                 .call()
                 .ok()
                 .and_then(|r| r.into_body().read_json::<serde_json::Value>().ok())

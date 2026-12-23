@@ -47,6 +47,26 @@ fn workspace_settings_live_in_the_workspace_folder() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+#[test]
+fn mock_server_serves_ollama_and_comfy_endpoints() {
+    let ollama = local_llm_mock::MockServer::start(0).unwrap();
+    let comfy = local_llm_mock::MockServer::start(0).unwrap();
+    unsafe {
+        std::env::set_var(crate::paths::OLLAMA_URL_KEY, ollama.url());
+        std::env::set_var(crate::paths::COMFY_URL_KEY, comfy.url());
+    }
+    let tags: serde_json::Value = ureq::get(&crate::paths::ollama_url("/api/tags")).call().unwrap().body_mut().read_json().unwrap();
+    assert_eq!(tags["models"][0]["name"], "mock:latest");
+    let stats: serde_json::Value = ureq::get(&crate::paths::comfy_url("/system_stats")).call().unwrap().body_mut().read_json().unwrap();
+    assert_eq!(stats["devices"][0]["name"], "Mock GPU");
+    let prompt: serde_json::Value = ureq::post(&crate::paths::comfy_url("/prompt")).send_json(serde_json::json!({"prompt":{}})).unwrap().body_mut().read_json().unwrap();
+    assert_eq!(prompt["prompt_id"], "mock-prompt");
+    unsafe {
+        std::env::remove_var(crate::paths::OLLAMA_URL_KEY);
+        std::env::remove_var(crate::paths::COMFY_URL_KEY);
+    }
+}
+
 
 #[test]
 fn clamp_clip_seconds_limits_range() {

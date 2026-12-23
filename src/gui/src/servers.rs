@@ -26,8 +26,8 @@ impl Server {
 
     pub fn port(self) -> u16 {
         match self {
-            Server::Ollama => 11434,
-            Server::Comfy => 8188,
+            Server::Ollama => paths::url_port(&paths::ollama_base()),
+            Server::Comfy => paths::url_port(&paths::comfy_base()),
         }
     }
 
@@ -56,8 +56,12 @@ impl Servers {
     pub fn spawn(ctx: egui::Context) -> Self {
         let s = Self { ollama: Arc::default(), comfy: Arc::default() };
         if crate::sys::mock_mode() {
-            s.ollama.store(true, Ordering::Relaxed);
-            s.comfy.store(true, Ordering::Relaxed);
+            // Start real mock HTTP servers so API calls (model lists, generate, ComfyUI stats)
+            // work end-to-end. If the default ports are taken, use ephemeral ports and point the
+            // URL env vars at them.
+            Self::start_mock(&s.ollama, Server::Ollama, crate::paths::OLLAMA_URL_KEY);
+            Self::start_mock(&s.comfy, Server::Comfy, crate::paths::COMFY_URL_KEY);
+            let _ = ctx;
             return s;
         }
         let t = s.clone();
@@ -84,6 +88,27 @@ impl Servers {
         match server {
             Server::Ollama => self.ollama.load(Ordering::Relaxed),
             Server::Comfy => self.comfy.load(Ordering::Relaxed),
+        }
+    }
+
+    fn start_mock(flag: &Arc<AtomicBool>, server: Server, url_key: &str) {
+        let desired = server.port();
+        let server_res = local_llm_mock::MockServer::start(desired)
+            .or_else(|_| local_llm_mock::MockServer::start(0));
+        match server_res {
+            Ok(mock) => {
+                let url = mock.url();
+                // Safety: mock mode is single-process test/dev setup.
+                unsafe { std::env::set_var(url_key, &url); }
+                flag.store(true, Ordering::Relaxed);
+                // Keep the server alive for the whole process.
+                std::mem::forget(mock);
+                eprintln!("[mock] {} at {url}", server.name());
+            }
+            Err(e) => {
+                eprintln!("[mock] {} failed to start: {e}", server.name());
+                flag.store(false, Ordering::Relaxed);
+            }
         }
     }
 }

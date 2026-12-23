@@ -1,5 +1,5 @@
 ﻿[workspace]
-members = ["core", "media", "gui", "tools"]
+members = ["core", "media", "mock", "gui", "tools"]
 resolver = "2"
 
 # Release profile for every crate: the GUI is the one that ships.

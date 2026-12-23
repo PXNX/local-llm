@@ -599,7 +599,7 @@ impl App {
                     });
                     if up {
                         if server == Server::Comfy && ui::tool(ui, icons::OPEN_IN_NEW, "open ComfyUI in the browser").clicked() {
-                            crate::sys::open_url("http://127.0.0.1:8188");
+                            crate::sys::open_url(&crate::paths::comfy_base());
                         }
                     } else if servers::starting(server) {
                         ui.spinner().on_hover_text(format!("{} is starting ...", server.name()));

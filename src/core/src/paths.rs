@@ -161,6 +161,51 @@ pub fn tools_bin(root: &Path) -> PathBuf {
     root.join("src").join("target").join("release").join(name)
 }
 
+/// Base URL of the local Ollama API; `LOCAL_LLM_OLLAMA_URL` points the GUI at the mock server.
+pub const OLLAMA_URL_KEY: &str = "LOCAL_LLM_OLLAMA_URL";
+/// Base URL of the local ComfyUI; `LOCAL_LLM_COMFY_URL` points the GUI at the mock server.
+pub const COMFY_URL_KEY: &str = "LOCAL_LLM_COMFY_URL";
+
+/// Joins a service base URL and an API path without doubling or dropping the slash.
+pub fn join_url(base: &str, path: &str) -> String {
+    format!("{}/{}", base.trim_end_matches('/'), path.trim_start_matches('/'))
+}
+
+fn base_url(key: &str, default: &str) -> String {
+    match std::env::var(key) {
+        Ok(v) if !v.trim().is_empty() => v.trim().trim_end_matches('/').to_string(),
+        _ => default.to_string(),
+    }
+}
+
+pub fn ollama_base() -> String {
+    base_url(OLLAMA_URL_KEY, "http://127.0.0.1:11434")
+}
+
+pub fn comfy_base() -> String {
+    base_url(COMFY_URL_KEY, "http://127.0.0.1:8188")
+}
+
+pub fn ollama_url(path: &str) -> String {
+    join_url(&ollama_base(), path)
+}
+
+pub fn comfy_url(path: &str) -> String {
+    join_url(&comfy_base(), path)
+}
+
+/// Port of a base URL, for the "is it up" socket check; falls back to the scheme default.
+pub fn url_port(base: &str) -> u16 {
+    let rest = base.split_once("://").map(|(_, r)| r).unwrap_or(base);
+    let host_port = rest.split('/').next().unwrap_or(rest);
+    match host_port.rsplit_once(':') {
+        Some((_, p)) => p.parse().unwrap_or(443),
+        None if base.starts_with("https") => 443,
+        None => 80,
+    }
+}
+
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -212,5 +257,14 @@ mod tests {
         let td = tmp("dotenv2");
         std::fs::write(td.join(".env"), "MODELS_DIR=D:/m\n").unwrap();
         assert_eq!(read_dotenv(&td, MODELS_KEY).unwrap(), "D:/m");
+    }
+
+    #[test]
+    fn service_urls_join_cleanly() {
+        assert_eq!(join_url("http://127.0.0.1:11434/", "/api/tags"), "http://127.0.0.1:11434/api/tags");
+        assert_eq!(join_url("http://127.0.0.1:8188", "system_stats"), "http://127.0.0.1:8188/system_stats");
+        assert_eq!(url_port("http://127.0.0.1:11434"), 11434);
+        assert_eq!(url_port("https://example.test"), 443);
+        assert_eq!(url_port("http://box:9000/"), 9000);
     }
 }
