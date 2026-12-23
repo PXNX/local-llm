@@ -306,6 +306,10 @@ impl App {
         } else if let Some(root) = app.cfg.repo.clone().filter(|p| p.exists()) {
             app.open_repo(root);
         }
+        // Demo/screenshot hook: open the editor with a real clip already selected.
+        if let Some(path) = std::env::var_os("LOCAL_LLM_EDITOR_DEMO") {
+            app.add_asset_clip(std::path::PathBuf::from(path));
+        }
         app
     }
 
