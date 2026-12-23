@@ -24,6 +24,7 @@ pub mod servers;
 pub mod sys;
 pub mod taskbar;
 pub mod theme;
+pub mod tools_embed;
 pub mod tray;
 pub mod ui;
 

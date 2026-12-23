@@ -63,9 +63,14 @@ pub fn find_repo(configured: Option<&Path>) -> Option<PathBuf> {
     local_llm_core::paths::find_repo(configured)
 }
 
-/// Path to the Rust workflow/tools binary.
+/// Path to the Rust workflow/tools binary: the one built in the checkout, else the copy embedded
+/// in this exe (extracted once into the app data folder).
 pub fn tools_bin(root: &Path) -> PathBuf {
-    local_llm_core::paths::tools_bin(root)
+    let found = local_llm_core::paths::tools_bin(root);
+    if found.is_file() {
+        return found;
+    }
+    crate::tools_embed::extracted().unwrap_or(found)
 }
 
 #[cfg(test)]

@@ -39,11 +39,11 @@ echo "=== Local release build (the same checks as GitHub Actions)"
   cd src
   cargo clippy --release --locked -p local-llm-gui -- -D warnings
   cargo test --release --locked -p local-llm-gui
-  cargo build --release --locked -p local-llm-gui
-  # the Rust flows call it, so the release ships both exes
+  # tools first: the GUI embeds the binary into its own exe
   cargo build --release --locked -p local-llm-tools
+  cargo build --release --locked -p local-llm-gui
 ) || revert
-echo "Built src/target/release/local-llm.exe and local-llm-tools.exe (v$new)"
+echo "Built src/target/release/local-llm.exe with the tools embedded (v$new)"
 
 read -r -p "Commit, tag v$new and push (GitHub Actions publishes the release)? [y/N] " ok
 [ "$ok" = y ] || [ "$ok" = Y ] || { git checkout -q -- "$TOML" "$LOCK"; echo "Cancelled - version bump reverted."; exit 1; }

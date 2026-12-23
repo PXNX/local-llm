@@ -2,12 +2,34 @@ fn main() {
     println!("cargo:rerun-if-changed=assets/icon.ico");
     println!("cargo:rerun-if-changed=Cargo.toml");
     embed_docs();
+    embed_tools();
     #[cfg(windows)]
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
         let mut res = winresource::WindowsResource::new();
         res.set_icon("assets/icon.ico").set("ProductName", "local-llm").set("FileDescription", "local-llm");
         res.compile().expect("embedding the app icon failed");
     }
+}
+
+/// Embeds the local-llm-tools binary (when it exists in the same target dir, i.e. it was built
+/// first) so the GUI exe can do everything on its own: it extracts the tools once and runs them.
+fn embed_tools() {
+    // <target>/<profile>/build/local-llm-gui-*/out -> <target>/<profile>
+    let out = std::path::PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR"));
+    let profile_dir = out.ancestors().nth(3).expect("profile dir").to_path_buf();
+    let name = if cfg!(windows) { "local-llm-tools.exe" } else { "local-llm-tools" };
+    let exe = profile_dir.join(name);
+    println!("cargo:rerun-if-changed={}", exe.display());
+    let body = match std::fs::read(&exe) {
+        Ok(bytes) => {
+            let copy = out.join("local-llm-tools.bin");
+            std::fs::write(&copy, &bytes).expect("could not copy the tools binary");
+            format!("Some(include_bytes!({:?}))", copy.to_string_lossy().replace('\\', "/"))
+        }
+        Err(_) => "None".to_string(),
+    };
+    std::fs::write(out.join("tools_embed.rs"), format!("pub static EMBEDDED_TOOLS: Option<&[u8]> = {body};\n"))
+        .expect("could not write tools_embed.rs");
 }
 
 /// Embeds every markdown file under `<repo>/docs` as `Doc { path, title, category, body }`, so
