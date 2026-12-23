@@ -54,7 +54,11 @@ impl App {
             changed |= ui.checkbox(&mut p.hw_accel, "Prefer hardware acceleration when available").changed();
             changed |= ui.checkbox(&mut p.preview_proxy, "Use proxy previews for heavy media").changed();
             changed |= ui.checkbox(&mut p.show_advanced_flows, "Show advanced workflows by default in Studio").changed();
-            if changed { self.cfg.preferences = p; self.save_config(); }
+            if changed {
+                self.cfg.preferences = p;
+                self.show_all_flows = self.cfg.preferences.show_advanced_flows;
+                self.save_config();
+            }
         });
     }
 

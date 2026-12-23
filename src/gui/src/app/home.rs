@@ -38,7 +38,10 @@ impl App {
                 ui.label("Search:");
                 ui.add(egui::TextEdit::singleline(&mut self.flow_search).desired_width(260.0).hint_text("video editor, captions, stickers..."));
                 if ui.small_button("Clear").clicked() { self.flow_search.clear(); }
-                ui.checkbox(&mut self.show_all_flows, "Show advanced tools");
+                if ui.checkbox(&mut self.show_all_flows, "Show advanced tools").changed() {
+                    self.cfg.preferences.show_advanced_flows = self.show_all_flows;
+                    self.save_config();
+                }
             });
             ui.add_space(8.0);
             let q = self.flow_search.trim().to_lowercase();

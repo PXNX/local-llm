@@ -226,7 +226,7 @@ impl App {
             ollama_was_up: false,
             anim: crate::anim::AnimState::default(),
             flow_search: String::new(),
-            show_all_flows: false,
+            show_all_flows: cfg.preferences.show_advanced_flows,
             editor_plan: Vec::new(),
             editor_timeline: Vec::new(),
             editor_media: Vec::new(),
@@ -289,6 +289,10 @@ impl App {
         } else {
             self.cfg.register_workspace(&root)
         });
+        // The workspace owns the starting editing mode; the editor can still change it for this session.
+        if let Some(mode) = self.ws_settings.as_ref().and_then(|s| s.editor_mode()) {
+            self.cfg.forms.editor.mode = mode.to_string();
+        }
         self.migrate_model_folders();
         self.configure_models();
         self.env_edit.clear();
@@ -430,6 +434,9 @@ impl App {
                     self.cfg.run_history.truncate(100);
                     if matches!(state, State::Finished(0)) {
                         self.notify(format!("{title} finished. Output: {}", out_dir.display()), false);
+                        if let Some(dir) = output_to_open(self.cfg.preferences.auto_open_output, &state, &out_dir) {
+                            crate::sys::open(&dir);
+                        }
                         let origin = self.ctx.content_rect().center_top() + eframe::egui::vec2(0.0, 80.0);
                         let count = if self.queue.is_empty() { 120 } else { 60 };
                         self.anim.burst_confetti(origin, count);
@@ -1086,6 +1093,12 @@ pub fn snap_playhead(p: f32, marks: &[f32], radius: f32) -> f32 {
         if d <= best_d { best = m; best_d = d; }
     }
     best
+}
+
+/// The output folder to open when a run ends: only after success, and only when the
+/// `auto_open_output` preference is on.
+pub fn output_to_open(auto_open: bool, state: &jobs::State, out_dir: &std::path::Path) -> Option<PathBuf> {
+    (auto_open && matches!(state, jobs::State::Finished(0))).then(|| out_dir.to_path_buf())
 }
 
 /// Arguments for the timeline export: every clip file in order, re-encoded, into `out`.

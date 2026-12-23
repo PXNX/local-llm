@@ -75,6 +75,18 @@ fn clamp_clip_seconds_limits_range() {
 
 
 #[test]
+fn output_opens_only_after_success_and_when_asked() {
+    use crate::app::output_to_open;
+    use crate::jobs::State;
+    let dir = std::path::Path::new("C:/ws/exports");
+    assert_eq!(output_to_open(true, &State::Finished(0), dir), Some(dir.to_path_buf()));
+    assert_eq!(output_to_open(false, &State::Finished(0), dir), None);
+    assert_eq!(output_to_open(true, &State::Finished(1), dir), None);
+    assert_eq!(output_to_open(true, &State::Failed("boom".into()), dir), None);
+    assert_eq!(output_to_open(true, &State::Cancelled, dir), None);
+}
+
+#[test]
 fn timeline_export_args_keep_clip_order() {
     use crate::app::timeline_export_args;
     let clips = vec![std::path::PathBuf::from("a.mp4"), std::path::PathBuf::from("b.mp4")];

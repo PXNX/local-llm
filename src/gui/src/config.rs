@@ -158,6 +158,11 @@ impl WorkspaceSettings {
         }
     }
 
+    /// The editing mode if it is one the editor knows (`approval`, `auto`, `assisted`).
+    pub fn editor_mode(&self) -> Option<&str> {
+        matches!(self.edit_mode.as_str(), "approval" | "auto" | "assisted").then_some(self.edit_mode.as_str())
+    }
+
     /// Loads the workspace file, filling gaps from the folder's defaults.
     pub fn load(dir: &Path) -> Self {
         let mut s = Self::defaults(dir);
@@ -348,6 +353,9 @@ mod tests {
         let back = WorkspaceSettings::load(&dir);
         assert_eq!(back.notes, "cut the intro");
         assert_eq!(back.edit_mode, "assisted");
+        assert_eq!(back.editor_mode(), Some("assisted"));
+        let junk = WorkspaceSettings { edit_mode: "nonsense".into(), ..Default::default() };
+        assert_eq!(junk.editor_mode(), None);
     }
 
     #[test]
