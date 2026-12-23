@@ -199,6 +199,28 @@ fn the_crossfade_handle_springs_and_stays_in_range() {
 }
 
 #[test]
+fn the_animated_crossfade_demo_is_frame_driven_and_reproducible() {
+    use crate::app::{DEMO_FRAME_DT, crossfade_demo_pos, crossfade_handle_step};
+
+    let (start, target, max) = (0.5, 2.4, 2.5);
+    // Frame 0 is the seeded start, before any step.
+    assert_eq!(crossfade_demo_pos(0, start, target, max), (start, 0.0));
+    // One frame is exactly one spring step with the fixed frame time: no wall clock involved.
+    assert_eq!(crossfade_demo_pos(1, start, target, max), crossfade_handle_step(start, 0.0, target, max, DEMO_FRAME_DT));
+    // Same frame number, same handle position.
+    assert_eq!(crossfade_demo_pos(12, start, target, max), crossfade_demo_pos(12, start, target, max));
+    // The handle only moves forward and never leaves the allowed range.
+    let mut prev = start;
+    for frame in 1..=30 {
+        let (p, _) = crossfade_demo_pos(frame, start, target, max);
+        assert!(p >= prev - 1e-4, "frame {frame} went backwards: {p} < {prev}");
+        assert!((0.0..=max).contains(&p), "frame {frame} left the range: {p}");
+        prev = p;
+    }
+    assert!(prev > start + 1.0, "30 frames should visibly move the handle, got {prev}");
+}
+
+#[test]
 fn a_fade_is_limited_by_both_neighbours_and_pruned() {
     use crate::app::{EditorClip, Transition, crossfade_max, prune_transitions};
     let clip = |s: f32| EditorClip { name: "c".into(), seconds: s, speed: 1.0, muted: false, solo: false, path: None };

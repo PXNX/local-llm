@@ -14,6 +14,7 @@ mod ui_tests;
 
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -79,6 +80,27 @@ fn trash_load(dir: &std::path::Path) -> Vec<TrashItem> {
         .into_iter()
         .filter(|t| t.trashed.exists())
         .collect()
+}
+
+/// Frame-sequence capture from the environment: `LOCAL_LLM_SHOT_SEQ` is the output folder and
+/// `LOCAL_LLM_SHOT_FRAMES` the frame count (default 30). `None` when the folder is not set.
+fn shot_seq_from_env() -> Option<ShotSeq> {
+    let dir = std::env::var_os("LOCAL_LLM_SHOT_SEQ").map(PathBuf::from).filter(|d| !d.as_os_str().is_empty())?;
+    let frames = std::env::var("LOCAL_LLM_SHOT_FRAMES")
+        .ok()
+        .and_then(|n| n.trim().parse::<usize>().ok())
+        .unwrap_or(30)
+        .max(1);
+    let _ = std::fs::create_dir_all(&dir);
+    Some(ShotSeq { dir, frames, next: 0, saved: Arc::new(AtomicUsize::new(0)) })
+}
+
+/// Writes one captured frame as `frame_%03d.png` into the sequence folder.
+fn save_shot(dir: &std::path::Path, index: usize, image: &egui::ColorImage) -> std::io::Result<()> {
+    std::fs::create_dir_all(dir)?;
+    let [w, h] = image.resolution();
+    image::save_buffer(dir.join(format!("frame_{index:03}.png")), image.as_raw(), w as u32, h as u32, image::ColorType::Rgba8)
+        .map_err(|e| std::io::Error::other(e.to_string()))
 }
 
 pub struct App {
@@ -200,6 +222,36 @@ pub struct App {
     editor_razor: bool,
     /// Frame rate the editor quantizes to when nudging clips or the playhead.
     editor_fps: f32,
+    /// Animated crossfade demo (`LOCAL_LLM_EDITOR_DEMO_TRANSITION_ANIM`): the handle springs to
+    /// `target` from `start`, one fixed step per frame.
+    editor_crossfade_demo: Option<CrossfadeDemo>,
+    /// Frames drawn since the animated demo started (the live pass counter; a capture uses the
+    /// saved-frame counter instead).
+    editor_demo_frame: usize,
+    /// Frame-sequence capture (`LOCAL_LLM_SHOT_SEQ`): one screenshot per frame, then close.
+    shot_seq: Option<ShotSeq>,
+}
+
+/// Frame time of the animated demo: one fixed step per frame, so a recorded sequence is
+/// reproducible no matter how fast the frames are rendered.
+pub const DEMO_FRAME_DT: f32 = 1.0 / 30.0;
+
+/// The animated crossfade demo's spring: where the handle starts and where it is pulled to.
+#[derive(Clone, Copy)]
+struct CrossfadeDemo {
+    start: f32,
+    target: f32,
+}
+
+/// Frame-sequence capture: writes `frame_000.png`, `frame_001.png`, ... into a folder and
+/// closes the window after `frames` of them.
+struct ShotSeq {
+    dir: PathBuf,
+    frames: usize,
+    /// Index of the next frame to request (the previous request's callback has finished).
+    next: usize,
+    /// Frames already written, bumped by the screenshot callback.
+    saved: Arc<AtomicUsize>,
 }
 
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -316,6 +368,9 @@ impl App {
             editor_marker_bounce: 0.0,
             editor_razor: false,
             editor_fps: 30.0,
+            editor_crossfade_demo: None,
+            editor_demo_frame: 0,
+            shot_seq: shot_seq_from_env(),
             mcp_servers: Vec::new(),
             mcp_name: String::new(),
             mcp_command: String::new(),
@@ -342,6 +397,7 @@ impl App {
         //   LOCAL_LLM_EDITOR_DEMO_MARKERS="a,b"   drop several markers (comma list, 0..1)
         //   LOCAL_LLM_EDITOR_DEMO_NUDGE=<frames>  lengthen the selected clip by that many frames
         //   LOCAL_LLM_EDITOR_DEMO_TRANSITION=<s>  seed a second clip and a crossfade after clip 0
+        //   LOCAL_LLM_EDITOR_DEMO_TRANSITION_ANIM=1  spring the crossfade handle for a frame sequence
         if let Some(path) = std::env::var_os("LOCAL_LLM_EDITOR_DEMO") {
             let path = std::path::PathBuf::from(path);
             app.add_asset_clip(path.clone());
@@ -375,6 +431,16 @@ impl App {
                     // Select the first clip so the fade affordance in the header is visible.
                     app.editor_selected_clip = Some(0);
                 }
+            }
+            // Animated capture: start the crossfade handle mid-spring. Every frame steps it
+            // toward the longest fade the clips allow, so a frame sequence shows the motion.
+            if std::env::var_os("LOCAL_LLM_EDITOR_DEMO_TRANSITION_ANIM").is_some()
+                && let Some(t) = app.editor_transitions.first().copied()
+            {
+                let max = crossfade_max(&app.editor_timeline, t.after);
+                app.editor_crossfade_demo = Some(CrossfadeDemo { start: t.seconds, target: max * 0.96 });
+                app.editor_crossfade_vel = vec![0.0];
+                app.editor_demo_frame = 0;
             }
         }
         // Project hook: open an editor project file (the JSON `local-llm-tools editor-mcp` edits)
@@ -624,6 +690,31 @@ impl App {
         }
         self.save_config();
         self.poll_llama_router();
+    }
+
+    /// Frame-sequence capture: requests one screenshot per frame and closes the window once the
+    /// last one is written. Does nothing unless `LOCAL_LLM_SHOT_SEQ` is set.
+    fn drive_shot_seq(&mut self, ctx: &egui::Context) {
+        let Some(seq) = &mut self.shot_seq else { return };
+        let saved = seq.saved.load(Ordering::SeqCst);
+        if saved >= seq.frames {
+            self.shot_seq = None;
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            return;
+        }
+        // One request at a time: the previous frame's callback has run once `saved` caught up.
+        if seq.next == saved {
+            let index = saved;
+            let dir = seq.dir.clone();
+            let counter = Arc::clone(&seq.saved);
+            ctx.request_screenshot(move |image: Arc<egui::ColorImage>| {
+                let _ = save_shot(&dir, index, &image);
+                counter.fetch_add(1, Ordering::SeqCst);
+            });
+            seq.next += 1;
+        }
+        // Keep frames coming: the sequence advances one screenshot per painted frame.
+        ctx.request_repaint();
     }
 
     /// Blends a finished run's step durations into the flow's saved history (exponential moving
@@ -1437,6 +1528,17 @@ pub fn crossfade_handle_step(seconds: f32, vel: f32, target: f32, max: f32, dt: 
     ((p * max).clamp(0.0, max), v * max)
 }
 
+/// The crossfade handle after `frame` frames of the animated demo: the handle spring from
+/// `start` toward `target`, stepped with a fixed frame time so a sequence is reproducible.
+pub fn crossfade_demo_pos(frame: usize, start: f32, target: f32, max: f32) -> (f32, f32) {
+    let mut p = start;
+    let mut v = 0.0;
+    for _ in 0..frame {
+        (p, v) = crossfade_handle_step(p, v, target, max, DEMO_FRAME_DT);
+    }
+    (p, v)
+}
+
 /// The longest crossfade the two clips around `after` allow: half of the shorter one.
 pub fn crossfade_max(clips: &[EditorClip], after: usize) -> f32 {
     match (clips.get(after), clips.get(after + 1)) {
@@ -1632,6 +1734,7 @@ pub fn status_text(s: &Status) -> (icons::Icon, String, Color32) {
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         self.tick();
+        self.drive_shot_seq(ui.ctx());
         self.pump_queue();
         self.anim.tick_and_paint(ui.ctx());
         self.taskbar.set(self.taskbar_progress());

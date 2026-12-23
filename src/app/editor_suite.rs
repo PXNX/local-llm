@@ -154,6 +154,27 @@ impl App {
         let total: f32 = span_total.max(1.0);
         let dt = ui.input(|i| i.stable_dt);
 
+        // Animated demo (LOCAL_LLM_EDITOR_DEMO_TRANSITION_ANIM): the crossfade handle springs to
+        // its target with one fixed step per frame, so a recorded sequence is reproducible.
+        // The saved-frame counter drives it while a sequence is captured (egui may run several
+        // passes per painted frame), the pass counter otherwise.
+        if let Some(demo) = self.editor_crossfade_demo
+            && let Some(t) = self.editor_transitions.first().copied()
+        {
+            let frame = match &self.shot_seq {
+                Some(seq) => seq.saved.load(std::sync::atomic::Ordering::SeqCst),
+                None => self.editor_demo_frame,
+            };
+            let max = crate::app::crossfade_max(&self.editor_timeline, t.after);
+            let (p, v) = crate::app::crossfade_demo_pos(frame, demo.start, demo.target, max);
+            self.editor_transitions[0].seconds = p;
+            self.editor_crossfade_vel.resize(1, 0.0);
+            self.editor_crossfade_vel[0] = v;
+            self.editor_demo_frame += 1;
+            // Keep the in-memory config in step without writing it every frame.
+            self.cfg.editor_transitions = self.editor_transitions.clone();
+        }
+
         // Transport and nudge keys, unless a text field has focus: Space plays, S splits,
         // M drops a marker, Home/End jump, and the arrows nudge by one frame (Shift: five).
         if !ui.ctx().egui_wants_keyboard_input() {
