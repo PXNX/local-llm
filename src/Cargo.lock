@@ -1956,6 +1956,7 @@ dependencies = [
  "egui_extras",
  "egui_kittest",
  "local-llm-core",
+ "local-llm-media",
  "local-llm-mock",
  "material-design-icons",
  "nvml-wrapper",

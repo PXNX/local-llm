@@ -11,6 +11,7 @@ pub mod chapters;
 pub mod compare;
 pub mod extract;
 pub mod gallery;
+pub mod levels;
 pub mod merge;
 pub mod overlay;
 pub mod qa;

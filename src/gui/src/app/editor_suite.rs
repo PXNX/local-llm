@@ -550,7 +550,23 @@ impl App {
 
                 ui.add_space(8.0);
                 ui::card(ui, |ui| {
-                    ui::card_title(ui, icons::TUNE, "Live meters", None);
+                    ui::card_title(ui, icons::TUNE, "Live meters", Some("selected clip"));
+                    // Decode the selected clip's audio once per selection.
+                    if self.editor_levels_clip != self.editor_selected_clip {
+                        self.editor_levels_clip = self.editor_selected_clip;
+                        self.editor_levels = self
+                            .editor_selected_clip
+                            .and_then(|i| self.editor_timeline.get(i))
+                            .and_then(|c| c.path.clone())
+                            .map(|p| {
+                                let levels = local_llm_media::levels::levels(&p, 18, 2.0).unwrap_or_default();
+                                (p, levels)
+                            });
+                    }
+                    let real = self.editor_levels.as_ref().map(|(_, l)| l.clone()).unwrap_or_default();
+                    if real.is_empty() {
+                        ui.label(RichText::new("Select a clip from the media bin for real levels.").small().color(muted()));
+                    }
                     let t = ui.input(|i| i.time) as f32;
                     let (mrect, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 30.0), egui::Sense::hover());
                     let mp = ui.painter_at(mrect);
@@ -559,7 +575,8 @@ impl App {
                     let bw = (mrect.width() - 8.0) / bars as f32;
                     for i in 0..bars {
                         let phase = t * 6.0 + i as f32 * 0.55;
-                        let level = (phase.sin() * 0.5 + 0.5) * (0.45 + ((t * 1.7 + i as f32 * 0.2).cos() * 0.5 + 0.5) * 0.55);
+                        let idle = (phase.sin() * 0.5 + 0.5) * (0.45 + ((t * 1.7 + i as f32 * 0.2).cos() * 0.5 + 0.5) * 0.55);
+                        let level = real.get(i).copied().map(|v| v * (0.85 + 0.15 * (t * 5.0 + i as f32).sin())).unwrap_or(idle);
                         let hgt = (mrect.height() - 8.0) * level;
                         let r = egui::Rect::from_min_max(
                             egui::pos2(mrect.left() + 4.0 + i as f32 * bw, mrect.bottom() - 4.0 - hgt),

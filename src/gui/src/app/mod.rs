@@ -160,6 +160,10 @@ pub struct App {
     flow_search: String,
     show_all_flows: bool,
     editor_plan: Vec<String>,
+    /// Decoded meter levels of the selected clip (path + one value per bar).
+    editor_levels: Option<(std::path::PathBuf, Vec<f32>)>,
+    /// Which clip `editor_levels` belongs to, so it is decoded only once per selection.
+    editor_levels_clip: Option<usize>,
     editor_timeline: Vec<EditorClip>,
     /// Files in the workspace's assets folder, refreshed lazily by the media bin.
     editor_media: Vec<(String, u64)>,
@@ -259,6 +263,8 @@ impl App {
             flow_search: String::new(),
             show_all_flows: cfg.preferences.show_advanced_flows,
             editor_plan: Vec::new(),
+            editor_levels: None,
+            editor_levels_clip: None,
             editor_timeline: Vec::new(),
             editor_media: Vec::new(),
             editor_media_at: None,
