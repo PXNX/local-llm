@@ -86,6 +86,9 @@ pub struct Config {
     /// The editor timeline, kept between runs.
     #[serde(default)]
     pub editor_timeline: Vec<crate::app::EditorClip>,
+    /// Crossfades between timeline clips.
+    #[serde(default)]
+    pub editor_transitions: Vec<crate::app::Transition>,
 }
 
 fn default_speed_factor() -> f32 { 1.0 }
@@ -269,6 +272,7 @@ impl Default for Config {
             preferences: Preferences::default(),
             models_tab: String::new(),
             editor_timeline: Vec::new(),
+            editor_transitions: Vec::new(),
         }
     }
 }

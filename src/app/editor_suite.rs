@@ -121,6 +121,10 @@ impl App {
             self.cfg.editor_timeline = self.editor_timeline.clone();
             self.save_config();
         }
+        if self.editor_transitions != self.cfg.editor_transitions {
+            self.cfg.editor_transitions = self.editor_transitions.clone();
+            self.save_config();
+        }
         let total: f32 = self.editor_timeline.iter().map(|c| c.seconds.max(0.5)).sum::<f32>().max(1.0);
         let dt = ui.input(|i| i.stable_dt);
 

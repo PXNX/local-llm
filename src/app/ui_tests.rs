@@ -103,8 +103,10 @@ fn the_editor_timeline_round_trips_in_config() {
     let mut cfg = Config::default();
     cfg.editor_timeline.push(EditorClip { name: "a.mp4".into(), seconds: 4.0, speed: 1.5, muted: true, solo: false, path: Some(std::path::PathBuf::from("C:/ws/a.mp4")) });
     cfg.editor_timeline.push(EditorClip { name: "Clip 2".into(), seconds: 5.0, speed: 1.0, muted: false, solo: false, path: None });
+    cfg.editor_transitions.push(crate::app::Transition { after: 0, seconds: 0.5 });
     let back: Config = serde_json::from_str(&cfg.to_json()).unwrap();
     assert_eq!(back.editor_timeline, cfg.editor_timeline);
+    assert_eq!(back.editor_transitions, cfg.editor_transitions);
 }
 
 #[test]

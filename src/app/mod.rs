@@ -167,6 +167,8 @@ pub struct App {
     /// Program monitor frame: (clip index, half-second bucket, texture, aspect ratio).
     editor_frame: Option<(usize, u32, egui::TextureHandle, f32)>,
     editor_timeline: Vec<EditorClip>,
+    /// Crossfades between adjacent timeline clips.
+    editor_transitions: Vec<Transition>,
     /// Files in the workspace's assets folder, refreshed lazily by the media bin.
     editor_media: Vec<(String, u64)>,
     editor_media_at: Option<Instant>,
@@ -273,6 +275,7 @@ impl App {
             editor_levels_clip: None,
             editor_frame: None,
             editor_timeline: cfg.editor_timeline.clone(),
+            editor_transitions: cfg.editor_transitions.clone(),
             editor_media: Vec::new(),
             editor_media_at: None,
             editor_playhead: 0.0,
