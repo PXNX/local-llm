@@ -53,7 +53,29 @@ DIALOGUE = {
     "router_snacks": (9, 57.1, 59.2, "And the crunchy snacks.", ROUTER_V, 1.0),
 }
 
-LINES = sorted((g0, text, voice, speed) for _, g0, _, text, voice, speed in DIALOGUE.values())
+# How each line is delivered (see EMOTIONS in cartoon_audio.py).
+LINE_MOOD = {
+    "mom_watch": "nervous",
+    "router_own": "angry",
+    "kid_cat": "sad",
+    "router_start": "angry",
+    "mom_price": "deadpan",
+    "router_demand": "smug",
+    "mom_internet": "angry",
+    "router_now": "smug",
+    "kid_please": "curious",
+    "router_table": "sad",
+    "kid_unplug": "smug",
+    "router_wait": "nervous",
+    "mom_movie": "sad",
+    "router_invite": "sad",
+    "kid_pick": "happy",
+    "router_chair": "smug",
+    "mom_deal": "happy",
+    "router_snacks": "happy",
+}
+
+LINES = sorted((g0, text, voice, speed, LINE_MOOD.get(k)) for k, (_, g0, _, text, voice, speed) in DIALOGUE.items())
 
 
 def _beat(key):

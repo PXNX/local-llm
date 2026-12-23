@@ -4,8 +4,11 @@ A cartoon module can declare dialogue, timed to its bubbles:
 
     LINES = [(start_seconds, "text", "voice"), ...]
 
-with an optional 4th item = speaking speed. A voice is either a bare Kokoro key
-(`af_heart`) or `engine:name`:
+with an optional 4th item = speaking speed and an optional emotion tag (or dict)
+after it, e.g. `(3.2, "And you're 400 calories over.", "supertonic:M2", 1.0, "smug")`.
+Emotions are listed in EMOTIONS: they bend the speed before synthesis and shape
+the result (pitch, gain, tremolo, a breath) afterwards, so every engine can act.
+A voice is either a bare Kokoro key (`af_heart`) or `engine:name`:
 
 - kokoro:<voice>      Kokoro-82M ONNX (models/kokoro) - 50+ voices, the language
                       follows the voice prefix (a/b English US/UK, e Spanish,
@@ -19,6 +22,11 @@ with an optional 4th item = speaking speed. A voice is either a bare Kokoro key
 CAST_OVERRIDES recasts a cartoon's authored voices across these engines, so the
 same script can draw on several models at once.
 
+The music follows the scenes: each scene takes a mood from the emotion tags of
+its lines, and the tune changes mode, tempo and instruments with it, while
+intro/outro jingles and scene-change hits come from the free CC0 packs that
+`assets.py` downloads into `_assets/kenney/`.
+
 `python cartoon_audio.py cartoon_01.py` speaks the lines, composes a tune, mixes
 speech over ducked music and replaces the audio track of the rendered mp4.
 """
@@ -27,9 +35,11 @@ from __future__ import annotations
 
 import hashlib
 import importlib.util
+import json
 import math
 import os
 import random
+import re
 import shutil
 import subprocess
 import sys
@@ -44,6 +54,7 @@ KOKORO_DIR = MODELS / "kokoro"
 SUPERTONIC_DIR = MODELS / "supertonic"
 HERE = Path(__file__).resolve().parent
 SPEECH_DIR = HERE / "_speech"
+ASSETS = HERE / "_assets" / "kenney"  # downloaded CC0 sounds (assets.py)
 
 # Kokoro voice prefix -> phoneme language (same table as the comedy flow).
 VOICE_LANG = {"a": "en-us", "b": "en-gb", "e": "es", "f": "fr-fr", "h": "hi", "i": "it", "j": "ja", "p": "pt-br", "z": "cmn"}
@@ -65,6 +76,36 @@ CAST_OVERRIDES = {
     "cartoon_09": {"af_bella": "supertonic:F3"},
     "cartoon_10": {"am_puck": "supertonic:M1"},
 }
+
+# How a line is delivered. speed bends the tempo before synthesis; pitch is in
+# semitones, gain scales the level, tremolo = (Hz, depth) adds a shake and
+# breath mixes a short inhale just before the line. Any entry can be overridden
+# per line with a dict instead of a name.
+EMOTIONS = {
+    "neutral": {},
+    "happy": {"speed": 1.05, "pitch": 2.0, "gain": 1.05},
+    "excited": {"speed": 1.12, "pitch": 3.5, "gain": 1.12, "tremolo": (8.0, 0.05)},
+    "curious": {"speed": 1.02, "pitch": 1.5, "gain": 1.0},
+    "nervous": {"speed": 1.1, "pitch": 1.2, "gain": 0.85, "tremolo": (7.0, 0.07), "breath": 0.15},
+    "shock": {"speed": 1.18, "pitch": 4.5, "gain": 1.1, "breath": 0.18},
+    "angry": {"speed": 1.1, "pitch": -1.0, "gain": 1.3, "tremolo": (15.0, 0.1)},
+    "smug": {"speed": 0.95, "pitch": -1.5, "gain": 1.02},
+    "deadpan": {"speed": 0.92, "pitch": -3.0, "gain": 0.95},
+    "sad": {"speed": 0.86, "pitch": -2.5, "gain": 0.75},
+    "whisper": {"speed": 0.95, "pitch": -1.0, "gain": 0.5},
+}
+
+
+def emotion_spec(emotion) -> dict:
+    """A tag or dict as a full spec; unknown tags speak plain but say so."""
+    if emotion is None:
+        return {}
+    if isinstance(emotion, dict):
+        return dict(emotion)
+    if emotion not in EMOTIONS:
+        print(f"unknown emotion {emotion!r} - speaking it plain", flush=True)
+        return {}
+    return dict(EMOTIONS[emotion])
 
 
 # ---------------------------------------------------------------- wav io
@@ -98,6 +139,33 @@ def _resample(x: np.ndarray, sr_from: int, sr_to: int) -> np.ndarray:
         return x.astype(np.float32)
     n = int(round(len(x) * sr_to / sr_from))
     return np.interp(np.arange(n) * (sr_from / sr_to), np.arange(len(x)), x).astype(np.float32)
+
+
+def _emotion_fx(x: np.ndarray, emo: dict, sr: int = SR) -> np.ndarray:
+    """Gain and tremolo of one spoken line (pitch is applied by resampling)."""
+    if not emo:
+        return x
+    x = x * float(emo.get("gain", 1.0))
+    if "tremolo" in emo:
+        hz, depth = emo["tremolo"]
+        t = np.arange(len(x), dtype=np.float32) / sr
+        x = x * (1.0 - depth + depth * 0.5 * (1.0 + np.sin(2 * np.pi * hz * t))).astype(np.float32)
+    fade = int(0.005 * sr)
+    if len(x) > 2 * fade:
+        x[:fade] *= np.linspace(0, 1, fade, dtype=np.float32)
+        x[-fade:] *= np.linspace(1, 0, fade, dtype=np.float32)
+    return x.astype(np.float32)
+
+
+def _breath(seconds: float, rnd: random.Random | None = None) -> np.ndarray:
+    """A short soft inhale for tense lines."""
+    rnd = rnd or random.Random(7)
+    n = max(1, int(seconds * SR))
+    noise = np.array([rnd.uniform(-1, 1) for _ in range(n)], dtype=np.float32)
+    k = max(1, n // 24)
+    noise = np.convolve(noise, np.ones(k, dtype=np.float32) / k, mode="same")
+    env = np.sin(np.linspace(0, math.pi, n, dtype=np.float32)) ** 2
+    return (noise * env * 0.035).astype(np.float32)
 
 
 # ---------------------------------------------------------------- engines
@@ -153,15 +221,19 @@ def _supertonic(text: str, style: str, speed: float) -> tuple[np.ndarray, int]:
     return np.asarray(audio, dtype=np.float32).reshape(-1), 44100
 
 
-def speak(text: str, spec: str, speed: float, cache_dir: Path) -> np.ndarray:
-    """One line as 44.1 kHz mono, cached per engine/voice/speed/text."""
+def speak_to(text: str, spec: str, speed: float, cache_dir: Path, emotion=None) -> Path:
+    """One line spoken and cached as a 44.1 kHz mono wav; returns its path."""
     engine, name = parse_voice(spec)
+    emo = emotion_spec(emotion)
+    # Pitch is done by resampling, so the engine speaks at 1/f to keep the length.
+    f = 2.0 ** (float(emo.get("pitch", 0.0)) / 12.0)
+    speed = float(speed) * float(emo.get("speed", 1.0)) / f
+    tag = "|".join(f"{k}={emo[k]}" for k in sorted(emo))
     cache_dir.mkdir(parents=True, exist_ok=True)
-    key = hashlib.sha1(f"{engine}|{name}|{speed}|{text}".encode()).hexdigest()[:16]
+    key = hashlib.sha1(f"v2|{engine}|{name}|{speed:.2f}|{tag}|{text}".encode()).hexdigest()[:16]
     wav = cache_dir / f"{key}.wav"
     if wav.exists():
-        x, _ = read_wav(wav)
-        return x
+        return wav
     if engine == "kokoro":
         audio, sr = _kokoro(text, name, speed)
     elif engine == "sapi":
@@ -171,27 +243,93 @@ def speak(text: str, spec: str, speed: float, cache_dir: Path) -> np.ndarray:
     else:
         raise SystemExit(f"unknown voice engine {engine!r} in {spec!r}")
     audio = _resample(audio, int(sr), SR)
+    if abs(f - 1.0) > 1e-3:
+        audio = _resample(audio, SR, max(8000, int(round(SR / f))))
+    audio = _trim(_emotion_fx(audio, emo))
     write_wav(wav, audio)
-    return audio
+    return wav
+
+
+def speak(text: str, spec: str, speed: float, cache_dir: Path, emotion=None) -> np.ndarray:
+    """One line as 44.1 kHz mono (see speak_to for the cache)."""
+    x, _ = read_wav(speak_to(text, spec, speed, cache_dir, emotion))
+    return x
 
 
 # ---------------------------------------------------------------- speech
+def _trim(x: np.ndarray, thresh: float = 0.004) -> np.ndarray:
+    """Drop near-silence at the edges so lines sit tighter on the timeline."""
+    loud = np.where(np.abs(x) > thresh)[0]
+    if len(loud) == 0:
+        return x
+    a = max(0, int(loud[0]) - int(0.02 * SR))
+    b = min(len(x), int(loud[-1]) + int(0.05 * SR))
+    return x[a:b]
+
+
 def speech_track(lines, seconds: float, name: str) -> tuple[np.ndarray, list[str]]:
-    """All lines spoken and placed on a 44.1 kHz timeline, mono."""
+    """All lines spoken and placed on a 44.1 kHz timeline, mono.
+
+    A line that would run into the next one is re-spoken a little faster first,
+    so the conversation stays clean without moving its subtitles.
+    """
+    lines = list(lines)
     track = np.zeros(int(seconds * SR), dtype=np.float32)
     used: list[str] = []
+    entries: list[dict] = []
     cast = CAST_OVERRIDES.get(name, {})
     cache = SPEECH_DIR / name
-    for line in lines:
+    prev_end = 0.0
+    for idx, line in enumerate(lines):
         t, text, voice = line[:3]
-        speed = float(line[3]) if len(line) > 3 else 1.0
+        authored = voice
+        speed, emotion = 1.0, None
+        for extra in line[3:]:
+            if isinstance(extra, (int, float)):
+                speed = float(extra)
+            elif isinstance(extra, (str, dict)):
+                emotion = extra
         voice = cast.get(voice, voice)
         used.append(voice)
-        x = speak(text, voice, speed, cache)
+        emo = emotion_spec(emotion)
+        if emo.get("breath"):
+            inhale = _breath(float(emo["breath"]))
+            i = int(max(0.0, t - len(inhale) / SR) * SR)
+            j = min(len(track), i + len(inhale))
+            if j > i:
+                track[i:j] += inhale[: j - i]
+        wav = speak_to(text, voice, speed, cache, emotion)
+        x, _ = read_wav(wav)
+        next_t = lines[idx + 1][0] if idx + 1 < len(lines) else seconds
+        room = next_t - t - 0.06
+        if room > 0.3 and len(x) / SR > room:
+            faster = speed * (len(x) / SR) / room * 1.02
+            if faster <= speed * 1.5:
+                speed = faster
+                wav = speak_to(text, voice, speed, cache, emotion)
+                x, _ = read_wav(wav)
+        dur = len(x) / SR
+        entries.append({
+            "t": round(t, 3),
+            "dur": round(dur, 3),
+            "voice": authored,
+            "text": text,
+            "emotion": emotion if isinstance(emotion, str) else None,
+            "wav": wav.relative_to(HERE).as_posix(),
+        })
+        if t < prev_end - 0.02:
+            print(
+                f"[{name}] overlap: {t:.2f}s '{text[:42]}' starts {prev_end - t:.2f}s before the previous line ends",
+                flush=True,
+            )
+        prev_end = max(prev_end, t + dur)
         start = int(t * SR)
         end = min(len(track), start + len(x))
         if end > start:
             track[start:end] += x[: end - start]
+    (cache / "lines.json").write_text(
+        json.dumps({"cartoon": name, "lines": entries}, indent=1, ensure_ascii=False), encoding="utf8"
+    )
     return track, used
 
 
@@ -211,10 +349,17 @@ def _freq(midi: float) -> float:
     return 440.0 * 2.0 ** ((midi - 69) / 12.0)
 
 
+def _soft(x: np.ndarray, k: int = 24) -> np.ndarray:
+    """Gentle lowpass (exponential kernel) to take the edge off."""
+    kern = (0.75 ** np.arange(k)).astype(np.float32)
+    kern /= kern.sum()
+    return np.convolve(x, kern, mode="same").astype(np.float32)
+
+
 def _pluck(f: float, dur: float, sr: int = SR) -> np.ndarray:
     t = np.arange(int(dur * sr), dtype=np.float32) / sr
-    x = 0.6 * np.sin(2 * np.pi * f * t) + 0.25 * np.sin(4 * np.pi * f * t) + 0.1 * np.sin(6 * np.pi * f * t)
-    return (x * _env(len(t), 0.004, 0.22)).astype(np.float32)
+    x = 0.6 * np.sin(2 * np.pi * f * t) + 0.2 * np.sin(4 * np.pi * f * t) + 0.07 * np.sin(6 * np.pi * f * t)
+    return (x * _env(len(t), 0.004, 0.2)).astype(np.float32)
 
 
 def _bass(f: float, dur: float, sr: int = SR) -> np.ndarray:
@@ -224,14 +369,19 @@ def _bass(f: float, dur: float, sr: int = SR) -> np.ndarray:
 
 
 def _pad(freqs, dur: float, sr: int = SR) -> np.ndarray:
+    """A soft, slightly detuned chord swell."""
     t = np.arange(int(dur * sr), dtype=np.float32) / sr
-    x = sum(np.sin(2 * np.pi * f * t + i) for i, f in enumerate(freqs)) / max(1, len(freqs))
-    a = int(0.15 * sr)
-    env = np.ones(len(t), dtype=np.float32)
-    a = min(a, len(t))
+    x = np.zeros_like(t)
+    for i, f in enumerate(freqs):
+        for det in (0.997, 1.0, 1.003):
+            x += np.sin(2 * np.pi * f * det * t + i * 1.7)
+    x /= max(1, len(freqs) * 3)
+    x = _soft(x)
+    a = min(len(t), int(0.2 * sr))
+    env = np.ones_like(t)
     env[:a] = np.linspace(0, 1, a, dtype=np.float32)
     env[-a:] *= np.linspace(1, 0, a, dtype=np.float32)
-    return (x * env * 0.5).astype(np.float32)
+    return (x * env * 0.8).astype(np.float32)
 
 
 def _kick(sr: int = SR) -> np.ndarray:
@@ -246,59 +396,133 @@ def _hat(sr: int = SR, rnd: random.Random | None = None) -> np.ndarray:
     rnd = rnd or random.Random(1)
     n = int(0.04 * sr)
     x = np.array([rnd.uniform(-1, 1) for _ in range(n)], dtype=np.float32)
-    return (x * _env(n, 0.001, 0.012) * 0.5).astype(np.float32)
+    return (_soft(x, 6) * _env(n, 0.001, 0.012) * 0.6).astype(np.float32)
 
 
-SCALE = [0, 2, 4, 5, 7, 9, 11]
+# Each mood brings its own mode, tempo and instrument mix; sections crossfade.
+# Levels are deliberately low - the tune is a bed under the dialogue.
+MOODS = {
+    "light": dict(scale=[0, 2, 4, 5, 7, 9, 11], bpm=104, pad=0.12, bass=0.16, pluck=0.16, hat=0.35, kick=0.5,
+                  progressions=[[0, 4, 5, 3], [0, 3, 4, 4]]),
+    "upbeat": dict(scale=[0, 2, 4, 5, 7, 9, 11], bpm=118, pad=0.12, bass=0.2, pluck=0.26, hat=0.5, kick=0.9,
+                   progressions=[[0, 4, 5, 3], [0, 5, 3, 4]]),
+    "sly": dict(scale=[0, 2, 3, 5, 7, 8, 10], bpm=92, pad=0.14, bass=0.22, pluck=0.2, hat=0.35, kick=0.5,
+                progressions=[[0, 3, 4, 4], [0, 2, 3, 4]]),
+    "tender": dict(scale=[0, 2, 3, 5, 7, 9, 10], bpm=70, pad=0.16, bass=0.1, pluck=0.1, hat=0.0, kick=0.0,
+                   shimmer=True, progressions=[[0, 5, 3, 4], [0, 3, 5, 4]]),
+    "tense": dict(scale=[0, 1, 3, 5, 6, 8, 10], bpm=110, pad=0.12, bass=0.24, pluck=0.22, hat=0.45, kick=0.6,
+                  progressions=[[0, 1, 0, 1], [0, 6, 5, 4]]),
+    "suspense": dict(scale=[0, 2, 3, 5, 6, 8, 10], bpm=82, pad=0.15, bass=0.12, pluck=0.12, hat=0.2, kick=0.0,
+                     progressions=[[0, 2, 1, 0], [0, 5, 6, 5]]),
+}
+
+# Emotion tag of a line -> the mood its scene's music takes.
+EMOTION_MOOD = {
+    "happy": "upbeat", "excited": "upbeat", "curious": "light",
+    "smug": "sly", "deadpan": "sly",
+    "sad": "tender", "whisper": "tender",
+    "angry": "tense", "shock": "suspense", "nervous": "suspense",
+}
 
 
-def compose(seed: int, seconds: float = 60.0, sr: int = SR) -> np.ndarray:
-    """A cheerful 60 s tune: bass, plucked melody with echo, pad and light drums."""
+def _line_emotion(line) -> str | None:
+    for extra in line[3:]:
+        if isinstance(extra, str):
+            return extra
+        if isinstance(extra, dict):
+            return None
+    return None
+
+
+def scene_sections(cartoon) -> list[tuple[float, float, str]]:
+    """(start, end, mood) per scene, from the emotion tags of the lines inside it."""
+    scenes = list(getattr(cartoon, "SCENES", []))
+    lines = list(getattr(cartoon, "LINES", []))
+    if not scenes:
+        return [(0.0, 60.0, "light")]
+    out, at = [], 0.0
+    for dur, _fn in scenes:
+        moods = [
+            EMOTION_MOOD.get(tag, "light")
+            for line in lines
+            if at <= line[0] < at + dur and (tag := _line_emotion(line))
+        ]
+        mood = max(set(moods), key=moods.count) if moods else "light"
+        out.append((at, at + dur, mood))
+        at += dur
+    return out
+
+
+def compose(seed: int, seconds: float, sections=None, sr: int = SR) -> np.ndarray:
+    """A tune that follows the scenes: each section plays in its mood's mode and tempo."""
     rnd = random.Random(seed)
     key = rnd.choice([0, 2, 3, 5, 7, 9, 10])
-    bpm = rnd.choice([100, 108, 116, 124])
-    beat = 60.0 / bpm
-    bar = 4 * beat
-    prog = rnd.choice([[0, 4, 5, 3], [0, 3, 4, 4], [0, 5, 3, 4], [0, 4, 3, 4]])
-
-    def degree(d: int, octave: int = 0) -> int:
-        return 60 + key + SCALE[d % 7] + 12 * (d // 7 + octave)
-
+    sections = sections or [(0.0, seconds, "light")]
     n = int(seconds * sr)
     music = np.zeros(n, dtype=np.float32)
 
     def put(x: np.ndarray, at: float, gain: float = 1.0):
         i = int(at * sr)
         j = min(n, i + len(x))
-        if j > i:
+        if j > i and i >= 0:
             music[i:j] += x[: j - i] * gain
 
-    kick, hat = _kick(), _hat(rnd=rnd)
-    bars = int(math.ceil(seconds / bar))
-    for b in range(bars):
-        at = b * bar
-        if at >= seconds:
-            break
-        chord = prog[b % len(prog)]
-        root = degree(chord, -1)
-        put(_pad([_freq(degree(chord + k, 0)) for k in (0, 2, 4)], bar * 1.05), at, 0.16)
-        put(_bass(_freq(root), beat * 1.8), at, 0.30)
-        put(_bass(_freq(root), beat * 1.6), at + 2 * beat, 0.26)
-        for k in range(2):
-            put(kick, at + k * 2 * beat, 0.35)
-        for k in range(8):
-            put(hat, at + k * beat / 2, 0.10 if k % 2 else 0.05)
-        for k in range(8):
-            if rnd.random() < 0.28:
-                continue
-            step = rnd.choice([0, 2, 4, 7, 2, 4, 9, 0])
-            midi = degree(chord + step, 1)
-            put(_pluck(_freq(midi), beat * 0.9), at + k * beat / 2, 0.22)
+    for si, (start, end, mood_name) in enumerate(sections):
+        m = MOODS.get(mood_name, MOODS["light"])
+        scale = m["scale"]
+        beat = 60.0 / m["bpm"]
+        bar = 4 * beat
+        prog = rnd.choice(m["progressions"])
+        fade_in = 0.0 if si == 0 else 0.6
+        fade_out = 0.0 if si == len(sections) - 1 else 0.6
 
-    delay = int(beat / 2 * sr)
+        def degree(d: int, octave: int = 0) -> int:
+            return 60 + key + scale[d % 7] + 12 * (d // 7 + octave)
+
+        def edge(t: float) -> float:
+            e = 1.0
+            if fade_in:
+                e = min(e, (t - start) / fade_in)
+            if fade_out:
+                e = min(e, (end - t) / fade_out)
+            return max(0.0, min(1.0, e))
+
+        bars = int(math.ceil(max(0.0, min(end, seconds) - start) / bar))
+        for b in range(bars):
+            at = start + b * bar
+            if at >= min(end, seconds):
+                break
+            chord = prog[b % len(prog)]
+            root = degree(chord, -1)
+
+            def put_bar(x: np.ndarray, off: float, gain: float):
+                put(x, at + off, gain * edge(at + off))
+
+            put_bar(_pad([_freq(degree(chord + k)) for k in (0, 2, 4)], bar * 1.02), 0, m["pad"])
+            put_bar(_bass(_freq(root), beat * 1.8), 0, m["bass"])
+            if m["bass"] > 0.18:
+                put_bar(_bass(_freq(root), beat * 1.6), 2 * beat, m["bass"] * 0.7)
+            if m["kick"] > 0:
+                put_bar(_kick(), 0, 0.22 * m["kick"])
+                if m["kick"] > 0.8:
+                    put_bar(_kick(), 2 * beat, 0.18 * m["kick"])
+            for k in range(8):
+                if k % 2 == 0 or m["hat"] <= 0:
+                    continue
+                put_bar(_hat(rnd=rnd), k * beat / 2, 0.05 * m["hat"])
+            for k in range(8):
+                if rnd.random() > m["pluck"] * 0.35:
+                    continue
+                step = rnd.choice([0, 2, 4, 7, 2, 4, 9, 0])
+                put_bar(_pluck(_freq(degree(chord + step, 1)), beat * 0.9), k * beat / 2, 0.16)
+            if m.get("shimmer"):
+                for k in range(2):
+                    put_bar(_pluck(_freq(degree(chord + 4, 2)), beat * 1.5), k * 2 * beat, 0.035)
+
+    delay = int(0.25 * sr)
     echo = np.zeros_like(music)
-    echo[delay:] = music[:-delay] * 0.3
-    echo[2 * delay:] += music[:- 2 * delay] * 0.12
+    echo[delay:] = music[:-delay] * 0.28
+    echo[2 * delay:] += music[:- 2 * delay] * 0.1
     music = music + echo
 
     fade_in = int(1.0 * sr)
@@ -306,6 +530,75 @@ def compose(seed: int, seconds: float = 60.0, sr: int = SR) -> np.ndarray:
     fade_out = int(4.0 * sr)
     music[-fade_out:] *= np.linspace(1, 0, fade_out, dtype=np.float32)
     return music
+
+
+# ---------------------------------------------------------------- sound assets
+def _asset_catalog() -> dict[str, list[Path]]:
+    """Downloaded Kenney sounds by pack folder (empty when assets.py never ran)."""
+    out: dict[str, list[Path]] = {}
+    if ASSETS.is_dir():
+        for folder in sorted(ASSETS.iterdir()):
+            files = sorted(folder.rglob("*.ogg"))
+            if files:
+                out[folder.name] = files
+    return out
+
+
+def load_sound(path: Path) -> np.ndarray:
+    """A downloaded sfx file as 44.1 kHz mono, decoded once with ffmpeg."""
+    key = hashlib.sha1(str(path).encode()).hexdigest()[:16]
+    wav = SPEECH_DIR / "_sfx" / f"{key}.wav"
+    if wav.exists():
+        x, _ = read_wav(wav)
+        return x
+    ff = shutil.which("ffmpeg") or "ffmpeg"
+    raw = subprocess.run(
+        [ff, "-hide_banner", "-loglevel", "error", "-i", str(path), "-f", "f32le", "-ac", "1", "-ar", str(SR), "-"],
+        check=True, capture_output=True,
+    ).stdout
+    x = np.frombuffer(raw, dtype=np.float32).copy()
+    write_wav(wav, x)
+    return x
+
+
+def _sample(path: Path) -> np.ndarray:
+    """A sound at a predictable level, whatever it was mastered at."""
+    x = load_sound(path)
+    peak = float(np.abs(x).max()) if len(x) else 0.0
+    return x / peak if peak > 1e-6 else x
+
+
+def stings(seconds: float, sections, seed: int) -> np.ndarray:
+    """Intro/outro jingles and a soft hit at every scene change, from the CC0 packs."""
+    track = np.zeros(int(seconds * SR), dtype=np.float32)
+    cat = _asset_catalog()
+    if not cat or not sections:
+        return track
+    rnd = random.Random(seed ^ 0x5F13)
+
+    def put(x: np.ndarray, at: float, gain: float):
+        i = int(max(0.0, at) * SR)
+        j = min(len(track), i + len(x))
+        if j > i:
+            track[i:j] += x[: j - i] * gain
+
+    jingles = cat.get("music-jingles", [])
+    if jingles:
+        families: dict[str, list[Path]] = {}
+        for path in jingles:
+            families.setdefault(re.sub(r"\d+$", "", path.stem), []).append(path)
+        family = sorted(families[rnd.choice(sorted(families))])
+        intro = rnd.choice(family)
+        outro = rnd.choice([p for p in family if p != intro]) if len(family) > 1 else intro
+        put(_sample(intro), 0.2, 0.07)
+        put(_sample(outro), sections[-1][0] + 0.3, 0.055)
+
+    hits = [p for p in cat.get("digital-audio", []) if re.search(r"phaseJump|powerUp", p.name)]
+    hits = hits or cat.get("impact-sounds", [])
+    for (start, _end, mood), (_s, _e, before) in zip(sections[1:], sections):
+        if hits and mood != before:  # only when the scene actually changes mood
+            put(_sample(rnd.choice(hits)), start - 0.3, 0.035)
+    return track
 
 
 # ---------------------------------------------------------------- mixing
@@ -317,7 +610,7 @@ def duck_envelope(speech: np.ndarray, sr: int = SR, window: float = 0.25) -> np.
     env = np.convolve(env, kernel, mode="same")
     peak = env.max() if env.max() > 1e-6 else 1.0
     env = np.clip(env / (peak * 0.35), 0.0, 1.0)
-    return 1.0 - 0.75 * env
+    return 1.0 - 0.85 * env
 
 
 def _rms(x: np.ndarray) -> float:
@@ -342,15 +635,20 @@ def add_audio(cartoon, seconds: float = 60.0) -> Path:
     if len(speech) < int(seconds * SR):
         speech = np.pad(speech, (0, int(seconds * SR) - len(speech)))
 
-    # Loudness-balanced mix: speech clearly on top, the tune well under it.
+    # Loudness-balanced mix: speech and stings on top, the tune ducked under them.
     if _rms(speech) > 1e-4:
         speech = speech / _rms(speech) * 0.08
         # Soft-limit the speech spikes so they don't force the whole mix down.
         speech = np.tanh(speech / 0.3) * 0.3
+    sections = scene_sections(cartoon)
     seed = sum(ord(c) for c in name)
-    music = compose(seed, seconds)
-    music = music / max(1e-6, _rms(music)) * 0.035
-    mix = speech + music[: len(speech)] * duck_envelope(speech)
+    music = compose(seed, seconds, sections)
+    music = music / max(1e-6, _rms(music)) * 0.03
+    sting = stings(seconds, sections, seed)
+    if len(sting) < len(speech):
+        sting = np.pad(sting, (0, len(speech) - len(sting)))
+    foreground = speech + sting[: len(speech)]
+    mix = foreground + music[: len(speech)] * duck_envelope(foreground)
     peak = float(np.abs(mix).max())
     if peak > 0:
         mix = mix * (0.95 / peak)
@@ -370,12 +668,27 @@ def add_audio(cartoon, seconds: float = 60.0) -> Path:
     return mp4
 
 
+def prepare(cartoon) -> Path:
+    """Speak every line and write the acting manifest (no mix, no mp4 needed).
+
+    The renderer reads `_speech/<cartoon>/lines.json` through acting.Acting to
+    lip-sync its faces, so run this once before rendering.
+    """
+    name = Path(cartoon.__file__).stem
+    seconds = sum(d for d, _ in getattr(cartoon, "SCENES", [])) or 60.0
+    speech_track(getattr(cartoon, "LINES", []), seconds, name)
+    return SPEECH_DIR / name / "lines.json"
+
+
 def main():
     path = sys.argv[1]
     sys.path.insert(0, os.path.dirname(os.path.abspath(path)))
     spec = importlib.util.spec_from_file_location(os.path.basename(path).replace(".py", ""), path)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
+    if "--prepare" in sys.argv[2:]:
+        print(f"prepared {prepare(mod)}")
+        return
     total = sum(d for d, _ in getattr(mod, "SCENES", [])) or 60.0
     add_audio(mod, total)
 

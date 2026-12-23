@@ -298,26 +298,26 @@ SCENES = [
     (5.0, s9),   # 55.0
 ]
 
-# (global seconds, line, voice[, speed])
+# (global seconds, line, voice[, speed][, emotion])
 LINES = [
-    (4.6, "Five more minutes...", WORKER_V),
-    (7.4, "Rise and shine, Kevin!", CLOCK_V),
-    (10.8, "Five more minutes?", CLOCK_V),
-    (13.2, "You said that forty minutes ago.", CLOCK_V, 1.05),
-    (16.9, "Snooze!", WORKER_V),
-    (19.2, "You can't snooze Monday.", CLOCK_V),
-    (23.4, "Coffee. Now.", WORKER_V),
-    (25.4, "Please confirm you read the terms.", MACHINE_V),
-    (30.4, "I'm not just an alarm clock.", CLOCK_V),
-    (33.0, "I'm your manager.", CLOCK_V),
-    (34.8, "That's worse.", WORKER_V),
-    (37.4, "The meeting is in ten minutes?!", WORKER_V, 1.1),
-    (41.0, "Tick tock.", CLOCK_V),
-    (44.4, "Here's your decaf.", MACHINE_V),
-    (46.6, "DECAF?!", WORKER_V, 1.1),
-    (50.4, "You're late.", CLOCK_V),
-    (52.2, "I'm not late - I'm caffeinated!", WORKER_V, 1.05),
-    (55.9, "Same time tomorrow?", MACHINE_V),
+    (4.6, "Five more minutes...", WORKER_V, "sad"),
+    (7.4, "Rise and shine, Kevin!", CLOCK_V, "happy"),
+    (10.8, "Five more minutes?", CLOCK_V, "deadpan"),
+    (13.2, "You said that forty minutes ago.", CLOCK_V, 1.05, "deadpan"),
+    (16.9, "Snooze!", WORKER_V, "sad"),
+    (19.2, "You can't snooze Monday.", CLOCK_V, "deadpan"),
+    (23.4, "Coffee. Now.", WORKER_V, "angry"),
+    (25.4, "Please confirm you read the terms.", MACHINE_V, "deadpan"),
+    (30.4, "I'm not just an alarm clock.", CLOCK_V, "sad"),
+    (33.0, "I'm your manager.", CLOCK_V, "smug"),
+    (34.8, "That's worse.", WORKER_V, "deadpan"),
+    (37.4, "The meeting is in ten minutes?!", WORKER_V, 1.1, "shock"),
+    (41.0, "Tick tock.", CLOCK_V, "smug"),
+    (44.4, "Here's your decaf.", MACHINE_V, "happy"),
+    (46.6, "DECAF?!", WORKER_V, 1.1, "shock"),
+    (50.4, "You're late.", CLOCK_V, "deadpan"),
+    (52.2, "I'm not late - I'm caffeinated!", WORKER_V, 1.05, "excited"),
+    (55.9, "Same time tomorrow?", MACHINE_V, "happy"),
 ]
 
 if __name__ == "__main__":

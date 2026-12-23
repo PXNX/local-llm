@@ -225,52 +225,52 @@ SCENES = [
     (5.5, s9),
 ]
 
-# Per-scene dialogue on the LOCAL scene clock: (start, end, text, voice[, speed]).
+# Per-scene dialogue on the LOCAL scene clock: (start, end, text, voice[, speed][, emotion]).
 # `subs()` burns these in and LINES below turns them into GLOBAL times for audio.
 LINES_LOCAL = {
     1: [
-        (1.2, 3.8, "Good morning! You have forty-seven messages.", PHONE_V),
-        (4.0, 6.4, "It's six in the morning.", OWNER_V),
+        (1.2, 3.8, "Good morning! You have forty-seven messages.", PHONE_V, "happy"),
+        (4.0, 6.4, "It's six in the morning.", OWNER_V, "deadpan"),
     ],
     2: [
-        (0.8, 2.8, "Who is even messaging me?", OWNER_V),
-        (3.0, 6.0, "Everyone. You're extremely popular.", PHONE_V),
+        (0.8, 2.8, "Who is even messaging me?", OWNER_V, "curious"),
+        (3.0, 6.0, "Everyone. You're extremely popular.", PHONE_V, "smug"),
     ],
     3: [
-        (0.7, 2.6, "Forty-seven?!", OWNER_V, 1.1),
-        (2.8, 5.6, "Eleven are just stickers.", PHONE_V),
+        (0.7, 2.6, "Forty-seven?!", OWNER_V, 1.1, "shock"),
+        (2.8, 5.6, "Eleven are just stickers.", PHONE_V, "deadpan"),
     ],
     4: [
-        (0.9, 3.6, "One more notification won't hurt you.", PHONE_V),
-        (3.8, 6.2, "That's what you said forty-seven times.", OWNER_V),
+        (0.9, 3.6, "One more notification won't hurt you.", PHONE_V, "smug"),
+        (3.8, 6.2, "That's what you said forty-seven times.", OWNER_V, "deadpan"),
     ],
     5: [
-        (0.7, 2.2, "Who brought snacks?", CHAT_V),
-        (2.4, 3.6, "lol same", CHAT_V, 1.15),
-        (3.9, 5.4, "I don't know any of these people.", OWNER_V),
-        (5.6, 6.4, "who is this", CHAT_V, 1.15),
+        (0.7, 2.2, "Who brought snacks?", CHAT_V, "excited"),
+        (2.4, 3.6, "lol same", CHAT_V, 1.15, "happy"),
+        (3.9, 5.4, "I don't know any of these people.", OWNER_V, "sad"),
+        (5.6, 6.4, "who is this", CHAT_V, 1.15, "happy"),
     ],
     6: [
-        (0.6, 2.0, "Okay. Phone stays on the shelf.", OWNER_V),
-        (2.2, 3.0, "ding!", PHONE_V, 1.2),
-        (3.2, 4.6, "I can hear you!", OWNER_V, 1.05),
-        (4.8, 5.8, "That's the point.", PHONE_V),
+        (0.6, 2.0, "Okay. Phone stays on the shelf.", OWNER_V, "deadpan"),
+        (2.2, 3.0, "ding!", PHONE_V, 1.2, "happy"),
+        (3.2, 4.6, "I can hear you!", OWNER_V, 1.05, "angry"),
+        (4.8, 5.8, "That's the point.", PHONE_V, "smug"),
     ],
     7: [
-        (0.6, 3.0, "That's it! I'm deleting the group chat!", OWNER_V, 1.05),
-        (3.2, 5.2, "No! My whole family is in that chat!", PHONE_V),
-        (5.5, 6.9, "Gone.", OWNER_V),
+        (0.6, 3.0, "That's it! I'm deleting the group chat!", OWNER_V, 1.05, "angry"),
+        (3.2, 5.2, "No! My whole family is in that chat!", PHONE_V, "shock"),
+        (5.5, 6.9, "Gone.", OWNER_V, "deadpan"),
     ],
     8: [
-        (0.6, 1.8, "See? Peace and quiet.", OWNER_V),
-        (1.9, 2.9, "You monster.", PHONE_V),
-        (3.1, 5.2, "New group chat: The Group Chat 2.", CHAT_V),
-        (5.3, 5.9, "NOOO!", OWNER_V, 1.1),
+        (0.6, 1.8, "See? Peace and quiet.", OWNER_V, "happy"),
+        (1.9, 2.9, "You monster.", PHONE_V, "sad"),
+        (3.1, 5.2, "New group chat: The Group Chat 2.", CHAT_V, "excited"),
+        (5.3, 5.9, "NOOO!", OWNER_V, 1.1, "angry"),
     ],
     9: [
-        (0.6, 2.4, "Fine. One notification.", OWNER_V),
-        (2.6, 4.2, "You have forty-eight messages.", PHONE_V),
-        (4.4, 5.4, "I hate you.", OWNER_V),
+        (0.6, 2.4, "Fine. One notification.", OWNER_V, "deadpan"),
+        (2.6, 4.2, "You have forty-eight messages.", PHONE_V, "happy"),
+        (4.4, 5.4, "I hate you.", OWNER_V, "angry"),
     ],
 }
 

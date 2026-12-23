@@ -146,19 +146,19 @@ SCENES = [(4.0, s0), (8.0, s1), (7.0, s2), (6.0, s3), (7.5, s4), (7.5, s5), (7.0
 MILA_V = "sapi:Microsoft Zira Desktop"
 FRIDGE_V = "supertonic:M2"
 
-# (seconds, line, voice[, speed]) - kept in step with the subtitles.
+# (seconds, line, voice[, speed][, emotion]) - kept in step with the subtitles.
 LINES = [
-    (6.2, "What's for dinner?", MILA_V),
-    (13.2, "You had cake at three a.m.", FRIDGE_V),
-    (20.0, "How do you know that?!", MILA_V, 1.1),
-    (26.4, "You weighed yourself on me. Twice.", FRIDGE_V),
-    (33.4, "You're a fridge!", MILA_V, 1.05),
-    (35.6, "And you're four hundred calories over.", FRIDGE_V),
-    (41.0, "Ice cream. Now.", MILA_V, 1.1),
-    (43.4, "Denied.", FRIDGE_V),
-    (48.0, "I'm not angry. I'm disappointed.", FRIDGE_V),
-    (55.0, "Salad it is.", MILA_V),
-    (57.3, "That's my girl.", FRIDGE_V),
+    (6.2, "What's for dinner?", MILA_V, "curious"),
+    (13.2, "You had cake at three a.m.", FRIDGE_V, "deadpan"),
+    (20.0, "How do you know that?!", MILA_V, 1.1, "shock"),
+    (26.4, "You weighed yourself on me. Twice.", FRIDGE_V, "smug"),
+    (33.4, "You're a fridge!", MILA_V, 1.05, "angry"),
+    (35.6, "And you're four hundred calories over.", FRIDGE_V, "smug"),
+    (41.0, "Ice cream. Now.", MILA_V, 1.1, "excited"),
+    (43.4, "Denied.", FRIDGE_V, "deadpan"),
+    (48.0, "I'm not angry. I'm disappointed.", FRIDGE_V, "sad"),
+    (55.0, "Salad it is.", MILA_V, "sad"),
+    (57.3, "That's my girl.", FRIDGE_V, "happy"),
 ]
 
 if __name__ == "__main__":
