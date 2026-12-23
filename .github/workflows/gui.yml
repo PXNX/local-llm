@@ -47,7 +47,7 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: gui
+          workspaces: src
 
       - name: Lint
         run: cargo clippy --release --locked -p local-llm-gui -- -D warnings
@@ -67,7 +67,7 @@ jobs:
       - uses: actions/upload-artifact@v5
         with:
           name: local-llm-windows-x64
-          path: src/gui/dist/local-llm.exe
+          path: src/dist/local-llm.exe
 
       - name: Release
         if: steps.version.outputs.release == 'true'
@@ -75,7 +75,7 @@ jobs:
         with:
           tag_name: ${{ steps.version.outputs.tag }}
           target_commitish: ${{ github.sha }}
-          files: src/gui/dist/local-llm.exe
+          files: src/dist/local-llm.exe
           body_path: docs/releases/${{ steps.version.outputs.tag }}.md
           generate_release_notes: false
           prerelease: ${{ contains(steps.version.outputs.tag, '-') }}
