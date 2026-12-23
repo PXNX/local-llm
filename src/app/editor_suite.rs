@@ -61,7 +61,8 @@ impl App {
         let mut n = 1;
         while exports.join(format!("timeline-{n}.mp4")).exists() { n += 1; }
         let out = exports.join(format!("timeline-{n}.mp4"));
-        let args = crate::app::timeline_export_args(&clips, &out);
+        let crossfade = self.editor_transitions.first().map(|t| t.seconds).unwrap_or(0.0);
+        let args = crate::app::timeline_export_args(&clips, &out, crossfade);
         let launch = crate::jobs::Launch {
             title: "Editor export".into(),
             root: root.clone(),

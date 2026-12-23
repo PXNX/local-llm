@@ -1391,13 +1391,17 @@ pub fn output_to_open(auto_open: bool, state: &jobs::State, out_dir: &std::path:
 }
 
 /// Arguments for the timeline export: every clip file in order, re-encoded, into `out`.
-pub fn timeline_export_args(clips: &[PathBuf], out: &std::path::Path) -> Vec<String> {
+pub fn timeline_export_args(clips: &[PathBuf], out: &std::path::Path, crossfade: f32) -> Vec<String> {
     let mut args = Vec::new();
     for c in clips {
         args.push("--input".to_string());
         args.push(c.display().to_string());
     }
     args.push("--reencode".to_string());
+    if crossfade > 0.0 {
+        args.push("--crossfade".to_string());
+        args.push(format!("{crossfade}"));
+    }
     args.push("--out".to_string());
     args.push(out.display().to_string());
     args

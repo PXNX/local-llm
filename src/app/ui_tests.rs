@@ -227,8 +227,12 @@ fn timeline_export_args_keep_clip_order() {
     let clips = vec![std::path::PathBuf::from("a.mp4"), std::path::PathBuf::from("b.mp4")];
     let out = std::path::Path::new("C:/ws/exports/timeline-1.mp4");
     assert_eq!(
-        timeline_export_args(&clips, out),
+        timeline_export_args(&clips, out, 0.0),
         ["--input", "a.mp4", "--input", "b.mp4", "--reencode", "--out", "C:/ws/exports/timeline-1.mp4"]
+    );
+    assert_eq!(
+        timeline_export_args(&clips, out, 0.5),
+        ["--input", "a.mp4", "--input", "b.mp4", "--reencode", "--crossfade", "0.5", "--out", "C:/ws/exports/timeline-1.mp4"]
     );
 }
 
