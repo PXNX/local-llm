@@ -124,6 +124,24 @@ fn xfade_chain_links_the_clips_in_order() {
 }
 
 #[test]
+fn the_crossfade_handle_springs_and_stays_in_range() {
+    use crate::app::crossfade_handle_step;
+    let (p, _) = crossfade_handle_step(0.0, 0.0, 0.5, 1.0, 0.016);
+    assert!(p > 0.0 && p < 0.5, "moves toward the target, got {p}");
+    // it converges
+    let (mut p, mut v) = (0.0, 0.0);
+    for _ in 0..240 {
+        (p, v) = crossfade_handle_step(p, v, 0.5, 1.0, 0.016);
+    }
+    assert!((p - 0.5).abs() < 0.02, "settled at {p}");
+    // the target is clamped to the maximum, and never below zero
+    let (p, _) = crossfade_handle_step(0.4, 0.0, 99.0, 0.6, 0.016);
+    assert!(p <= 0.6 && p > 0.4, "{p}");
+    let (p, _) = crossfade_handle_step(0.1, 0.0, -5.0, 0.6, 0.016);
+    assert!(p >= 0.0, "{p}");
+}
+
+#[test]
 fn xfade_offsets_follow_the_shortened_timeline() {
     use crate::app::{Transition, xfade_offsets};
     assert!(xfade_offsets(&[4.0], 1.0).is_empty(), "one clip has nothing to fade");

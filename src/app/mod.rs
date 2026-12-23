@@ -1284,6 +1284,14 @@ pub struct Transition {
     pub seconds: f32,
 }
 
+/// One step of the spring behind a crossfade handle: it chases `target`, clamped to
+/// `[0, max]` (half of the shorter neighbouring clip), and returns the new length and velocity.
+pub fn crossfade_handle_step(seconds: f32, vel: f32, target: f32, max: f32, dt: f32) -> (f32, f32) {
+    let max = max.max(0.0);
+    let (p, v) = spring_step(seconds, vel, target.clamp(0.0, max), dt);
+    (p.clamp(0.0, max), v)
+}
+
 /// Offsets of the `xfade` chain for clips of the given lengths, crossfading by `seconds`:
 /// each fade starts `seconds` before the end of the material so far, so the sequence shrinks
 /// like [`timeline_spans`] says it does.
