@@ -86,6 +86,12 @@ pub fn run(o: &Options) -> Result<PathBuf, String> {
 /// One frame of `input` at `at_seconds`, written as a png into `out_dir` (for the editor's
 /// program monitor). The file name carries the timestamp so callers can cache by it.
 pub fn frame(input: &std::path::Path, at_seconds: f64, out_dir: &std::path::Path) -> Result<PathBuf, String> {
+    frame_opts(input, at_seconds, out_dir, 0, false)
+}
+
+/// Like [`frame`], but for previews: `max_width` scales it down (0 keeps the size) and `hwaccel`
+/// lets ffmpeg use the GPU decoder.
+pub fn frame_opts(input: &std::path::Path, at_seconds: f64, out_dir: &std::path::Path, max_width: u32, hwaccel: bool) -> Result<PathBuf, String> {
     let ff = proc::ffmpeg().ok_or("ffmpeg not found on PATH")?;
     if !input.is_file() {
         return Err(format!("not found: {}", input.display()));
@@ -94,8 +100,14 @@ pub fn frame(input: &std::path::Path, at_seconds: f64, out_dir: &std::path::Path
     let stamp = (at_seconds.max(0.0) * 1000.0) as u64;
     let out = out_dir.join(format!("{}_frame_{stamp}.png", super::stem(input)));
     let mut cmd = Command::new(ff);
-    cmd.args(["-v", "error", "-y", "-ss", &format!("{:.3}", at_seconds.max(0.0)), "-i"]).arg(input)
-        .args(["-frames:v", "1", "-update", "1"]).arg(&out);
+    if hwaccel {
+        cmd.args(["-hwaccel", "auto"]);
+    }
+    cmd.args(["-v", "error", "-y", "-ss", &format!("{:.3}", at_seconds.max(0.0)), "-i"]).arg(input);
+    if max_width > 0 {
+        cmd.args(["-vf", &format!("scale='min(iw,{max_width})':-2")]);
+    }
+    cmd.args(["-frames:v", "1", "-update", "1"]).arg(&out);
     proc::run(&mut cmd)?;
     Ok(out)
 }

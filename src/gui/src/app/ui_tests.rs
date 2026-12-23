@@ -108,6 +108,13 @@ fn the_editor_timeline_round_trips_in_config() {
 }
 
 #[test]
+fn the_proxy_size_follows_the_preference() {
+    use crate::app::proxy_max_width;
+    assert_eq!(proxy_max_width(false), 0, "full resolution by default");
+    assert_eq!(proxy_max_width(true), 480);
+}
+
+#[test]
 fn the_frame_time_stays_inside_the_clip() {
     use crate::app::frame_time;
     // second clip of a 10 s timeline: starts at 4 s, lasts 6 s

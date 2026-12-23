@@ -1239,6 +1239,11 @@ pub fn snap_playhead(p: f32, marks: &[f32], radius: f32) -> f32 {
     best
 }
 
+/// Max width of the monitor's proxy frames: small when the preview proxy preference is on.
+pub fn proxy_max_width(preview_proxy: bool) -> u32 {
+    if preview_proxy { 480 } else { 0 }
+}
+
 /// Where in the selected clip the playhead is, in seconds: the fraction of the whole timeline
 /// mapped into the clip that starts at `clip_start` and lasts `clip_seconds`.
 pub fn frame_time(playhead: f32, total: f32, clip_start: f32, clip_seconds: f32) -> f64 {

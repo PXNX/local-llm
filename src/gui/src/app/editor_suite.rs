@@ -395,7 +395,7 @@ impl App {
                 if self.editor_frame.as_ref().is_none_or(|(ci, b, _)| *ci != i || *b != bucket) {
                     self.editor_frame = None;
                     let dir = std::env::temp_dir().join("local-llm-frames");
-                    if let Ok(png) = local_llm_media::extract::frame(&path, at, &dir)
+                    if let Ok(png) = local_llm_media::extract::frame_opts(&path, at, &dir, crate::app::proxy_max_width(self.cfg.preferences.preview_proxy), self.cfg.preferences.hw_accel)
                         && let Ok(img) = image::open(&png)
                     {
                         let rgba = img.to_rgba8();
