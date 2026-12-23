@@ -438,9 +438,9 @@ impl App {
                     ui::card_title(ui, icons::TUNE, "Inspector", Some("clip"));
                     let mode = self.cfg.forms.editor.mode.clone();
                     ui.horizontal(|ui| {
-                        ui.label(RichText::new("Mode").small().color(muted()));
                         let combo_w = (ui.available_width() - 8.0).max(120.0);
-                        egui::ComboBox::from_id_salt("editor_mode")
+                        // The label names the widget for screen readers (and is shown like before).
+                        egui::ComboBox::new("editor_mode", RichText::new("Mode").small().color(muted()))
                             .selected_text(mode_name(&mode))
                             .width(combo_w)
                             .show_ui(ui, |ui| {

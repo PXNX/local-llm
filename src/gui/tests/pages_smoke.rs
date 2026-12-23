@@ -34,9 +34,8 @@ fn every_page_renders_headless() {
         std::env::set_var("MODELS_DIR", &models);
     }
 
-    // The accessibility check is about widget names, not about the pages rendering; keep the
-    // smoke test focused on panics/layout.
-    let mut harness = Harness::builder().with_accessibility_check(false).build_eframe(|cc| App::new(cc));
+    // The accessibility check stays on: every page must expose named widgets.
+    let mut harness = Harness::builder().build_eframe(|cc| App::new(cc));
     harness.set_size(egui::vec2(1200.0, 800.0));
 
     let mut pages = vec![
