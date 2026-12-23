@@ -1,0 +1,389 @@
+"""Flat 2D dialogue-cartoon kit in the 'freeonis' style.
+
+Thick dark outlines, saturated flat colours, big expressive faces, snappy
+two-hander skits and bold hand-lettered captions - the look of Ukrainian
+satirical YouTube animation shorts. Sits on top of cartoon_lib's Pen:
+
+    from cartoon_lib import W, H
+    from freeonis_lib import Humanoid, face, wall_bg, lower_third, impact_text
+
+    TITLE = "The Smart Fridge"
+    SCENES = [(8.0, s1), (8.0, s2), ...]          # seconds, draw fn(p, t, dur)
+    LINES = [(2.0, "What's for dinner?", "sapi:Microsoft Zira Desktop"), ...]
+
+Works in landscape (1280x720) and portrait (720x1280, the shorts format);
+everything is drawn through the Pen in logical canvas coordinates.
+"""
+
+from __future__ import annotations
+
+import math
+
+from cartoon_lib import H, W, Pen, clamp01, mix, pop, wobble
+
+INK = "#222222"
+PAPER = "#fff8e8"
+
+# the flat, saturated freeonis palette
+RED = "#e63946"
+YELLOW = "#ffd23f"
+GREEN = "#43aa8b"
+BLUE = "#4d96ff"
+PURPLE = "#9b5de5"
+ORANGE = "#ff8c42"
+PINK = "#ff7aa2"
+SKY = "#8ecae6"
+CREAM = "#f4e3c3"
+
+
+# ---------------------------------------------------------------- timing helpers
+def talk_at(t: float, start: float, end: float, fade: float = 0.12) -> float:
+    """Mouth flap amount (0..1) while a line plays between start and end."""
+    if t < start - fade or t > end + fade:
+        return 0.0
+    return clamp01(min((t - (start - fade)) / fade, ((end + fade) - t) / fade, 1.0))
+
+
+def enter(t: float, at: float = 0.0, dur: float = 0.35) -> float:
+    """0 -> 1 entrance progress, for sliding characters in."""
+    return clamp01((t - at) / dur)
+
+
+# ---------------------------------------------------------------- the face
+def face(
+    p: Pen,
+    cx: float,
+    cy: float,
+    r: float,
+    t: float,
+    mood: str = "idle",
+    talk: float = 0.0,
+    look: tuple[float, float] = (0.0, 0.0),
+    glasses: bool = False,
+):
+    """A big freeonis face centred on (cx, cy) with 'head radius' r.
+
+    Used for humanoid heads and for object characters (fridges, phones,
+    toasters ...). Moods: idle, happy, angry, shock, sad, smug, deadpan, panic.
+    `talk` (0..1) flaps the mouth; `look` shifts the pupils.
+    """
+    ex = r * 0.42  # eye distance from centre
+    ey = -r * 0.10
+    ew, eh = r * 0.30, r * 0.34  # eye half-size
+    blink = (math.sin(t * 2.3 + cx * 0.013) > 0.96) and mood in ("idle", "happy", "deadpan", "smug")
+    for side in (-1, 1):
+        x = cx + side * ex
+        p.ellipse((x - ew, cy + ey - eh, x + ew, cy + ey + eh), fill="#ffffff", outline=INK, width=max(2, r * 0.06))
+        if blink:
+            p.line([(x - ew * 0.8, cy + ey), (x + ew * 0.8, cy + ey)], fill=INK, width=max(2, r * 0.07))
+        else:
+            pr = r * 0.13
+            px = x + look[0] * r * 0.12
+            py = cy + ey + look[1] * r * 0.12
+            p.circle(px, py, pr, fill="#1b1b1b")
+
+    # brows: outer end at `by`, inner end shifted by `inner` (down = angry)
+    bw = r * 0.30
+    by = cy - r * 0.58
+    lift = {"shock": r * 0.16, "panic": r * 0.12}.get(mood, 0.0)
+    inner = {"angry": r * 0.16, "sad": -r * 0.12}.get(mood, 0.0)
+    for side in (-1, 1):
+        xi = cx + side * (ex - bw)
+        xo = cx + side * (ex + bw)
+        yo = by - lift
+        yi = by - lift + inner
+        if mood == "smug" and side > 0:
+            yi -= r * 0.22
+            yo -= r * 0.22
+        p.line([(xo, yo), (xi, yi)], fill=INK, width=max(2, r * 0.09))
+
+    if glasses:
+        for side in (-1, 1):
+            x = cx + side * ex
+            p.circle(x, cy + ey, ew * 1.35, fill=None, outline=INK, width=max(2, r * 0.05))
+        p.line([(cx - ex + ew, cy + ey), (cx + ex - ew, cy + ey)], fill=INK, width=max(2, r * 0.05))
+
+    # mouth
+    my = cy + r * 0.46
+    open_ = clamp01(talk) * (0.35 + 0.65 * abs(math.sin(t * 21.0)))
+    if open_ > 0.10:
+        mh = r * 0.42 * open_
+        mw = r * 0.30
+        p.ellipse((cx - mw, my - mh, cx + mw, my + mh), fill="#5d1a1a", outline=INK, width=max(2, r * 0.06))
+        p.ellipse((cx - mw * 0.5, my + mh * 0.25, cx + mw * 0.5, my + mh * 0.8), fill="#e88")
+        return
+    if mood == "happy":
+        p.arc((cx - r * 0.3, my - r * 0.2, cx + r * 0.3, my + r * 0.2), 20, 160, fill=INK, width=max(2, r * 0.08))
+    elif mood == "angry":
+        p.line([(cx - r * 0.28, my + r * 0.06), (cx + r * 0.28, my + r * 0.06)], fill=INK, width=max(2, r * 0.08))
+        p.line([(cx - r * 0.28, my + r * 0.06), (cx - r * 0.34, my - r * 0.08)], fill=INK, width=max(2, r * 0.08))
+    elif mood == "sad":
+        p.arc((cx - r * 0.26, my, cx + r * 0.26, my + r * 0.24), 200, 340, fill=INK, width=max(2, r * 0.08))
+    elif mood == "shock":
+        p.ellipse((cx - r * 0.16, my - r * 0.18, cx + r * 0.16, my + r * 0.2), fill="#5d1a1a", outline=INK, width=max(2, r * 0.06))
+    elif mood == "panic":
+        p.ellipse((cx - r * 0.2, my - r * 0.14, cx + r * 0.2, my + r * 0.22), fill="#5d1a1a", outline=INK, width=max(2, r * 0.06))
+        p.line([(cx - r * 0.12, my - r * 0.02), (cx + r * 0.12, my - r * 0.02)], fill="#ffffff", width=max(2, r * 0.05))
+    elif mood == "smug":
+        p.arc((cx - r * 0.24, my - r * 0.08, cx + r * 0.3, my + r * 0.16), 330, 150, fill=INK, width=max(2, r * 0.08))
+    elif mood == "deadpan":
+        p.line([(cx - r * 0.24, my), (cx + r * 0.24, my)], fill=INK, width=max(2, r * 0.08))
+    else:  # idle
+        p.arc((cx - r * 0.22, my - r * 0.12, cx + r * 0.22, my + r * 0.14), 15, 165, fill=INK, width=max(2, r * 0.07))
+
+
+# ---------------------------------------------------------------- the humanoid
+class Humanoid:
+    """A flat, thick-outlined person. (x, y) is where the feet stand."""
+
+    def __init__(
+        self,
+        skin: str = "#f2c9a0",
+        shirt: str = RED,
+        hair: str = "#2b2118",
+        hair_style: str = "short",
+        pants: str = "#33415c",
+        glasses: bool = False,
+        r: float = 44,
+    ):
+        self.skin, self.shirt, self.hair = skin, shirt, hair
+        self.hair_style, self.pants = hair_style, pants
+        self.glasses, self.r = glasses, r
+
+    def draw(
+        self,
+        p: Pen,
+        x: float,
+        y: float,
+        t: float,
+        mood: str = "idle",
+        talk: float = 0.0,
+        flip: int = 1,
+        arm_l: float = 0.0,
+        arm_r: float = 0.0,
+        look: tuple[float, float] = (0.0, 0.0),
+        bounce: float = 0.0,
+    ):
+        r = self.r
+        y -= abs(math.sin(t * 6)) * bounce
+        head_cy = y - r * 5.6
+        lw = max(2, r * 0.09)
+
+        # feet
+        for side in (-1, 1):
+            p.ellipse((x + side * r * 0.5 - r * 0.34, y - r * 0.18, x + side * r * 0.5 + r * 0.34, y + r * 0.12), fill=INK)
+        # legs
+        for side in (-1, 1):
+            p.line([(x + side * r * 0.32, y - r * 2.2), (x + side * r * 0.5, y - r * 0.1)], fill=self.pants, width=int(r * 0.34))
+            p.line([(x + side * r * 0.32, y - r * 2.2), (x + side * r * 0.5, y - r * 0.1)], fill=INK, width=max(2, int(r * 0.06)))
+
+        # arms (behind the torso), thick lines with round hands
+        for side, swing in ((-1, arm_l), (1, arm_r)):
+            sx, sy = x + side * r * 0.95, y - r * 3.3
+            hx = sx + side * r * 0.75
+            hy = sy + r * 1.35 - swing * r * 1.6
+            p.line([(sx, sy), (hx, hy)], fill=self.skin, width=int(r * 0.3))
+            p.line([(sx, sy), (hx, hy)], fill=INK, width=max(2, int(r * 0.05)))
+            p.circle(hx, hy, r * 0.19, fill=self.skin, outline=INK, width=lw)
+
+        # torso
+        p.rect((x - r * 1.1, y - r * 4.4, x + r * 1.1, y - r * 1.9), fill=self.shirt, outline=INK, width=lw, radius=r * 0.45)
+
+        # neck
+        p.rect((x - r * 0.24, head_cy + r * 0.7, x + r * 0.24, y - r * 4.05), fill=self.skin, outline=INK, width=lw)
+
+        # head
+        p.ellipse((x - r * 1.02, head_cy - r, x + r * 1.02, head_cy + r), fill=self.skin, outline=INK, width=lw)
+        # ears
+        for side in (-1, 1):
+            p.circle(x + side * r * 1.2, head_cy + r * 0.15, r * 0.16, fill=self.skin, outline=INK, width=lw)
+
+        # hair
+        hs = self.hair_style
+        if hs == "short":
+            p.arc((x - r * 1.04, head_cy - r * 1.05, x + r * 1.04, head_cy + r * 0.55), 180, 360, fill=self.hair, width=int(r * 0.34))
+        elif hs == "spiky":
+            pts = [(x - r * 1.05, head_cy - r * 0.35)]
+            for i in range(7):
+                pts.append((x - r * 1.05 + i * r * 0.35, head_cy - r * (1.35 if i % 2 else 0.95)))
+            pts.append((x + r * 1.05, head_cy - r * 0.35))
+            p.poly(pts, fill=self.hair, outline=INK, width=lw)
+        elif hs == "bun":
+            p.circle(x, head_cy - r * 1.15, r * 0.32, fill=self.hair, outline=INK, width=lw)
+            p.arc((x - r * 1.04, head_cy - r * 1.05, x + r * 1.04, head_cy + r * 0.45), 180, 360, fill=self.hair, width=int(r * 0.3))
+        elif hs == "long":
+            p.rect((x - r * 1.15, head_cy - r * 0.9, x + r * 1.15, head_cy + r * 1.1), fill=self.hair, outline=INK, width=lw, radius=r * 0.5)
+            p.ellipse((x - r * 0.85, head_cy - r * 0.75, x + r * 0.85, head_cy + r * 0.8), fill=self.skin, outline=None)
+
+        face(p, x, head_cy, r, t, mood=mood, talk=talk, look=(look[0] * flip, look[1]), glasses=self.glasses)
+
+
+# ---------------------------------------------------------------- backgrounds
+def wall_bg(p: Pen, t: float = 0.0, color: str = CREAM, floor: str = "#d9b98c", floor_y: float | None = None, poster: str | None = YELLOW):
+    fy = floor_y if floor_y is not None else H * 0.82
+    p.bg(color)
+    p.rect((0, fy, W, H), fill=floor)
+    p.line([(0, fy), (W, fy)], fill=INK, width=4)
+    if poster:
+        pw = min(150, W * 0.22)
+        px, py = W * 0.66, fy * 0.2
+        p.rect((px, py, px + pw, py + pw * 0.72), fill="#ffffff", outline=INK, width=4)
+        p.rect((px + 12, py + 12, px + pw - 12, py + pw * 0.72 - 12), fill=poster)
+        p.circle(px + pw / 2, py + pw * 0.36, pw * 0.16, fill="#ffffff")
+
+
+def sky_bg(p: Pen, t: float = 0.0, sky: str = SKY, ground_color: str = "#7ecb5a", ground_y: float | None = None, sun: bool = True):
+    gy = ground_y if ground_y is not None else H * 0.74
+    p.bg(sky)
+    p.rect((0, gy, W, H), fill=ground_color)
+    p.line([(0, gy), (W, gy)], fill=INK, width=4)
+    if sun:
+        sx, sy = W * 0.84, H * 0.13
+        for i in range(10):
+            a = i / 10 * math.tau + t * 0.3
+            p.line([(sx + math.cos(a) * 54, sy + math.sin(a) * 54), (sx + math.cos(a) * 70, sy + math.sin(a) * 70)], fill=YELLOW, width=5)
+        p.circle(sx, sy, 44, fill=YELLOW, outline=INK, width=4)
+
+
+def studio_bg(p: Pen, t: float = 0.0, wall: str = "#26355c", desk_y: float | None = None):
+    """A flat news-studio set: wall, big screen, desk."""
+    dy = desk_y if desk_y is not None else H * 0.8
+    p.bg(wall)
+    # screen
+    sw, sh = W * 0.5, H * 0.3
+    sx, sy = W * 0.5 - sw / 2, H * 0.12
+    p.rect((sx, sy, sx + sw, sy + sh), fill="#0f1a30", outline=INK, width=5, radius=10)
+    p.circle(sx + sw / 2, sy + sh / 2, min(sw, sh) * 0.28, fill=RED, outline="#ffffff", width=4)
+    p.text((sx + sw / 2, sy + sh / 2), "LIVE", size=min(sw, sh) * 0.2, fill="#ffffff")
+    # desk
+    p.rect((W * 0.18, dy, W * 0.82, H), fill="#1b2a4a", outline=INK, width=5, radius=14)
+    p.rect((W * 0.18, dy, W * 0.82, dy + 26), fill="#e63946")
+    p.circle(W * 0.5, dy + 90, 34, fill="#ffffff", outline=INK, width=4)
+    p.text((W * 0.5, dy + 90), "N", size=34, fill=RED)
+
+
+# ---------------------------------------------------------------- overlays
+def lower_third(p: Pen, name: str, role: str = "", t: float = 0.0, accent: str = RED, bar: str = "#1b2a4a"):
+    """The news chyron: name over role, sliding in from the left."""
+    k = pop(t, 3)
+    y0 = H - 168
+    w = min(W - 60, max(p.text_w(name, 40) + 130, p.text_w(role, 26) + 90))
+    x0 = 30 - (1 - k) * (w + 60)
+    h1 = 66
+    p.rect((x0, y0, x0 + w, y0 + h1), fill=bar, outline=INK, width=3, radius=8)
+    p.rect((x0, y0, x0 + 16, y0 + h1), fill=accent)
+    p.text((x0 + 38, y0 + h1 / 2), name, size=40, fill="#ffffff", anchor="lm")
+    if role:
+        p.rect((x0, y0 + h1, x0 + w * 0.8, y0 + h1 + 42), fill=accent, outline=INK, width=3)
+        p.text((x0 + 38, y0 + h1 + 21), role, size=26, fill="#ffffff", anchor="lm")
+
+
+def impact_text(p: Pen, text: str, cx: float, cy: float, t: float, color: str = YELLOW, fg: str = INK, size: float = 78, tilt: float = 0.0):
+    """A big popping word with a thick coloured outline."""
+    k = pop(t, 2.6)
+    if k <= 0.01:
+        return
+    sz = size * (0.55 + 0.45 * k)
+    p.text((cx + tilt * 30 * (1 - k), cy), text, size=sz, fill=fg, stroke=max(2, sz * 0.13), stroke_fill=color)
+
+
+def speed_lines(p: Pen, cx: float, cy: float, t: float = 0.0, n: int = 30, color: str = "#ffffff", r_in: float = 150, r_out: float | None = None, width: float = 5):
+    """Radial manga focus lines around (cx, cy)."""
+    rout = r_out or max(W, H) * 0.9
+    for i in range(n):
+        a = i / n * math.tau + (i % 3) * 0.11
+        ri = r_in * (0.75 + 0.5 * ((i * 7) % 5) / 5) * (1 + 0.04 * math.sin(t * 10 + i))
+        p.line(
+            [(cx + math.cos(a) * ri, cy + math.sin(a) * ri * 0.82), (cx + math.cos(a) * rout, cy + math.sin(a) * rout * 0.82)],
+            fill=color,
+            width=width,
+        )
+
+
+def sweat(p: Pen, x: float, y: float, t: float, color: str = "#bfe3ff"):
+    yy = y + (t * 70) % 46
+    p.ellipse((x - 9, yy - 9, x + 9, yy + 9), fill=color, outline=INK, width=2)
+    p.poly([(x - 8, yy - 3), (x + 8, yy - 3), (x, yy - 28)], fill=color, outline=INK, width=2)
+
+
+def shock_marks(p: Pen, x: float, y: float, t: float, r: float = 120, color: str = YELLOW):
+    for i, (dx, dy) in enumerate(((-1.05, -0.85), (1.05, -0.85), (-1.2, 0.1), (1.2, 0.1))):
+        k = 1 + 0.18 * math.sin(t * 14 + i * 2)
+        sz = r * 0.38 * k
+        p.text((x + dx * r, y + dy * r), "!", size=sz, fill=color, stroke=max(2, sz * 0.16), stroke_fill=INK)
+
+
+def closeup(
+    p: Pen,
+    cx: float,
+    cy: float,
+    r: float,
+    t: float,
+    mood: str = "shock",
+    talk: float = 0.0,
+    skin: str = "#f2c9a0",
+    hair: str = "#2b2118",
+    hair_style: str = "short",
+    look: tuple[float, float] = (0.0, 0.0),
+):
+    """A giant reaction face filling the frame, hair and ears included."""
+    lw = max(3, r * 0.05)
+    if hair_style == "long":
+        p.ellipse((cx - r * 1.3, cy - r * 1.05, cx + r * 1.3, cy + r * 1.45), fill=hair, outline=INK, width=lw)
+    # ears
+    for side in (-1, 1):
+        p.circle(cx + side * r * 1.16, cy + r * 0.1, r * 0.18, fill=skin, outline=INK, width=lw)
+    # head
+    p.ellipse((cx - r, cy - r, cx + r, cy + r), fill=skin, outline=INK, width=lw)
+    # hair on top
+    if hair_style == "long":
+        p.arc((cx - r * 1.04, cy - r * 1.02, cx + r * 1.04, cy + r * 0.3), 180, 360, fill=hair, width=int(r * 0.26))
+    elif hair_style == "spiky":
+        pts = [(cx - r * 1.02, cy - r * 0.3)]
+        for i in range(7):
+            pts.append((cx - r * 1.02 + i * r * 0.34, cy - r * (1.3 if i % 2 else 0.95)))
+        pts.append((cx + r * 1.02, cy - r * 0.3))
+        p.poly(pts, fill=hair, outline=INK, width=lw)
+    else:
+        p.arc((cx - r * 1.02, cy - r * 1.02, cx + r * 1.02, cy + r * 0.4), 180, 360, fill=hair, width=int(r * 0.3))
+    face(p, cx, cy, r, t, mood=mood, talk=talk, look=look)
+
+
+def card(p: Pen, title: str, sub: str = "", t: float = 0.0, bg: str = YELLOW, fg: str = INK, accent: str = RED):
+    """A full-screen flat title card."""
+    p.bg(bg)
+    stripe = mix(bg, "#ffffff", 0.22)
+    for i in range(-2, 8):
+        p.poly([(i * 190, 0), (i * 190 + 90, 0), (i * 190 + 90 - 240, H), (i * 190 - 240, H)], fill=stripe)
+    k = pop(t, 2.4)
+    size = 96.0
+    while size > 24 and p.text_w(title, size) > W * 0.88:
+        size -= 4
+    p.text((W / 2, H * 0.42), title, size=size * (0.6 + 0.4 * k), fill=fg, stroke=max(4, size * 0.1), stroke_fill="#ffffff")
+    if sub:
+        p.text((W / 2, H * 0.58), sub, size=40, fill=fg)
+
+
+def prop_rect(p: Pen, box, fill: str, radius: float = 10, width: float = 4):
+    p.rect(box, fill=fill, outline=INK, width=width, radius=radius)
+
+
+def subtitle(p: Pen, text: str, t: float, start: float, end: float, y: float | None = None, size: float = 34, fill: str = "#ffffff", stroke: str = INK):
+    """Shorts-style burned-in subtitles: wrapped, centred, only while a line plays."""
+    if t < start or t > end:
+        return
+    y = y if y is not None else H - 46
+    words = text.split()
+    lines, line = [], ""
+    for w in words:
+        probe = (line + " " + w).strip()
+        if p.text_w(probe, size) > W * 0.9 and line:
+            lines.append(line)
+            line = w
+        else:
+            line = probe
+    if line:
+        lines.append(line)
+    for i, l in enumerate(lines):
+        yy = y - (len(lines) - 1 - i) * size * 1.3
+        p.text((W / 2, yy), l, size=size, fill=fill, stroke=max(2, size * 0.14), stroke_fill=stroke)

@@ -83,3 +83,8 @@ workflows/*/scores.json
 
 # per-workspace settings written into the folder by the GUI
 .local-llm/
+
+# Cartoon scratch: TTS cache, check stills and QA frames (scripts and mp4s are committed)
+examples/cartoons/_speech/
+examples/cartoons/_check/
+examples/cartoons/_qa*/
