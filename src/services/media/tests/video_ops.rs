@@ -83,7 +83,7 @@ fn merge_concat_copy_joins_clips() {
     let a = common::clip(td.path(), "a.mp4", 1.0, true);
     let b = common::clip(td.path(), "b.mp4", 1.0, true);
     let out_dir = td.path().join("out");
-    let out = merge::run(&merge::Options { inputs: vec![a, b], reencode: false, out: Some(out_dir.clone()) }).expect("merge copy");
+    let out = merge::run(&merge::Options { inputs: vec![a, b], reencode: false, crossfade: 0.0, out: Some(out_dir.clone()) }).expect("merge copy");
 
     common::assert_output(&out);
     common::assert_duration(&out, 2.0, 0.4);
@@ -102,7 +102,7 @@ fn merge_reencode_normalises_mixed_inputs() {
     // never terminates (found while writing this test).
     let a = common::clip_sized(td.path(), "a.mp4", 0.6, "160x120", true);
     let b = common::clip_sized(td.path(), "b.mp4", 0.5, "120x160", true);
-    let out = merge::run(&merge::Options { inputs: vec![a, b], reencode: true, out: Some(td.path().join("out")) }).expect("merge reencode");
+    let out = merge::run(&merge::Options { inputs: vec![a, b], reencode: true, crossfade: 0.0, out: Some(td.path().join("out")) }).expect("merge reencode");
 
     common::assert_output(&out);
     assert_eq!(common::dimensions(&out), (1920, 1080), "re-encode targets a 1080p canvas");

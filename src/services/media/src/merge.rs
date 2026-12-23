@@ -10,6 +10,8 @@ pub struct Options {
     pub inputs: Vec<PathBuf>,
     /// Re-encode so mixed resolutions, codecs and missing audio tracks still concatenate cleanly.
     pub reencode: bool,
+    /// Crossfade between the clips in seconds (0 = hard cuts).
+    pub crossfade: f32,
     pub out: Option<PathBuf>,
 }
 
@@ -80,12 +82,33 @@ fn reencode(ff: &PathBuf, o: &Options, out: &PathBuf) -> Result<(), String> {
             parts.push(format!("anullsrc=r=48000:cl=stereo:d={seconds}[a{i}]"));
         }
     }
-    let concat = (0..n).map(|i| format!("[v{i}][a{i}]")).collect::<String>() + &format!("concat=n={n}:v=1:a=1[v][a]");
-    parts.push(concat);
+    let durations: Vec<f32> = o.inputs.iter().map(|p| proc::duration(p).unwrap_or(0.0) as f32).collect();
+    match (o.crossfade > 0.0).then(|| crate::xfade::chain(&durations, o.crossfade)).flatten() {
+        Some(vchain) => {
+            parts.push(vchain);
+            parts.push(audio_chain(n, o.crossfade));
+        }
+        None => {
+            let concat = (0..n).map(|i| format!("[v{i}][a{i}]")).collect::<String>() + &format!("concat=n={n}:v=1:a=1[v][a]");
+            parts.push(concat);
+        }
+    }
     cmd.args(["-filter_complex", &parts.join(";"), "-map", "[v]", "-map", "[a]"])
         .args(["-c:v", "libx264", "-preset", "medium", "-crf", "18", "-c:a", "aac", "-movflags", "+faststart"])
         .arg(out);
     proc::run(&mut cmd).map(|_| ())
+}
+
+/// The audio half of a crossfade export: a chain of `acrossfade` ending in `[a]`.
+pub fn audio_chain(n: usize, seconds: f32) -> String {
+    let mut parts = Vec::new();
+    let mut prev = "[a0]".to_string();
+    for i in 1..n {
+        let out = if i + 1 == n { "[a]".to_string() } else { format!("[ax{i}]") };
+        parts.push(format!("{prev}[a{i}]acrossfade=d={seconds}{out}"));
+        prev = out;
+    }
+    parts.join(";")
 }
 
 fn has_audio(p: &std::path::Path) -> bool {
@@ -123,6 +146,13 @@ mod tests {
         assert_eq!(resolve_out(Some(PathBuf::from("x/y")), "mp4"), PathBuf::from("x/y").join("merged.mp4"));
         assert_eq!(resolve_out(None, "mp4"), PathBuf::from("workflows/merge/out/merged.mp4"));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_audio_chain_ends_in_a() {
+        assert_eq!(audio_chain(2, 1.0), "[a0][a1]acrossfade=d=1[a]");
+        assert_eq!(audio_chain(3, 0.5), "[a0][a1]acrossfade=d=0.5[ax1];[ax1][a2]acrossfade=d=0.5[a]");
+        assert_eq!(audio_chain(1, 1.0), "");
     }
 
     #[test]

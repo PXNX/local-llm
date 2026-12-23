@@ -35,13 +35,16 @@ pub struct Merge {
     /// Re-encode for mixed formats, resolutions or missing audio
     #[arg(long)]
     pub reencode: bool,
+    /// Crossfade between the clips in seconds (implies re-encoding)
+    #[arg(long, default_value_t = 0.0)]
+    pub crossfade: f32,
     #[arg(long)]
     pub out: Option<PathBuf>,
 }
 
 impl From<Merge> for local_llm_media::merge::Options {
     fn from(a: Merge) -> Self {
-        Self { inputs: a.inputs, reencode: a.reencode, out: a.out }
+        Self { inputs: a.inputs, reencode: a.reencode || a.crossfade > 0.0, crossfade: a.crossfade, out: a.out }
     }
 }
 
