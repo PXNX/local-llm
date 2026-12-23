@@ -77,21 +77,14 @@ fn clamp_clip_seconds_limits_range() {
 
 
 #[test]
-fn export_state_progression() {
-    use crate::app::{next_export_state, ExportState};
-    assert_eq!(next_export_state(ExportState::Queued), ExportState::Rendering);
-    assert_eq!(next_export_state(ExportState::Rendering), ExportState::Done);
-    assert_eq!(next_export_state(ExportState::Done), ExportState::Done);
-}
-
-
-#[test]
-fn auto_export_starts_only_when_ready() {
-    use crate::app::should_auto_start_export;
-    assert!(should_auto_start_export(false, true, true));
-    assert!(!should_auto_start_export(true, true, true));
-    assert!(!should_auto_start_export(false, false, true));
-    assert!(!should_auto_start_export(false, true, false));
+fn timeline_export_args_keep_clip_order() {
+    use crate::app::timeline_export_args;
+    let clips = vec![std::path::PathBuf::from("a.mp4"), std::path::PathBuf::from("b.mp4")];
+    let out = std::path::Path::new("C:/ws/exports/timeline-1.mp4");
+    assert_eq!(
+        timeline_export_args(&clips, out),
+        ["--input", "a.mp4", "--input", "b.mp4", "--reencode", "--out", "C:/ws/exports/timeline-1.mp4"]
+    );
 }
 
 

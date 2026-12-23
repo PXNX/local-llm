@@ -6,7 +6,7 @@ use egui::RichText;
 use super::App;
 use crate::flows::FlowId;
 use crate::icons;
-use crate::theme::{accent, amber, green, muted, text};
+use crate::theme::{accent, amber, green, muted, red, text};
 use crate::ui;
 
 /// The three editing modes the studio offers, in the order they are shown.
@@ -35,6 +35,51 @@ fn mode_hint(mode: &str) -> &'static str {
 impl App {
     fn active_workspace(&self) -> Option<crate::config::WorkspaceSettings> {
         self.ws_settings.clone().or_else(|| self.workspace_settings())
+    }
+
+    /// True while a timeline render is still running.
+    fn editor_rendering(&self) -> bool {
+        self.jobs.get(&FlowId::Editor).is_some_and(|h| h.job.lock().unwrap().running())
+    }
+
+    /// Renders the timeline's real media files into the workspace's exports folder by queueing a
+    /// `local-llm-tools merge` run as the Video Editor flow's job.
+    fn render_timeline(&mut self) {
+        let Some(root) = self.repo.as_ref().map(|r| r.paths.root.clone()) else { return };
+        if !crate::paths::tools_bin(&root).is_file() {
+            return self.notify("Build local-llm-tools first: cargo build -p local-llm-tools".to_string(), true);
+        }
+        let clips: Vec<std::path::PathBuf> = self.editor_timeline.iter().filter_map(|c| c.path.clone()).collect();
+        if clips.is_empty() {
+            return self.notify("Add media from the bin to the timeline first".to_string(), true);
+        }
+        let exports = self
+            .active_workspace()
+            .map(|w| std::path::PathBuf::from(w.exports_dir))
+            .unwrap_or_else(|| root.join("editor").join("out"));
+        let _ = std::fs::create_dir_all(&exports);
+        let mut n = 1;
+        while exports.join(format!("timeline-{n}.mp4")).exists() { n += 1; }
+        let out = exports.join(format!("timeline-{n}.mp4"));
+        let args = crate::app::timeline_export_args(&clips, &out);
+        let launch = crate::jobs::Launch {
+            title: "Editor export".into(),
+            root: root.clone(),
+            python: crate::paths::Paths { root: root.clone() }.python(),
+            script: std::path::PathBuf::new(),
+            tool: Some("merge".into()),
+            args,
+            servers: Vec::new(),
+            console: false,
+            out_dir: exports.clone(),
+            meta: serde_json::json!({ "flow": "editor", "clips": clips.len() }),
+        };
+        if self.running.is_none() {
+            self.start(FlowId::Editor, launch);
+        } else {
+            self.queue.push_back((FlowId::Editor, launch));
+        }
+        self.notify(format!("Rendering {} clip(s) to {}", clips.len(), out.display()), false);
     }
 
     pub(super) fn editor_suite_screen(&mut self, ui: &mut egui::Ui) {
@@ -231,12 +276,14 @@ impl App {
                 });
 
             if let Some(name) = add_media {
+                let path = ws.as_ref().map(|w| std::path::PathBuf::from(&w.assets_dir).join(&name));
                 self.editor_timeline.push(crate::app::EditorClip {
                     name,
                     seconds: 5.0,
                     speed: 1.0,
                     muted: false,
                     solo: false,
+                    path,
                 });
                 self.editor_selected_clip = Some(self.editor_timeline.len().saturating_sub(1));
                 self.editor_select_pulse = 1.0;
@@ -403,7 +450,6 @@ impl App {
                             });
                     });
                     ui.checkbox(&mut self.editor_snap, "Magnetic snap");
-                    ui.checkbox(&mut self.editor_auto_export, "Auto-advance export queue");
                     ui.add(egui::Slider::new(&mut self.editor_zoom, 0.5..=3.0).text("Zoom"));
                     ui.separator();
                     if let Some(i) = self.editor_selected_clip
@@ -435,53 +481,50 @@ impl App {
 
                 ui.add_space(8.0);
                 ui::card(ui, |ui| {
-                    ui::card_title(ui, icons::PLAYLIST_PLAY, "Export", Some("queue"));
-                    if ui::button(ui, icons::PLAY, "Render / open editor flow").clicked() {
-                        self.select(crate::config::Page::Flow(FlowId::Editor));
+                    ui::card_title(ui, icons::PLAYLIST_PLAY, "Export", Some("timeline -> mp4"));
+                    let clips: Vec<std::path::PathBuf> = self.editor_timeline.iter().filter_map(|c| c.path.clone()).collect();
+                    let has_media = !clips.is_empty();
+                    let mut render = false;
+                    if ui::button_enabled(ui, has_media && !self.editor_rendering(), icons::PLAY, "Render timeline")
+                        .on_hover_text("Joins the timeline's media files in order into one mp4 with local-llm-tools")
+                        .clicked()
+                    {
+                        render = true;
                     }
-                    if ui::button(ui, icons::PLUS, "Queue export").clicked() {
-                        self.export_queue.push(crate::app::ExportJob {
-                            name: format!("Export {}", self.export_queue.len() + 1),
-                            state: crate::app::ExportState::Queued,
-                            progress: 0.0,
-                        });
-                    }
-                    let has_rendering = self.export_queue.iter().any(|j| j.state == crate::app::ExportState::Rendering);
-                    let has_queued = self.export_queue.iter().any(|j| j.state == crate::app::ExportState::Queued);
-                    let mut advance = if crate::app::should_auto_start_export(has_rendering, has_queued, self.editor_auto_export) {
-                        self.export_queue.iter().position(|j| j.state == crate::app::ExportState::Queued)
+                    if !has_media {
+                        ui.label(RichText::new("Add media from the bin to the timeline first.").small().color(muted()));
                     } else {
-                        None
-                    };
-                    for (i, job) in self.export_queue.iter_mut().enumerate() {
-                        if job.state == crate::app::ExportState::Rendering {
-                            job.progress = (job.progress + ui.input(|inp| inp.stable_dt) * 0.25).min(1.0);
-                            if job.progress >= 1.0 {
-                                job.state = crate::app::next_export_state(job.state);
-                            }
-                            ui.ctx().request_repaint_after(std::time::Duration::from_millis(16));
-                        }
-                        let (label, color) = match job.state {
-                            crate::app::ExportState::Queued => ("queued", amber()),
-                            crate::app::ExportState::Rendering => ("rendering", accent()),
-                            crate::app::ExportState::Done => ("done", green()),
+                        ui.label(RichText::new(format!("{} clip(s) from the bin · {} skipped", clips.len(), self.editor_timeline.len() - clips.len())).small().color(muted()));
+                    }
+                    if render {
+                        self.render_timeline();
+                    }
+                    if let Some(h) = self.jobs.get(&FlowId::Editor).cloned() {
+                        let (state, fraction, elapsed) = {
+                            let job = h.job.lock().unwrap();
+                            (job.state.clone(), job.progress.fraction(), job.started.elapsed())
                         };
+                        let (label, color) = match &state {
+                            crate::jobs::State::Running => (format!("rendering · {:.0}s", elapsed.as_secs_f32()), accent()),
+                            crate::jobs::State::Finished(0) => ("done".to_string(), green()),
+                            crate::jobs::State::Finished(_) | crate::jobs::State::Failed(_) => ("failed - see the log in Queue".to_string(), red()),
+                            crate::jobs::State::Cancelled => ("cancelled".to_string(), amber()),
+                        };
+                        ui.add_space(4.0);
                         ui.horizontal(|ui| {
-                            ui.add(egui::Label::new(RichText::new(&job.name).small()).truncate());
+                            ui.label(RichText::new(label).small().color(color));
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                if job.state == crate::app::ExportState::Queued && ui.small_button("Start").clicked() {
-                                    advance = Some(i);
+                                if matches!(state, crate::jobs::State::Running) && ui.small_button("Cancel").clicked() {
+                                    h.cancel();
                                 }
-                                ui.colored_label(color, RichText::new(label).small());
                             });
                         });
-                        ui.add(egui::ProgressBar::new(job.progress).desired_height(6.0));
-                    }
-                    if let Some(i) = advance
-                        && let Some(j) = self.export_queue.get_mut(i)
-                        && j.state == crate::app::ExportState::Queued {
-                        j.state = crate::app::ExportState::Rendering;
-                        j.progress = 0.02;
+                        render_progress(ui, fraction);
+                        if matches!(state, crate::jobs::State::Finished(0)) && ui.small_button("Open exports folder").clicked()
+                            && let Some(dir) = self.workspace_dir().map(|d| crate::config::WorkspaceSettings::load(&d).exports_dir)
+                        {
+                            crate::sys::open(std::path::Path::new(&dir));
+                        }
                     }
                 });
 
@@ -543,6 +586,7 @@ impl App {
                         speed: 1.0,
                         muted: false,
                         solo: false,
+                        path: None,
                     });
                 }
                 if ui.small_button("Split").clicked()
@@ -564,6 +608,7 @@ impl App {
                             speed: c.speed,
                             muted: c.muted,
                             solo: c.solo,
+                            path: c.path.clone(),
                         });
                         self.editor_selected_clip = Some(i + 1);
                         self.editor_select_pulse = 1.0;
@@ -848,6 +893,25 @@ impl App {
                 });
         });
     }
+}
+
+/// The render card's bar: the real fraction when the tool reports one, otherwise a soft
+/// indeterminate pulse so a running render never looks stalled.
+fn render_progress(ui: &mut egui::Ui, fraction: Option<f32>) {
+    if let Some(f) = fraction {
+        ui.add(egui::ProgressBar::new(f.clamp(0.0, 1.0)).desired_height(6.0));
+        return;
+    }
+    let (rect, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 6.0), egui::Sense::hover());
+    let p = ui.painter();
+    p.rect_filled(rect, 3.0, ui.visuals().extreme_bg_color);
+    let t = ui.input(|i| i.time) as f32;
+    let span = rect.width() * 0.28;
+    let x = (t * 0.7).sin() * 0.5 + 0.5;
+    let left = rect.left() + (rect.width() - span) * x;
+    let seg = egui::Rect::from_min_size(egui::pos2(left, rect.top()), egui::vec2(span, rect.height()));
+    p.rect_filled(seg, 3.0, accent().gamma_multiply(0.85));
+    ui.ctx().request_repaint_after(std::time::Duration::from_millis(16));
 }
 
 fn format_timecode(seconds: f32) -> String {

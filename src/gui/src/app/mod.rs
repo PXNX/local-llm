@@ -147,19 +147,7 @@ pub struct App {
     editor_loop_enabled: bool,
     editor_markers: Vec<f32>,
     editor_marker_bounce: f32,
-    export_queue: Vec<ExportJob>,
-    editor_auto_export: bool,
 }
-
-#[derive(Clone, Debug)]
-pub struct ExportJob {
-    pub name: String,
-    pub state: ExportState,
-    pub progress: f32,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ExportState { Queued, Rendering, Done }
 
 #[derive(Clone, Debug)]
 pub struct EditorClip {
@@ -168,6 +156,8 @@ pub struct EditorClip {
     pub speed: f32,
     pub muted: bool,
     pub solo: bool,
+    /// The file behind the clip when it came from the media bin; a plain timeline block has none.
+    pub path: Option<PathBuf>,
 }
 
 #[derive(Default)]
@@ -253,8 +243,6 @@ impl App {
             editor_loop_enabled: false,
             editor_markers: Vec::new(),
             editor_marker_bounce: 0.0,
-            export_queue: Vec::new(),
-            editor_auto_export: true,
             mcp_servers: Vec::new(),
             mcp_name: String::new(),
             mcp_command: String::new(),
@@ -1092,12 +1080,17 @@ pub fn snap_playhead(p: f32, marks: &[f32], radius: f32) -> f32 {
     best
 }
 
-pub fn should_auto_start_export(has_rendering: bool, has_queued: bool, enabled: bool) -> bool {
-    enabled && !has_rendering && has_queued
-}
-
-pub fn next_export_state(s: ExportState) -> ExportState {
-    match s { ExportState::Queued => ExportState::Rendering, ExportState::Rendering => ExportState::Done, ExportState::Done => ExportState::Done }
+/// Arguments for the timeline export: every clip file in order, re-encoded, into `out`.
+pub fn timeline_export_args(clips: &[PathBuf], out: &std::path::Path) -> Vec<String> {
+    let mut args = Vec::new();
+    for c in clips {
+        args.push("--input".to_string());
+        args.push(c.display().to_string());
+    }
+    args.push("--reencode".to_string());
+    args.push("--out".to_string());
+    args.push(out.display().to_string());
+    args
 }
 
 const MAX_RECENT: usize = 20;
