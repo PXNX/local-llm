@@ -1273,6 +1273,32 @@ pub fn snap_playhead(p: f32, marks: &[f32], radius: f32) -> f32 {
     best
 }
 
+/// A crossfade between two adjacent timeline clips.
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct Transition {
+    /// Index of the clip before the fade.
+    pub after: usize,
+    pub seconds: f32,
+}
+
+/// Start offset and length of every clip once the crossfades overlap them, plus the total
+/// duration. A fade is clamped to half of both neighbouring clips, so it can never swallow one.
+pub fn timeline_spans(clips: &[EditorClip], transitions: &[Transition]) -> (Vec<(f32, f32)>, f32) {
+    let mut spans = Vec::with_capacity(clips.len());
+    let mut start = 0.0f32;
+    for (i, c) in clips.iter().enumerate() {
+        let len = c.seconds.max(0.5);
+        spans.push((start, len));
+        start += len;
+        if let Some(t) = transitions.iter().find(|t| t.after == i) {
+            let next = clips.get(i + 1).map(|n| n.seconds.max(0.5)).unwrap_or(0.0);
+            let overlap = t.seconds.max(0.0).min(len * 0.5).min(next * 0.5);
+            start -= overlap;
+        }
+    }
+    (spans, start)
+}
+
 /// Max width of the monitor's proxy frames: small when the preview proxy preference is on.
 pub fn proxy_max_width(preview_proxy: bool) -> u32 {
     if preview_proxy { 480 } else { 0 }

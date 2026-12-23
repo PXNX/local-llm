@@ -108,6 +108,25 @@ fn the_editor_timeline_round_trips_in_config() {
 }
 
 #[test]
+fn crossfades_overlap_clips_and_shorten_the_timeline() {
+    use crate::app::{EditorClip, Transition, timeline_spans};
+    let clip = |s: f32| EditorClip { name: "c".into(), seconds: s, speed: 1.0, muted: false, solo: false, path: None };
+    let clips = vec![clip(4.0), clip(6.0), clip(2.0)];
+    let (spans, total) = timeline_spans(&clips, &[]);
+    assert_eq!(spans, vec![(0.0, 4.0), (4.0, 6.0), (10.0, 2.0)]);
+    assert_eq!(total, 12.0);
+    let (spans, total) = timeline_spans(&clips, &[Transition { after: 0, seconds: 1.0 }]);
+    assert_eq!(spans[1].0, 3.0);
+    assert_eq!(total, 11.0);
+    // a fade longer than half of either clip is clamped, and one after the last clip does nothing
+    let (spans, _) = timeline_spans(&clips, &[Transition { after: 0, seconds: 99.0 }]);
+    assert_eq!(spans[1].0, 2.0);
+    let (spans, total) = timeline_spans(&clips, &[Transition { after: 2, seconds: 1.0 }]);
+    assert_eq!(spans, vec![(0.0, 4.0), (4.0, 6.0), (10.0, 2.0)]);
+    assert_eq!(total, 12.0);
+}
+
+#[test]
 fn the_proxy_size_follows_the_preference() {
     use crate::app::proxy_max_width;
     assert_eq!(proxy_max_width(false), 0, "full resolution by default");
