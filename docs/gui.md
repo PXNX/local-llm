@@ -2,6 +2,18 @@
 
 The GUI (`src/`, Rust/egui) is the main control surface for flows, models, queue, and coding tools.
 
+## Screenshots
+
+All captures are from v0.19.0, dark theme; the full-size PNGs are in [`screenshots/`](screenshots/).
+
+| | |
+|---|---|
+| <img src="screenshots/home.png" width="580" alt="Home"> | <img src="screenshots/studio.png" width="580" alt="Studio"> |
+| <img src="screenshots/editor.png" width="580" alt="Video editor with a crossfade"> | <img src="screenshots/editor-preview.png" width="580" alt="Video editor with real media"> |
+| <img src="screenshots/models.png" width="580" alt="Models"> | <img src="screenshots/coding.png" width="580" alt="Coding"> |
+| <img src="screenshots/docs.png" width="580" alt="Docs / Guides"> | <img src="screenshots/preferences.png" width="580" alt="Preferences / Setup"> |
+| <img src="screenshots/tour.png" width="580" alt="Guided tour"> | |
+
 ## Key pages
 
 - **Start**: setup checklist, environment status, quick fixes.

@@ -2,6 +2,18 @@
 
 Hardware: RTX 2060 Laptop (6 GB VRAM), 16 GB RAM, i7-10750H. Hardware benchmarks and deployment guidance: https://llmdev.guide/
 
+## Screenshots
+
+One window for the whole studio (v0.19.0, dark theme):
+
+| | |
+|---|---|
+| <img src="docs/screenshots/home.png" width="580" alt="Home"><br><sub>**Home** - quick start, featured workflows and system status</sub> | <img src="docs/screenshots/studio.png" width="580" alt="Studio"><br><sub>**Studio** - every flow by category, searchable</sub> |
+| <img src="docs/screenshots/editor.png" width="580" alt="Video editor"><br><sub>**Video editor** - timeline with a crossfade, markers and live meters</sub> | <img src="docs/screenshots/models.png" width="580" alt="Models"><br><sub>**Models** - one models folder: downloads, storage, processes</sub> |
+| <img src="docs/screenshots/coding.png" width="580" alt="Coding"><br><sub>**Coding** - local models for T3 Code, OpenCode and Pi, plus the llama.cpp router</sub> | <img src="docs/screenshots/docs.png" width="580" alt="Docs"><br><sub>**Docs / Guides** - the docs embedded in the app</sub> |
+
+More pages (Preferences, the guided tour, the editor with real media) are in the [GUI guide](docs/gui.md).
+
 ## Setup (fresh clone)
 Requires Windows 10/11, [Git for Windows](https://git-scm.com/download/win) and winget.
 ```bat
