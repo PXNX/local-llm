@@ -1300,6 +1300,22 @@ pub fn xfade_offsets(durations: &[f32], seconds: f32) -> Vec<f32> {
     offsets
 }
 
+/// The `xfade` video chain for clips of the given lengths, ending in `[v]`.
+pub fn xfade_chain(durations: &[f32], seconds: f32) -> Option<String> {
+    let offsets = xfade_offsets(durations, seconds);
+    if offsets.is_empty() {
+        return None;
+    }
+    let mut parts = Vec::new();
+    let mut prev = "[v0]".to_string();
+    for (i, offset) in offsets.iter().enumerate() {
+        let out = if i + 1 == offsets.len() { "[v]".to_string() } else { format!("[vx{}]", i + 1) };
+        parts.push(format!("{prev}[v{}]xfade=transition=fade:duration={seconds}:offset={offset}{out}", i + 1));
+        prev = out;
+    }
+    Some(parts.join(";"))
+}
+
 /// Start offset and length of every clip once the crossfades overlap them, plus the total
 /// duration. A fade is clamped to half of both neighbouring clips, so it can never swallow one.
 pub fn timeline_spans(clips: &[EditorClip], transitions: &[Transition]) -> (Vec<(f32, f32)>, f32) {

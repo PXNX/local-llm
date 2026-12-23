@@ -110,6 +110,20 @@ fn the_editor_timeline_round_trips_in_config() {
 }
 
 #[test]
+fn xfade_chain_links_the_clips_in_order() {
+    use crate::app::xfade_chain;
+    assert_eq!(xfade_chain(&[4.0], 1.0), None);
+    assert_eq!(
+        xfade_chain(&[4.0, 6.0], 1.0).unwrap(),
+        "[v0][v1]xfade=transition=fade:duration=1:offset=3[v]"
+    );
+    assert_eq!(
+        xfade_chain(&[4.0, 6.0, 2.0], 1.0).unwrap(),
+        "[v0][v1]xfade=transition=fade:duration=1:offset=3[vx1];[vx1][v2]xfade=transition=fade:duration=1:offset=8[v]"
+    );
+}
+
+#[test]
 fn xfade_offsets_follow_the_shortened_timeline() {
     use crate::app::{Transition, xfade_offsets};
     assert!(xfade_offsets(&[4.0], 1.0).is_empty(), "one clip has nothing to fade");
