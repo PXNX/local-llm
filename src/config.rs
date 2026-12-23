@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::flows::{FlowId, Forms};
 
-#[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub enum Page {
     /// browse workflows by category
     Studio,
@@ -22,7 +22,7 @@ pub enum Page {
     Preferences,
     /// architecture notes and a guide for every tool
     Docs,
-    /// the skippable guided tour
+    /// the interactive tutorials hub and their overlay
     Tour,
     /// overview: quick start + status; also where an unknown saved page lands
     #[serde(other)]
@@ -88,9 +88,13 @@ pub struct Config {
     /// The editor timeline, kept between runs.
     #[serde(default)]
     pub editor_timeline: Vec<crate::app::EditorClip>,
-    /// The guided tour was finished or skipped.
+    /// The guided tour was finished or skipped (kept for old configs; synced with
+    /// `tutorials_done` when the basics tutorial ends).
     #[serde(default)]
     pub tour_done: bool,
+    /// Tutorials already finished or skipped, by id.
+    #[serde(default)]
+    pub tutorials_done: Vec<String>,
     /// Crossfades between timeline clips.
     #[serde(default)]
     pub editor_transitions: Vec<crate::app::Transition>,
@@ -281,6 +285,7 @@ impl Default for Config {
             models_tab: String::new(),
             editor_timeline: Vec::new(),
             tour_done: false,
+            tutorials_done: Vec::new(),
             editor_transitions: Vec::new(),
             editor_texts: Vec::new(),
         }

@@ -25,6 +25,7 @@ fn every_page_renders_headless() {
     let cfg = dir.join("config.json");
     let mut seed = serde_json::json!({
         "page": "Home",
+        "tour_done": true,
         "editor_timeline": [
             { "name": "a.mp4", "seconds": 4.0, "speed": 1.0, "muted": false, "solo": false, "path": null },
             { "name": "b.mp4", "seconds": 6.0, "speed": 1.0, "muted": false, "solo": false, "path": null }
@@ -57,6 +58,7 @@ fn every_page_renders_headless() {
         Page::Settings,
         Page::Preferences,
         Page::Docs,
+        Page::Tour,
         Page::Coding,
     ];
     pages.extend(FlowId::ALL.iter().map(|id| Page::Flow(*id)));
@@ -123,6 +125,21 @@ fn every_page_renders_headless() {
     harness.get_by_label("Razor").click_accesskit();
     harness.run_steps(2);
     assert!(harness.state().razor_enabled(), "clicking Razor turns the tool on");
+
+    // Interactive tutorials: starting one draws the coach-mark overlay, Enter moves on and
+    // skipping marks it done.
+    harness.state_mut().select(Page::Tour);
+    harness.run_steps(3);
+    harness.state_mut().start_tutorial(0);
+    harness.run_steps(6);
+    assert_eq!(harness.state().tutorial_running(), Some(("basics", 0)), "the basics tutorial runs");
+    harness.key_press(egui::Key::Enter);
+    harness.run_steps(4);
+    assert_eq!(harness.state().tutorial_running(), Some(("basics", 1)), "Enter goes to the next step");
+    harness.state_mut().skip_tutorial();
+    harness.run_steps(2);
+    assert!(harness.state().tutorial_running().is_none(), "skip closes the overlay");
+    assert!(harness.state().tutorial_done("basics"), "skip is remembered");
 
     // A project file (the JSON the editor MCP edits) opens through the public API: clips and
     // crossfades land on the timeline, texts and exports are counted in the project summary.

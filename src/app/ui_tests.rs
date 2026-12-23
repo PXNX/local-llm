@@ -376,21 +376,6 @@ fn crossfades_overlap_clips_and_shorten_the_timeline() {
 }
 
 #[test]
-fn the_tour_has_steps_and_stays_in_range() {
-    use crate::app::tour::{STEPS, Step};
-    assert!(!STEPS.is_empty());
-    for s in STEPS {
-        assert!(!s.title.is_empty() && !s.body.is_empty() && !s.tip.is_empty());
-    }
-    assert_eq!(Step::next(0), 1);
-    assert_eq!(Step::next(STEPS.len() - 1), STEPS.len() - 1, "stops at the end");
-    assert_eq!(Step::back(0), 0);
-    assert_eq!(Step::back(2), 1);
-    assert!((Step::progress(0) - 1.0 / STEPS.len() as f32).abs() < 1e-6);
-    assert_eq!(Step::progress(STEPS.len() - 1), 1.0);
-}
-
-#[test]
 fn the_proxy_size_follows_the_preference() {
     use crate::app::proxy_max_width;
     assert_eq!(proxy_max_width(false), 0, "full resolution by default");

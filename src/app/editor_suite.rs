@@ -3,6 +3,7 @@ use std::time::Instant;
 use eframe::egui;
 use egui::RichText;
 
+use super::tutorial::Area;
 use super::App;
 use crate::flows::FlowId;
 use crate::icons;
@@ -283,24 +284,28 @@ impl App {
         let gap_left = egui::Frame::new().inner_margin(egui::Margin { left: 8, right: 0, top: 0, bottom: 0 }).fill(egui::Color32::TRANSPARENT);
         let gap_top = egui::Frame::new().inner_margin(egui::Margin { left: 0, right: 0, top: 8, bottom: 0 }).fill(egui::Color32::TRANSPARENT);
 
-        egui::Panel::bottom("studio_timeline_panel")
+        let timeline = egui::Panel::bottom("studio_timeline_panel")
             .resizable(false)
             .exact_size(timeline_h)
             .frame(gap_top)
             .show(ui, |ui| self.studio_timeline(ui, ui.available_height(), total));
-        egui::Panel::left("studio_media_panel")
+        self.tutorial_rects.insert(Area::Timeline, timeline.response.rect);
+        let media = egui::Panel::left("studio_media_panel")
             .resizable(false)
             .exact_size(left_w)
             .frame(gap_right)
             .show(ui, |ui| self.studio_media_bin(ui, ui.available_height()));
-        egui::Panel::right("studio_inspector_panel")
+        self.tutorial_rects.insert(Area::MediaBin, media.response.rect);
+        let inspector = egui::Panel::right("studio_inspector_panel")
             .resizable(false)
             .exact_size(right_w)
             .frame(gap_left)
             .show(ui, |ui| self.studio_inspector(ui, ui.available_height(), total));
-        egui::CentralPanel::default()
+        self.tutorial_rects.insert(Area::Inspector, inspector.response.rect);
+        let monitor = egui::CentralPanel::default()
             .frame(panel_frame)
             .show(ui, |ui| self.studio_monitor(ui, ui.available_height(), total));
+        self.tutorial_rects.insert(Area::Monitor, monitor.response.rect);
     }
 
     /// Title, workspace and the three editing modes, always in one compact bar.
@@ -1105,6 +1110,7 @@ impl App {
                         egui::pos2(rect.left(), rect.bottom() - TEXT_LANE_H - 2.0),
                         egui::pos2(rect.right(), rect.bottom() - 2.0),
                     );
+                    self.tutorial_rects.insert(Area::TextLane, text_lane);
                     let strip_bottom = text_lane.top() - 4.0;
                     let pointer = resp.hover_pos().or_else(|| resp.interact_pointer_pos());
                     let text_rects: Vec<(usize, egui::Rect)> = self
@@ -1138,6 +1144,9 @@ impl App {
                             })
                         })
                         .collect();
+                    if let Some((_, band)) = band_rects.first() {
+                        self.tutorial_rects.insert(Area::Crossfade, *band);
+                    }
                     let band_hit = pointer.and_then(|p| band_rects.iter().find(|(_, r)| r.contains(p)).map(|(i, _)| *i));
 
                     // Ruler.

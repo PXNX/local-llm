@@ -7,7 +7,7 @@ mod preferences;
 mod coding_page;
 mod docs_page;
 mod queue_page;
-mod tour;
+mod tutorial;
 mod settings_page;
 mod setup;
 #[cfg(test)]
@@ -146,8 +146,12 @@ pub struct App {
     models_filter: String,
     /// Which section of the Models page is shown.
     models_tab: models_page::ModelsTab,
-    /// Current step of the guided tour.
-    tour_step: usize,
+    /// The running interactive tutorial (if any) and its animated spotlight.
+    tutorial: Option<tutorial::TutorialRun>,
+    /// Sidebar row rects of this frame, for the tutorial spotlight.
+    nav_rects: HashMap<Page, egui::Rect>,
+    /// Named page regions of this frame, for the tutorial spotlight.
+    tutorial_rects: HashMap<tutorial::Area, egui::Rect>,
     /// The guide open on the Docs page and the search over all of them.
     docs_selected: Option<String>,
     docs_search: String,
@@ -295,11 +299,7 @@ pub enum FreeModels {
 
 impl App {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
-        let mut cfg = Config::load();
-        // First run: show the tour once, it can be skipped at any step.
-        if !cfg.tour_done && cfg.page == Page::Home {
-            cfg.page = Page::Tour;
-        }
+        let cfg = Config::load();
         egui_extras::install_image_loaders(&cc.egui_ctx);
         crate::fonts::install(&cc.egui_ctx);
         crate::theme::install(&cc.egui_ctx, if cfg.dark { theme::Mode::Dark } else { theme::Mode::Light });
@@ -329,7 +329,9 @@ impl App {
             confirm_delete_model: None,
             models_filter: String::new(),
             models_tab: models_page::ModelsTab::from_key(&cfg.models_tab),
-            tour_step: 0,
+            tutorial: None,
+            nav_rects: HashMap::new(),
+            tutorial_rects: HashMap::new(),
             docs_selected: None,
             docs_search: String::new(),
             models_flow_pick: FlowId::Img2Video,
@@ -482,6 +484,12 @@ impl App {
                 Ok(()) => app.select(Page::EditorSuite),
                 Err(e) => app.notify(e, true),
             }
+        }
+        // Tutorial hook for captures, else the first run walks through the basics once.
+        if let Some((index, step)) = tutorial::demo_tutorial() {
+            app.start_tutorial_at(index, step);
+        } else if let Some(index) = tutorial::first_run_tutorial(app.cfg.tour_done, &app.cfg.tutorials_done, app.cfg.page) {
+            app.start_tutorial(index);
         }
         app
     }
@@ -1027,10 +1035,12 @@ impl App {
             (icons::DATABASE, "Models", Page::Models),
             (icons::COG, "Preferences / Setup", Page::Preferences),
             (icons::BOOK_OPEN_PAGE_VARIANT, "Docs / Guides", Page::Docs),
-            (icons::HELP_CIRCLE_OUTLINE, "Guided tour", Page::Tour),
+            (icons::HELP_CIRCLE_OUTLINE, "Tutorials", Page::Tour),
             (icons::ROBOT, "Coding / LLM", Page::Coding),
         ] {
-            if Self::nav_row(ui, icon, label, self.cfg.page == page, false).clicked() {
+            let row = Self::nav_row(ui, icon, label, self.cfg.page == page, false);
+            self.nav_rects.insert(page, row.rect);
+            if row.clicked() {
                 clicked = Some(page);
             }
         }
@@ -1911,6 +1921,9 @@ pub fn status_text(s: &Status) -> (icons::Icon, String, Color32) {
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         self.tick();
+        // The tutorial spotlight resolves targets recorded during this frame.
+        self.nav_rects.clear();
+        self.tutorial_rects.clear();
         self.drive_shot_seq(ui.ctx());
         self.pump_queue();
         self.anim.tick_and_paint(ui.ctx());
@@ -1959,7 +1972,7 @@ impl eframe::App for App {
                 Page::EditorSuite => self.editor_suite_screen(ui),
                 Page::Preferences => self.preferences_page(ui),
                 Page::Docs => self.docs_page(ui),
-                Page::Tour => self.tour_page(ui),
+                Page::Tour => self.tutorial_page(ui),
                 Page::Flow(id) => self.flow_page(ui, id),
                 Page::Queue => self.queue_page(ui),
                 Page::Coding => self.coding_page(ui),
@@ -1971,6 +1984,8 @@ impl eframe::App for App {
             let ctx = ui.ctx().clone();
             self.notice_ui(&ctx);
         }
+        // The coach marks sit above the page but under dialogs.
+        self.tutorial_overlay(ui.ctx());
         if let Some(id) = self.prompt {
             let ctx = ui.ctx().clone();
             self.setup_dialog(&ctx, id);
