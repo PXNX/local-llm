@@ -67,6 +67,22 @@ same code the product runs. The pages are the `Page` enum in `src/gui/src/config
 Flow forms live in `src/gui/src/flows/`, one module per flow plus `mod.rs` (the `Flow` trait,
 `FlowId`, `Forms`, `Needs`). Their last state is saved in the general settings file.
 
+## What ships in the exe
+
+The GUI binary is self-contained for everything that does not need the checkout:
+
+- **Docs** - every markdown file under `docs/` is embedded by `src/gui/build.rs` and shown on the
+  Docs / Guides page (`docs.rs`, `markdown.rs`); each flow page links to its own guide.
+- **Model catalog** - `models.json` is embedded and used when the checkout has no copy
+  (`models/mod.rs`).
+- **Icon and fonts** - the app icon is compiled in and the fonts are installed at startup.
+- **Mock services** - `local-llm-mock` is linked in and started in-process with `MOCK_MODE=1`.
+
+Python workflow scripts are not embedded: they run with ComfyUI's embedded Python and import
+`common/` modules, model files and assets from the checkout, so the checkout is their home. The
+release artifact ships `local-llm.exe` and `local-llm-tools.exe` together, because the Rust flows
+call the tools binary.
+
 ## Rust workspace (`src/`)
 
 | Crate | Package | Path | Role |

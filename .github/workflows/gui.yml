@@ -56,18 +56,21 @@ jobs:
         run: cargo test --release --locked -p local-llm-gui
 
       - name: Build
-        run: cargo build --release --locked -p local-llm-gui
+        run: cargo build --release --locked -p local-llm-gui -p local-llm-tools
 
       - name: Package
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
           Copy-Item target/release/local-llm.exe dist/local-llm.exe
+          Copy-Item target/release/local-llm-tools.exe dist/local-llm-tools.exe
 
       - uses: actions/upload-artifact@v5
         with:
           name: local-llm-windows-x64
-          path: src/dist/local-llm.exe
+          path: |
+            src/dist/local-llm.exe
+            src/dist/local-llm-tools.exe
 
       - name: Release
         if: steps.version.outputs.release == 'true'
@@ -75,7 +78,9 @@ jobs:
         with:
           tag_name: ${{ steps.version.outputs.tag }}
           target_commitish: ${{ github.sha }}
-          files: src/dist/local-llm.exe
+          files: |
+            src/dist/local-llm.exe
+            src/dist/local-llm-tools.exe
           body_path: docs/releases/${{ steps.version.outputs.tag }}.md
           generate_release_notes: false
           prerelease: ${{ contains(steps.version.outputs.tag, '-') }}
