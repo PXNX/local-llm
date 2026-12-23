@@ -1156,6 +1156,15 @@ pub fn snap_playhead(p: f32, marks: &[f32], radius: f32) -> f32 {
     best
 }
 
+/// Advances the playhead fraction in real time: `dt` seconds at `rate` over a `total`-second
+/// timeline, so playback takes as long as the sequence no matter the frame rate.
+pub fn advance_playhead(playhead: f32, dt: f32, rate: f32, total: f32) -> f32 {
+    if total <= 0.0 {
+        return playhead;
+    }
+    (playhead + dt * rate.clamp(0.25, 4.0) / total).min(1.0)
+}
+
 /// Assistant plan for the current timeline: a step per clip, the audio balance when
 /// mute/solo is used, captions for long cuts, crossfades between clips and the export.
 pub fn plan_from_timeline(clips: &[EditorClip], total_seconds: f32) -> Vec<String> {

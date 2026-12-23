@@ -108,6 +108,20 @@ fn the_editor_timeline_round_trips_in_config() {
 }
 
 #[test]
+fn the_playhead_moves_in_real_time() {
+    use crate::app::advance_playhead;
+    // 10 s timeline at 1x: half a second of wall time is 5% of the sequence
+    assert!((advance_playhead(0.0, 0.5, 1.0, 10.0) - 0.05).abs() < 1e-6);
+    // 2x is twice as fast, a longer timeline moves slower
+    assert!((advance_playhead(0.0, 0.5, 2.0, 10.0) - 0.10).abs() < 1e-6);
+    assert!((advance_playhead(0.0, 0.5, 1.0, 20.0) - 0.025).abs() < 1e-6);
+    // never past the end, never backwards for an empty timeline, rate is clamped
+    assert_eq!(advance_playhead(0.99, 5.0, 1.0, 1.0), 1.0);
+    assert_eq!(advance_playhead(0.3, 0.5, 1.0, 0.0), 0.3);
+    assert_eq!(advance_playhead(0.0, 1.0, 100.0, 1.0), 1.0);
+}
+
+#[test]
 fn the_ai_plan_follows_the_timeline() {
     use crate::app::{EditorClip, plan_from_timeline};
     let clip = |name: &str, path: bool, muted: bool| EditorClip {

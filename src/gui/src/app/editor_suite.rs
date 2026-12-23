@@ -94,8 +94,8 @@ impl App {
         // Playback physics: the playhead is a spring chasing its target, so play, scrubs and jumps
         // all settle with the same little overshoot.
         if self.editor_playing {
-            let rate = self.editor_playback_rate.clamp(0.25, 4.0);
-            self.editor_playhead_target = (self.editor_playhead_target + dt * 0.03 * rate).min(1.0);
+            let rate = self.editor_playback_rate;
+            self.editor_playhead_target = crate::app::advance_playhead(self.editor_playhead_target, dt, rate, total);
             if self.editor_loop_enabled && self.editor_playhead_target >= self.editor_loop_out {
                 self.editor_playhead_target = self.editor_loop_in;
                 self.editor_playhead = self.editor_loop_in;
