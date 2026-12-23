@@ -8,9 +8,9 @@ name: GUI
 on:
   push:
     branches: [main]
-    paths: ["src/gui/**", "src/tools/**", "models.json", ".github/workflows/gui.yml"]
+    paths: ["src/**", "models.json", ".github/workflows/gui.yml"]
   pull_request:
-    paths: ["src/gui/**", "src/tools/**", "models.json", ".github/workflows/gui.yml"]
+    paths: ["src/**", "models.json", ".github/workflows/gui.yml"]
   workflow_dispatch:
 
 permissions:
