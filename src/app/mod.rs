@@ -1313,6 +1313,52 @@ pub struct Transition {
     pub seconds: f32,
 }
 
+/// The editor project file view of the current timeline. `solo` is a GUI-only monitoring flag and
+/// is not part of the project format; the transition list is written in timeline order.
+pub fn project_from_timeline(clips: &[EditorClip], transitions: &[Transition]) -> local_llm_media::editor::EditorProject {
+    let mut fades: Vec<local_llm_media::editor::Transition> =
+        transitions.iter().map(|t| local_llm_media::editor::Transition { after: t.after, seconds: t.seconds }).collect();
+    fades.sort_by_key(|t| t.after);
+    fades.dedup_by_key(|t| t.after);
+    local_llm_media::editor::EditorProject {
+        clips: clips
+            .iter()
+            .map(|c| local_llm_media::editor::Clip {
+                path: c.path.clone().unwrap_or_default(),
+                name: c.name.clone(),
+                seconds: c.seconds,
+                speed: c.speed,
+                muted: c.muted,
+            })
+            .collect(),
+        transitions: fades,
+        ..Default::default()
+    }
+}
+
+/// The timeline view of a project file. Text overlays and the export log stay in the project:
+/// the timeline has no lanes for them yet. Placeholder clips have no path.
+pub fn timeline_from_project(project: &local_llm_media::editor::EditorProject) -> (Vec<EditorClip>, Vec<Transition>) {
+    let clips = project
+        .clips
+        .iter()
+        .map(|c| EditorClip {
+            name: if c.name.is_empty() {
+                c.path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "Clip".into())
+            } else {
+                c.name.clone()
+            },
+            seconds: c.seconds,
+            speed: c.speed,
+            muted: c.muted,
+            solo: false,
+            path: (!c.path.as_os_str().is_empty()).then(|| c.path.clone()),
+        })
+        .collect();
+    let transitions = project.transitions.iter().map(|t| Transition { after: t.after, seconds: t.seconds }).collect();
+    (clips, transitions)
+}
+
 /// One step of the spring behind a crossfade handle: it chases `target`, clamped to
 /// `[0, max]` (half of the shorter neighbouring clip), and returns the new length and velocity.
 pub fn crossfade_handle_step(seconds: f32, vel: f32, target: f32, max: f32, dt: f32) -> (f32, f32) {

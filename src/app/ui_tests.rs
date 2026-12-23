@@ -110,6 +110,37 @@ fn the_editor_timeline_round_trips_in_config() {
 }
 
 #[test]
+fn the_timeline_maps_to_the_editor_project_and_back() {
+    use crate::app::{EditorClip, Transition, project_from_timeline, timeline_from_project};
+    use std::path::PathBuf;
+    let clips = vec![
+        EditorClip { name: "a.mp4".into(), seconds: 4.0, speed: 1.5, muted: true, solo: true, path: Some(PathBuf::from("C:/ws/a.mp4")) },
+        EditorClip { name: "Clip 2".into(), seconds: 5.0, speed: 1.0, muted: false, solo: false, path: None },
+    ];
+    let transitions = vec![Transition { after: 0, seconds: 0.5 }];
+    let project = project_from_timeline(&clips, &transitions);
+    assert_eq!(project.version, local_llm_media::editor::VERSION);
+    assert_eq!(project.clips.len(), 2);
+    assert_eq!(project.clips[0].path, PathBuf::from("C:/ws/a.mp4"));
+    assert_eq!(project.clips[0].speed, 1.5);
+    assert!(project.clips[0].muted);
+    assert!(project.clips[1].path.as_os_str().is_empty(), "a placeholder has no path");
+    assert_eq!(project.transitions, [local_llm_media::editor::Transition { after: 0, seconds: 0.5 }]);
+
+    let (back, back_transitions) = timeline_from_project(&project);
+    assert_eq!(back[0], EditorClip { solo: false, ..clips[0].clone() }, "solo is not in the project format");
+    assert_eq!(back[1].path, None);
+    assert_eq!(back_transitions, transitions);
+
+    // A project written outside the GUI (the MCP service) loads with defaults filled in.
+    let partial: local_llm_media::editor::EditorProject = serde_json::from_str(r#"{"clips":[{"path":"x.mp4"}]}"#).unwrap();
+    let (clips, transitions) = timeline_from_project(&partial);
+    assert_eq!(clips[0].name, "x.mp4");
+    assert_eq!(clips[0].seconds, 5.0);
+    assert!(transitions.is_empty());
+}
+
+#[test]
 fn xfade_chain_links_the_clips_in_order() {
     use crate::app::xfade_chain;
     assert_eq!(xfade_chain(&[4.0], 1.0), None);
