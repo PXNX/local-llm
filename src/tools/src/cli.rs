@@ -182,6 +182,44 @@ impl From<Slideshow> for local_llm_media::slideshow::Options {
 }
 
 #[derive(ClapArgs, Debug, Clone)]
+pub struct Adjust {
+    #[arg(long)]
+    pub input: PathBuf,
+    /// -1..1
+    #[arg(long, default_value_t = 0.0)]
+    pub brightness: f32,
+    /// 0..3
+    #[arg(long, default_value_t = 1.0)]
+    pub contrast: f32,
+    /// 0..3
+    #[arg(long, default_value_t = 1.0)]
+    pub saturation: f32,
+    /// 0.1..10
+    #[arg(long, default_value_t = 1.0)]
+    pub gamma: f32,
+    #[arg(long)]
+    pub vignette: bool,
+    #[arg(long)]
+    pub grayscale: bool,
+    #[arg(long = "fade-in", default_value_t = 0.0)]
+    pub fade_in: f32,
+    #[arg(long = "fade-out", default_value_t = 0.0)]
+    pub fade_out: f32,
+    /// Needed for fade-out; probed from the input when 0
+    #[arg(long, default_value_t = 0.0)]
+    pub duration: f64,
+    /// Output folder
+    #[arg(long)]
+    pub out: Option<PathBuf>,
+}
+
+impl From<Adjust> for local_llm_media::adjust::Options {
+    fn from(a: Adjust) -> Self {
+        Self { input: a.input, brightness: a.brightness, contrast: a.contrast, saturation: a.saturation, gamma: a.gamma, vignette: a.vignette, grayscale: a.grayscale, fade_in: a.fade_in, fade_out: a.fade_out, duration: a.duration, out: a.out }
+    }
+}
+
+#[derive(ClapArgs, Debug, Clone)]
 pub struct AudioMix {
     /// Main voiceover/speech audio
     #[arg(long)]

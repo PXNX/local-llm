@@ -4,6 +4,7 @@
 //! The CLI (`local-llm-tools`) and the GUI both call these functions, so a workflow behaves the
 //! same no matter where it was started from.
 
+pub mod adjust;
 pub mod assets;
 pub mod audio;
 pub mod chapters;
