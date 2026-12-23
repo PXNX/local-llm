@@ -59,6 +59,22 @@ fn every_page_renders_headless() {
         harness.run_steps(6);
     }
 
+    // The editor meters decode a real clip: add a short tone and render the editor again.
+    let tone = dir.join("tone.wav");
+    if std::process::Command::new("ffmpeg")
+        .args(["-v", "error", "-y", "-f", "lavfi", "-i", "sine=frequency=440:duration=1"])
+        .arg(&tone)
+        .status()
+        .is_ok_and(|s| s.success())
+    {
+        harness.state_mut().add_asset_clip(tone);
+        harness.state_mut().select(Page::EditorSuite);
+        harness.run_steps(3);
+        let levels = harness.state().editor_levels();
+        assert_eq!(levels.len(), 18, "one level per bar");
+        assert!(levels.iter().any(|v| *v > 0.5), "a tone is loud: {levels:?}");
+    }
+
     unsafe {
         std::env::remove_var("LOCAL_LLM_GUI_CONFIG");
         std::env::remove_var("MOCK_MODE");

@@ -601,6 +601,20 @@ impl App {
         }
     }
 
+    /// Adds a media file to the timeline and selects it (the entry point for demos and tests, so
+    /// the meters can be shown with real levels without a mouse).
+    pub fn add_asset_clip(&mut self, path: std::path::PathBuf) {
+        let name = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+        self.editor_timeline.push(EditorClip { name, seconds: 5.0, speed: 1.0, muted: false, solo: false, path: Some(path) });
+        self.editor_selected_clip = Some(self.editor_timeline.len() - 1);
+        self.editor_select_pulse = 1.0;
+    }
+
+    /// The decoded meter levels of the selected clip (empty until the editor has drawn once).
+    pub fn editor_levels(&self) -> &[f32] {
+        self.editor_levels.as_ref().map(|(_, l)| l.as_slice()).unwrap_or_default()
+    }
+
     /// Switches to a page (also the entry point for headless UI tests).
     pub fn select(&mut self, page: Page) {
         self.cfg.page = page;
