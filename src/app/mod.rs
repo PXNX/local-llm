@@ -318,6 +318,14 @@ impl App {
         // Demo/screenshot hook: open the editor with a real clip already selected.
         if let Some(path) = std::env::var_os("LOCAL_LLM_EDITOR_DEMO") {
             app.add_asset_clip(std::path::PathBuf::from(path));
+            app.select(Page::EditorSuite);
+            // Screenshot hooks: show the razor tool and a marker without a mouse.
+            if std::env::var_os("LOCAL_LLM_EDITOR_DEMO_RAZOR").is_some() {
+                app.editor_razor = true;
+            }
+            if let Some(pos) = std::env::var("LOCAL_LLM_EDITOR_DEMO_MARKER").ok().and_then(|p| p.parse::<f32>().ok()) {
+                app.editor_markers.push(pos.clamp(0.0, 1.0));
+            }
         }
         app
     }
@@ -626,6 +634,21 @@ impl App {
     /// The decoded meter levels of the selected clip (empty until the editor has drawn once).
     pub fn editor_levels(&self) -> &[f32] {
         self.editor_levels.as_ref().map(|(_, l)| l.as_slice()).unwrap_or_default()
+    }
+
+    /// Whether the razor tool is on (also the entry point for headless UI tests).
+    pub fn razor_enabled(&self) -> bool {
+        self.editor_razor
+    }
+
+    /// How many markers sit on the timeline.
+    pub fn marker_count(&self) -> usize {
+        self.editor_markers.len()
+    }
+
+    /// Duration of the selected clip in seconds, `None` when nothing is selected.
+    pub fn selected_clip_seconds(&self) -> Option<f32> {
+        self.editor_selected_clip.and_then(|i| self.editor_timeline.get(i)).map(|c| c.seconds)
     }
 
     /// Switches to a page (also the entry point for headless UI tests).

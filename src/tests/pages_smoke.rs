@@ -4,7 +4,7 @@
 //! a GPU or a window. It drives the same `App` the exe runs.
 
 use eframe::egui;
-use egui_kittest::Harness;
+use egui_kittest::{Harness, kittest::Queryable};
 use local_llm_gui::app::App;
 use local_llm_gui::config::Page;
 use local_llm_gui::flows::FlowId;
@@ -59,6 +59,17 @@ fn every_page_renders_headless() {
         harness.run_steps(6);
     }
 
+    // Drive the editor with real input: M drops one marker per frame, never two.
+    harness.state_mut().select(Page::EditorSuite);
+    harness.run_steps(3);
+    let markers = harness.state().marker_count();
+    harness.key_press(egui::Key::M);
+    harness.run_steps(2);
+    assert_eq!(harness.state().marker_count(), markers + 1, "M drops a marker at the playhead");
+    harness.key_press(egui::Key::M);
+    harness.run_steps(2);
+    assert_eq!(harness.state().marker_count(), markers + 1, "a second marker on the same frame is refused");
+
     // The editor meters decode a real clip: add a short tone and render the editor again.
     let tone = dir.join("tone.wav");
     if std::process::Command::new("ffmpeg")
@@ -73,7 +84,25 @@ fn every_page_renders_headless() {
         let levels = harness.state().editor_levels();
         assert_eq!(levels.len(), 18, "one level per bar");
         assert!(levels.iter().any(|v| *v > 0.5), "a tone is loud: {levels:?}");
+
+        // Arrow keys nudge the selected clip by exactly one frame.
+        let seconds = harness.state().selected_clip_seconds().expect("the tone clip is selected");
+        harness.key_press(egui::Key::ArrowRight);
+        harness.run_steps(2);
+        let longer = harness.state().selected_clip_seconds().unwrap();
+        assert!((longer - local_llm_gui::app::nudge_frames(seconds, 1, 30.0)).abs() < 1e-4, "ArrowRight lengthens one frame: {seconds} -> {longer}");
+        harness.key_press(egui::Key::ArrowLeft);
+        harness.run_steps(2);
+        let back = harness.state().selected_clip_seconds().unwrap();
+        assert!((back - seconds).abs() < 1e-4, "ArrowLeft shortens it back: {longer} -> {back}");
     }
+
+    // The Razor toggle in the timeline toolbar flips the tool. Pointer clicks don't register
+    // in the eframe harness, so drive it through the accessibility click action instead.
+    assert!(!harness.state().razor_enabled());
+    harness.get_by_label("Razor").click_accesskit();
+    harness.run_steps(2);
+    assert!(harness.state().razor_enabled(), "clicking Razor turns the tool on");
 
     unsafe {
         std::env::remove_var("LOCAL_LLM_GUI_CONFIG");
