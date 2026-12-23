@@ -26,14 +26,16 @@ impl Default for Options {
 
 /// Escapes text for a `drawtext` filter argument.
 fn escape_label(s: &str) -> String {
-    s.replace('\\', "\\\\").replace(':', "\\:").replace('\'', "\\'").replace('%', "\\%")
+    s.replace('\\', "\\\\").replace(':', "\\:").replace('\'', "'\\''").replace('%', "\\%")
 }
 
-/// The `filter_complex` graph for the chosen layout.
-pub fn filter(o: &Options) -> String {
+/// The `filter_complex` graph for the chosen layout. `font` is passed to drawtext when known:
+/// without a font file ffmpeg relies on fontconfig, which is not configured everywhere.
+pub fn filter(o: &Options, font: Option<&std::path::Path>) -> String {
     let (a, b) = (escape_label(&o.label_a), escape_label(&o.label_b));
     let (w, stack) = if o.mode == "vstack" { (1280, "vstack") } else { (960, "hstack") };
-    let draw = |label: &str| format!("drawtext=text='{label}':x=20:y=20:fontsize=36:fontcolor=white:box=1:boxcolor=black@0.4:boxborderw=8");
+    let font = font.map(|f| format!(":fontfile={}", crate::overlay::escape_path(f))).unwrap_or_default();
+    let draw = |label: &str| format!("drawtext=text='{label}':x=20:y=20:fontsize=36:fontcolor=white:box=1:boxcolor=black@0.4:boxborderw=8{font}");
     format!(
         "[0:v]scale={w}:-2,{d0}[v0];[1:v]scale={w}:-2,{d1}[v1];[v0][v1]{stack}=inputs=2[v]",
         d0 = draw(&a),
@@ -51,7 +53,7 @@ pub fn run(o: &Options) -> Result<PathBuf, String> {
     let out = out_dir.join(format!("compare_{}.mp4", if o.mode == "vstack" { "vstack" } else { "hstack" }));
     let mut cmd = Command::new(&ff);
     cmd.args(["-y", "-i"]).arg(&o.a).arg("-i").arg(&o.b)
-        .args(["-filter_complex", &filter(o), "-map", "[v]"]);
+        .args(["-filter_complex", &filter(o, crate::overlay::default_font().as_deref()), "-map", "[v]"]);
     match o.audio.as_str() {
         "b" => { cmd.args(["-map", "1:a?"]); }
         "none" => { cmd.arg("-an"); }
@@ -68,7 +70,7 @@ mod tests {
 
     #[test]
     fn hstack_scales_to_half_width() {
-        let f = filter(&Options::default());
+        let f = filter(&Options::default(), None);
         assert!(f.contains("scale=960:-2"));
         assert!(f.contains("hstack=inputs=2"));
         assert!(f.contains("text='A'"));
@@ -76,14 +78,20 @@ mod tests {
 
     #[test]
     fn vstack_scales_to_1280() {
-        let f = filter(&Options { mode: "vstack".into(), label_a: "Before".into(), ..Default::default() });
+        let f = filter(&Options { mode: "vstack".into(), label_a: "Before".into(), ..Default::default() }, None);
         assert!(f.contains("scale=1280:-2"));
         assert!(f.contains("vstack=inputs=2"));
         assert!(f.contains("text='Before'"));
     }
 
     #[test]
+    fn a_font_file_is_passed_to_drawtext() {
+        let f = filter(&Options::default(), Some(std::path::Path::new("C:/Windows/Fonts/segoeui.ttf")));
+        assert!(f.contains(":fontfile=C\\\\:/Windows/Fonts/segoeui.ttf"), "{f}");
+    }
+
+    #[test]
     fn escapes_drawtext_specials() {
-        assert_eq!(escape_label("a:b'c%d"), "a\\:b\\'c\\%d");
+        assert_eq!(escape_label("a:b'c%d"), "a\\:b'\\''c\\%d");
     }
 }

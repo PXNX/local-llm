@@ -75,7 +75,9 @@ fn reencode(ff: &PathBuf, o: &Options, out: &PathBuf) -> Result<(), String> {
         if has_audio(p) {
             parts.push(format!("[{i}:a]aformat=sample_rates=48000:channel_layouts=stereo[a{i}]"));
         } else {
-            parts.push(format!("anullsrc=r=48000:cl=stereo[a{i}]"));
+            // anullsrc alone is infinite: give it the clip's length or concat never ends.
+            let seconds = proc::duration(p).ok_or_else(|| format!("could not read the duration of {}", p.display()))?;
+            parts.push(format!("anullsrc=r=48000:cl=stereo:d={seconds}[a{i}]"));
         }
     }
     let concat = (0..n).map(|i| format!("[v{i}][a{i}]")).collect::<String>() + &format!("concat=n={n}:v=1:a=1[v][a]");
