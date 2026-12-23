@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import math
 
-from cartoon_lib import H, W, Pen, clamp01, mix, pop, wobble
+from cartoon_lib import H, W, Pen, clamp01, ease, mix, pop, wobble
 
 INK = "#222222"
 PAPER = "#fff8e8"
@@ -42,6 +42,33 @@ def talk_at(t: float, start: float, end: float, fade: float = 0.12) -> float:
     if t < start - fade or t > end + fade:
         return 0.0
     return clamp01(min((t - (start - fade)) / fade, ((end + fade) - t) / fade, 1.0))
+
+
+def poses(t: float, keys: list[tuple[float, dict]], ease_fn=None) -> dict:
+    """Blend a timeline of pose dicts: [(t0, {"arm_r": 0.0}), (1.2, {"arm_r": 1.0}), ...].
+
+    Every parameter is smoothed (ease in-out) between its neighbouring keys, so
+    a character glides from pose to pose instead of snapping.
+    """
+    e = ease_fn or ease
+    out: dict = {}
+    if not keys:
+        return out
+    params = {k for _at, pose in keys for k in pose}
+    for name in params:
+        stops = [(at, pose[name]) for at, pose in keys if name in pose]
+        if not stops:
+            continue
+        if t <= stops[0][0]:
+            out[name] = stops[0][1]
+            continue
+        for (a, va), (b, vb) in zip(stops, stops[1:]):
+            if a <= t < b:
+                out[name] = va + (vb - va) * e((t - a) / max(1e-6, b - a))
+                break
+        else:
+            out[name] = stops[-1][1]
+    return out
 
 
 def enter(t: float, at: float = 0.0, dur: float = 0.35) -> float:
@@ -153,6 +180,18 @@ def face(
 
 
 # ---------------------------------------------------------------- the humanoid
+# Gesture presets: extra pose on top of the call's own arm/lean arguments.
+GESTURES = {
+    "wave": lambda t: dict(arm_r=0.85 + 0.2 * math.sin(t * 10)),
+    "point": lambda t: dict(arm_r=0.9, lean=0.12),
+    "shrug": lambda t: dict(arm_l=0.75, arm_r=0.75, nod=-0.08),
+    "think": lambda t: dict(arm_r=0.1, nod=0.1, lean=-0.05),
+    "cheer": lambda t: dict(arm_l=1.0 + 0.1 * math.sin(t * 9), arm_r=1.0 + 0.1 * math.sin(t * 9 + 1)),
+    "facepalm": lambda t: dict(arm_r=0.95, nod=0.18, lean=0.1),
+    "talky": lambda t: dict(arm_r=0.3 + 0.15 * math.sin(t * 7), arm_l=0.15 + 0.1 * math.sin(t * 5 + 1)),
+}
+
+
 class Humanoid:
     """A flat, thick-outlined person. (x, y) is where the feet stand."""
 
@@ -165,10 +204,13 @@ class Humanoid:
         pants: str = "#33415c",
         glasses: bool = False,
         r: float = 44,
+        hat: str | None = None,
+        beard: bool = False,
     ):
         self.skin, self.shirt, self.hair = skin, shirt, hair
         self.hair_style, self.pants = hair_style, pants
         self.glasses, self.r = glasses, r
+        self.hat, self.beard = hat, beard
 
     def draw(
         self,
@@ -184,34 +226,60 @@ class Humanoid:
         look: tuple[float, float] = (0.0, 0.0),
         bounce: float = 0.0,
         sync: bool = False,
+        lean: float = 0.0,
+        nod: float = 0.0,
+        walk: float = 0.0,
+        gesture: str | None = None,
     ):
         r = self.r
+        if gesture in GESTURES:
+            g = GESTURES[gesture](t)
+            arm_l = g.get("arm_l", arm_l)
+            arm_r = g.get("arm_r", arm_r)
+            lean = g.get("lean", lean)
+            nod = g.get("nod", nod)
+        breath = math.sin(t * 2.1) * r * 0.015
         y -= abs(math.sin(t * 6)) * bounce
-        head_cy = y - r * 5.6
+        y += math.sin(t * 1.7 + x * 0.01) * r * 0.03 - breath  # idle sway + breathing
+        head_cy = y - r * 5.6 + nod * r * 0.8 + breath + math.sin(t * 11) * talk * r * 0.05
+        hx = x + lean * r * 0.9
         lw = max(2, r * 0.09)
+        stride = math.sin(t * 9.0) * walk
 
         # feet
         for side in (-1, 1):
-            p.ellipse((x + side * r * 0.5 - r * 0.34, y - r * 0.18, x + side * r * 0.5 + r * 0.34, y + r * 0.12), fill=INK)
+            fx = x + side * r * 0.5 + stride * side * r * 0.55
+            fy = y - r * 0.18 - max(0.0, stride * side) * r * 0.3
+            p.ellipse((fx - r * 0.34, fy, fx + r * 0.34, fy + r * 0.3), fill=INK)
         # legs
         for side in (-1, 1):
-            p.line([(x + side * r * 0.32, y - r * 2.2), (x + side * r * 0.5, y - r * 0.1)], fill=self.pants, width=int(r * 0.34))
-            p.line([(x + side * r * 0.32, y - r * 2.2), (x + side * r * 0.5, y - r * 0.1)], fill=INK, width=max(2, int(r * 0.06)))
+            fx = x + side * r * 0.5 + stride * side * r * 0.55
+            fy = y - r * 0.1 - max(0.0, stride * side) * r * 0.3
+            for fill, width in ((self.pants, int(r * 0.34)), (INK, max(2, int(r * 0.06)))):
+                p.line([(x + side * r * 0.32, y - r * 2.2), (fx, fy)], fill=fill, width=width)
 
         # arms (behind the torso), thick lines with round hands
         for side, swing in ((-1, arm_l), (1, arm_r)):
-            sx, sy = x + side * r * 0.95, y - r * 3.3
-            hx = sx + side * r * 0.75
+            sx, sy = x + side * r * 0.95 + lean * r * 0.3, y - r * 3.3
+            hxand = sx + side * r * 0.75
             hy = sy + r * 1.35 - swing * r * 1.6
-            p.line([(sx, sy), (hx, hy)], fill=self.skin, width=int(r * 0.3))
-            p.line([(sx, sy), (hx, hy)], fill=INK, width=max(2, int(r * 0.05)))
-            p.circle(hx, hy, r * 0.19, fill=self.skin, outline=INK, width=lw)
+            p.line([(sx, sy), (hxand, hy)], fill=self.skin, width=int(r * 0.3))
+            p.line([(sx, sy), (hxand, hy)], fill=INK, width=max(2, int(r * 0.05)))
+            p.circle(hxand, hy, r * 0.19, fill=self.skin, outline=INK, width=lw)
 
-        # torso
-        p.rect((x - r * 1.1, y - r * 4.4, x + r * 1.1, y - r * 1.9), fill=self.shirt, outline=INK, width=lw, radius=r * 0.45)
+        # torso (leans half as far as the head)
+        tx = lean * r * 0.35
+        p.rect((x - r * 1.1 + tx, y - r * 4.4, x + r * 1.1 + tx, y - r * 1.9), fill=self.shirt, outline=INK, width=lw, radius=r * 0.45)
 
-        # neck
-        p.rect((x - r * 0.24, head_cy + r * 0.7, x + r * 0.24, y - r * 4.05), fill=self.skin, outline=INK, width=lw)
+        # neck: a slanted quad from the torso up to the (leaning) head
+        nw = r * 0.24
+        p.poly(
+            [(x - nw, y - r * 4.05), (x + nw, y - r * 4.05), (hx + nw, head_cy + r * 0.7), (hx - nw, head_cy + r * 0.7)],
+            fill=self.skin, outline=INK, width=lw,
+        )
+
+        # from here on the head owns the x: it leans
+        x = hx
 
         # head
         p.ellipse((x - r * 1.02, head_cy - r, x + r * 1.02, head_cy + r), fill=self.skin, outline=INK, width=lw)
@@ -223,6 +291,12 @@ class Humanoid:
         hs = self.hair_style
         if hs == "short":
             p.arc((x - r * 1.04, head_cy - r * 1.05, x + r * 1.04, head_cy + r * 0.55), 180, 360, fill=self.hair, width=int(r * 0.34))
+        elif hs == "bald":
+            p.arc((x - r * 0.45, head_cy - r * 0.95, x - r * 0.02, head_cy - r * 0.62), 150, 265, fill="#ffffffaa", width=max(2, int(r * 0.07)))
+        elif hs == "curly":
+            for i in range(6):
+                a = math.pi + i * math.pi / 5
+                p.circle(x + math.cos(a) * r * 0.82, head_cy + math.sin(a) * r * 0.9, r * 0.34, fill=self.hair, outline=INK, width=lw)
         elif hs == "spiky":
             pts = [(x - r * 1.05, head_cy - r * 0.35)]
             for i in range(7):
@@ -232,9 +306,36 @@ class Humanoid:
         elif hs == "bun":
             p.circle(x, head_cy - r * 1.15, r * 0.32, fill=self.hair, outline=INK, width=lw)
             p.arc((x - r * 1.04, head_cy - r * 1.05, x + r * 1.04, head_cy + r * 0.45), 180, 360, fill=self.hair, width=int(r * 0.3))
+        elif hs == "ponytail":
+            p.ellipse((x + r * 0.55, head_cy - r * 0.5, x + r * 1.6, head_cy + r * 0.95), fill=self.hair, outline=INK, width=lw)
+            p.arc((x - r * 1.04, head_cy - r * 1.05, x + r * 1.04, head_cy + r * 0.45), 180, 360, fill=self.hair, width=int(r * 0.3))
+        elif hs == "pigtails":
+            for side in (-1, 1):
+                p.circle(x + side * r * 1.18, head_cy - r * 0.05, r * 0.35, fill=self.hair, outline=INK, width=lw)
+            p.arc((x - r * 1.04, head_cy - r * 1.05, x + r * 1.04, head_cy + r * 0.45), 180, 360, fill=self.hair, width=int(r * 0.3))
+        elif hs == "mohawk":
+            for i in range(4):
+                hx = x - r * 0.5 + i * r * 0.33
+                p.poly([(hx - r * 0.12, head_cy - r * 0.85), (hx, head_cy - r * 1.5), (hx + r * 0.12, head_cy - r * 0.85)], fill=self.hair, outline=INK, width=lw)
         elif hs == "long":
             p.rect((x - r * 1.15, head_cy - r * 0.9, x + r * 1.15, head_cy + r * 1.1), fill=self.hair, outline=INK, width=lw, radius=r * 0.5)
             p.ellipse((x - r * 0.85, head_cy - r * 0.75, x + r * 0.85, head_cy + r * 0.8), fill=self.skin, outline=None)
+
+        if self.beard:
+            p.ellipse((x - r * 0.78, head_cy + r * 0.3, x + r * 0.78, head_cy + r * 1.32), fill=self.hair, outline=INK, width=lw)
+            p.ellipse((x - r * 0.45, head_cy + r * 0.5, x + r * 0.45, head_cy + r * 0.98), fill=self.skin)
+
+        if self.hat == "cap":
+            p.arc((x - r * 1.05, head_cy - r * 1.35, x + r * 1.05, head_cy + r * 0.1), 180, 360, fill=INK, width=int(lw * 2.2))
+            p.arc((x - r * 1.05, head_cy - r * 1.35, x + r * 1.05, head_cy + r * 0.1), 180, 360, fill=RED, width=int(lw * 1.4))
+            p.rect((x - r * 0.2, head_cy - r * 1.1, x + r * 1.4, head_cy - r * 0.78), fill=RED, outline=INK, width=lw, radius=r * 0.12)
+        elif self.hat == "beanie":
+            p.arc((x - r * 1.05, head_cy - r * 1.4, x + r * 1.05, head_cy + r * 0.15), 180, 360, fill=INK, width=int(lw * 2.2))
+            p.arc((x - r * 1.05, head_cy - r * 1.4, x + r * 1.05, head_cy + r * 0.15), 180, 360, fill=GREEN, width=int(lw * 1.4))
+            p.circle(x, head_cy - r * 1.45, r * 0.18, fill=YELLOW, outline=INK, width=lw)
+        elif self.hat == "top":
+            p.rect((x - r * 0.62, head_cy - r * 2.0, x + r * 0.62, head_cy - r * 0.95), fill=INK, outline=INK, width=lw, radius=r * 0.08)
+            p.rect((x - r * 1.15, head_cy - r * 1.05, x + r * 1.15, head_cy - r * 0.82), fill=INK, outline=INK, width=lw, radius=r * 0.1)
 
         face(p, x, head_cy, r, t, mood=mood, talk=talk, look=(look[0] * flip, look[1]), glasses=self.glasses, sync=sync)
 

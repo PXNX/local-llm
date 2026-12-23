@@ -14,14 +14,16 @@ from acting import Acting
 from cartoon_lib import H, W, clamp01, ease, pop
 from freeonis_lib import (
     BLUE, CREAM, GREEN, INK, ORANGE, PINK, PURPLE, RED, SKY, YELLOW,
-    Humanoid, card, face, impact_text, lower_third, shock_marks, speed_lines,
+    Humanoid, card, face, impact_text, lower_third, poses, shock_marks, speed_lines,
     subtitle, sweat, wall_bg,
 )
 
 TITLE = "The Last Slice"
 
 INTERN = Humanoid(shirt=BLUE, hair="#241a12", hair_style="spiky", pants="#333", r=50)
-CHEF = Humanoid(shirt=GREEN, hair="#1b1b1b", hair_style="bun", pants="#2f3b52", r=54)
+BOSS = Humanoid(shirt=GREEN, hair="#1b1b1b", hair_style="bun", pants="#2f3b52", r=58, glasses=True)
+COWORKER = Humanoid(skin="#c98f6b", shirt=PINK, hair="#5b3a29", hair_style="pigtails", pants="#444", r=46, hat="beanie")
+JANITOR = Humanoid(skin="#e8b98a", shirt=ORANGE, hair="#c9c9c9", hair_style="bald", pants="#333", r=52, beard=True)
 
 INTERN_V = "kokoro:am_puck"
 SLICE_V = "supertonic:M3"
@@ -85,7 +87,7 @@ def s0(p, t, dur):
 def s1(p, t, dur):
     kitchen(p)
     k = ease(t / 1.0)
-    INTERN.draw(p, INTERN_X + 90 * (1 - k), FLOOR, t, **ACT.face(t, INTERN_V), arm_r=0.6)
+    INTERN.draw(p, INTERN_X + 90 * (1 - k), FLOOR, t, **ACT.face(t, INTERN_V), arm_r=0.6, walk=1.0 - k)
     box(p, SLICE_X, SLICE_Y + 130, lift=0.6, t=t)
     slice_prop(p, SLICE_X, SLICE_Y, t, **ACT.face(t, SLICE_V))
     subtitle(p, "Oh! One slice left. Mine.", t, 1.0, 4.0)
@@ -94,7 +96,11 @@ def s1(p, t, dur):
 
 def s2(p, t, dur):
     kitchen(p)
-    INTERN.draw(p, INTERN_X, FLOOR, t, **ACT.face(t, INTERN_V), look=(-0.5, 0))
+    JANITOR.draw(p, W * 0.92, FLOOR, t, mood="deadpan", look=(-0.6, 0))
+    p.line([(W * 0.92 + 30, FLOOR - 90), (W * 0.92 + 90, FLOOR + 40)], fill="#9a6b3f", width=6)
+    p.ellipse((W * 0.92 + 60, FLOOR + 20, W * 0.92 + 130, FLOOR + 52), fill="#c9a26e", outline=INK, width=3)
+    INTERN.draw(p, INTERN_X, FLOOR, t, **ACT.face(t, INTERN_V), look=(-0.5, 0),
+                **poses(t, [(0.0, {"lean": 0.0}), (0.8, {"lean": -0.18}), (3.4, {"lean": -0.18}), (4.2, {"lean": 0.0})]))
     slice_prop(p, SLICE_X, SLICE_Y, t, **ACT.face(t, SLICE_V), look=(0.4, 0))
     shock_marks(p, INTERN_X, H * 0.35, t, r=120)
     subtitle(p, "The pizza... talks?", t, 0.8, 3.4)
@@ -113,7 +119,9 @@ def s3(p, t, dur):
 def s4(p, t, dur):
     kitchen(p, tone="#ffe3e3")
     speed_lines(p, SLICE_X, SLICE_Y, t, color="#ffffff", n=22, r_in=120)
-    INTERN.draw(p, INTERN_X, FLOOR, t, **ACT.face(t, INTERN_V), arm_r=1.0)
+    BOSS.draw(p, W * 0.9, FLOOR, t, mood="worried", look=(-0.5, 0))
+    INTERN.draw(p, INTERN_X, FLOOR, t, **ACT.face(t, INTERN_V),
+                **poses(t, [(0.0, {"arm_r": 0.2, "lean": 0.0}), (0.8, {"arm_r": 0.95, "lean": 0.14}), (3.9, {"arm_r": 0.95, "lean": 0.14}), (4.8, {"arm_r": 0.2, "lean": 0.0})]))
     slice_prop(p, SLICE_X, SLICE_Y, t, **ACT.face(t, SLICE_V))
     subtitle(p, "You've been in that fridge since Friday!", t, 0.8, 3.9)
     subtitle(p, "I've been aging. Like fine cheese.", t, 4.2, 6.8)
@@ -147,6 +155,8 @@ def s7(p, t, dur):
 
 def s8(p, t, dur):
     kitchen(p, tone="#fff4d6")
+    BOSS.draw(p, W * 0.93, FLOOR, t, mood="happy", arm_r=0.4)
+    COWORKER.draw(p, W * 0.07, FLOOR, t, mood="happy", arm_l=0.5)
     INTERN.draw(p, INTERN_X, FLOOR, t, **ACT.face(t, INTERN_V), arm_r=1.0)
     slice_prop(p, SLICE_X, SLICE_Y, t, **ACT.face(t, SLICE_V))
     subtitle(p, "Let's just order tacos.", t, 0.8, 3.0)
