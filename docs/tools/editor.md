@@ -44,3 +44,18 @@ Two related things:
 `local-llm-tools merge` as the Video Editor job (requires the CLI to be built), writing
 `timeline-N.mp4` into the exports folder. It does not re-create effects or transitions; it
 concatenates the timeline media in order.
+
+## Timeline tools
+
+- **Razor** cuts the clip under the pointer instead of selecting it: click the Razor toggle,
+  then click a clip. `Shift` keeps the left half, `Ctrl` keeps the right half, and a plain
+  click keeps both. The cut snaps to clip edges, markers and the playhead while Magnetic
+  snap is on. Cuts closer than half a second to a clip edge are refused.
+- **Markers** (`M`) are kept sorted and never stacked on the same frame. The Markers card
+  lists them (and the loop region) with jump-to and delete, and the transport has
+  previous/next marker buttons.
+- **Frame nudge**: `←`/`→` move the selected clip's duration by one frame (`Shift` five),
+  or the playhead when no clip is selected. The frame rate preset (24/25/30/60) in the
+  inspector sets the grid; the inspector also has *Quantize* to round a clip to it.
+- Other keys: `Space` play/pause, `S` split the selected clip at the playhead, `Home`/`End`
+  jump to the start/end.

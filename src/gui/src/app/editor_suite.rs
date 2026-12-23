@@ -82,6 +82,39 @@ impl App {
         self.notify(format!("Rendering {} clip(s) to {}", clips.len(), out.display()), false);
     }
 
+    /// Split the selected clip at the playhead, shared by the Split button and the S key.
+    fn split_selected_at_playhead(&mut self, total: f32) {
+        let Some(i) = self.editor_selected_clip else { return };
+        let Some(c) = self.editor_timeline.get(i).cloned() else { return };
+        let mut start = 0.0f32;
+        for cc in self.editor_timeline.iter().take(i) {
+            start += cc.seconds.max(0.5);
+        }
+        let local = (self.editor_playhead * total - start) / c.seconds.max(0.5);
+        if let Some((a, b)) = crate::app::split_clip_seconds(c.seconds, local) {
+            self.editor_timeline[i].seconds = a;
+            self.editor_timeline.insert(i + 1, crate::app::EditorClip {
+                name: format!("{}b", c.name),
+                seconds: b,
+                speed: c.speed,
+                muted: c.muted,
+                solo: c.solo,
+                path: c.path.clone(),
+            });
+            self.editor_selected_clip = Some(i + 1);
+            self.editor_select_pulse = 1.0;
+        }
+    }
+
+    /// Start or pause playback, restarting from the loop in (or the start) at the end.
+    fn toggle_playback(&mut self) {
+        self.editor_playing = !self.editor_playing;
+        if self.editor_playing && self.editor_playhead_target >= 0.999 {
+            self.editor_playhead_target = if self.editor_loop_enabled { self.editor_loop_in } else { 0.0 };
+            self.editor_playhead = self.editor_playhead_target;
+        }
+    }
+
     pub(super) fn editor_suite_screen(&mut self, ui: &mut egui::Ui) {
         // The timeline survives restarts: write it back when it changed.
         if self.editor_timeline != self.cfg.editor_timeline {
@@ -90,6 +123,56 @@ impl App {
         }
         let total: f32 = self.editor_timeline.iter().map(|c| c.seconds.max(0.5)).sum::<f32>().max(1.0);
         let dt = ui.input(|i| i.stable_dt);
+
+        // Transport and nudge keys, unless a text field has focus: Space plays, S splits,
+        // M drops a marker, Home/End jump, and the arrows nudge by one frame (Shift: five).
+        if !ui.ctx().egui_wants_keyboard_input() {
+            let mut nudge = 0i32;
+            let mut split = false;
+            let mut marker = false;
+            let mut play = false;
+            let mut home = false;
+            let mut end = false;
+            ui.input_mut(|i| {
+                if i.consume_key(egui::Modifiers::SHIFT, egui::Key::ArrowLeft) { nudge = -5; }
+                else if i.consume_key(egui::Modifiers::NONE, egui::Key::ArrowLeft) { nudge = -1; }
+                if i.consume_key(egui::Modifiers::SHIFT, egui::Key::ArrowRight) { nudge = 5; }
+                else if i.consume_key(egui::Modifiers::NONE, egui::Key::ArrowRight) { nudge = 1; }
+                split = i.consume_key(egui::Modifiers::NONE, egui::Key::S);
+                marker = i.consume_key(egui::Modifiers::NONE, egui::Key::M);
+                play = i.consume_key(egui::Modifiers::NONE, egui::Key::Space);
+                home = i.consume_key(egui::Modifiers::NONE, egui::Key::Home);
+                end = i.consume_key(egui::Modifiers::NONE, egui::Key::End);
+            });
+            if play {
+                self.toggle_playback();
+            }
+            if home {
+                self.editor_playhead_target = 0.0;
+                self.editor_playing = false;
+            }
+            if end {
+                self.editor_playhead_target = 1.0;
+                self.editor_playing = false;
+            }
+            if split {
+                self.split_selected_at_playhead(total);
+            }
+            if marker && crate::app::add_marker(&mut self.editor_markers, self.editor_playhead, total, self.editor_fps) {
+                self.editor_marker_bounce = 1.0;
+            }
+            if nudge != 0 {
+                if let Some(i) = self.editor_selected_clip {
+                    if let Some(c) = self.editor_timeline.get_mut(i) {
+                        c.seconds = crate::app::nudge_frames(c.seconds, nudge, self.editor_fps);
+                        self.editor_trim_bounce = 1.0;
+                    }
+                } else {
+                    self.editor_playhead_target = crate::app::nudge_playhead(self.editor_playhead_target, nudge, self.editor_fps, total);
+                    self.editor_playhead_vel = 0.0;
+                }
+            }
+        }
 
         // Playback physics: the playhead is a spring chasing its target, so play, scrubs and jumps
         // all settle with the same little overshoot.
@@ -393,11 +476,7 @@ impl App {
                 let play_icon = if self.editor_playing { icons::PAUSE } else { icons::PLAY };
                 let play_tip = if self.editor_playing { "Pause" } else { "Play" };
                 if icon_btn(ui, play_icon, play_tip) {
-                    self.editor_playing = !self.editor_playing;
-                    if self.editor_playing && self.editor_playhead_target >= 0.999 {
-                        self.editor_playhead_target = if self.editor_loop_enabled { self.editor_loop_in } else { 0.0 };
-                        self.editor_playhead = self.editor_playhead_target;
-                    }
+                    self.toggle_playback();
                 }
                 if icon_btn(ui, icons::PLAYLIST_PLAY, "Jump to end") {
                     self.editor_playhead_target = 1.0;
@@ -420,9 +499,8 @@ impl App {
                 }
                 ui.checkbox(&mut self.editor_loop_enabled, "Loop");
                 ui.separator();
-                if ui.small_button("M").on_hover_text("Add marker").clicked() {
-                    self.editor_markers.push(self.editor_playhead.clamp(0.0, 1.0));
-                    self.editor_markers.sort_by(|a, b| a.partial_cmp(b).unwrap());
+                if ui.small_button("M").on_hover_text("Add marker (M)").clicked()
+                    && crate::app::add_marker(&mut self.editor_markers, self.editor_playhead, total, self.editor_fps) {
                     self.editor_marker_bounce = 1.0;
                 }
                 if ui.small_button("◀M").on_hover_text("Previous marker").clicked()
@@ -560,6 +638,51 @@ impl App {
 
                 ui.add_space(8.0);
                 ui::card(ui, |ui| {
+                    ui::card_title(ui, icons::BOOKMARK_OUTLINE, "Markers", Some("jump · delete"));
+                    let mut jump: Option<f32> = None;
+                    let mut remove: Option<usize> = None;
+                    if self.editor_loop_enabled {
+                        ui.horizontal(|ui| {
+                            ui.label(RichText::new("Region").small().color(accent()));
+                            if ui.small_button(format!("{} – {}", format_timecode(self.editor_loop_in * total), format_timecode(self.editor_loop_out * total))).on_hover_text("Jump to the loop in").clicked() {
+                                jump = Some(self.editor_loop_in);
+                            }
+                        });
+                    }
+                    if self.editor_markers.is_empty() {
+                        ui.label(RichText::new("Press M at the playhead to drop a marker.").small().color(muted()));
+                    }
+                    for (i, m) in self.editor_markers.iter().enumerate() {
+                        ui.horizontal(|ui| {
+                            let here = (self.editor_playhead - *m).abs() < 0.002;
+                            if ui.selectable_label(here, format!("{}  {}", i + 1, format_timecode(*m * total))).on_hover_text("Jump to marker").clicked() {
+                                jump = Some(*m);
+                            }
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                if ui.small_button("x").on_hover_text("Delete marker").clicked() {
+                                    remove = Some(i);
+                                }
+                                ui.label(RichText::new(format!("{:.1}%", m * 100.0)).small().color(muted()));
+                            });
+                        });
+                    }
+                    if !self.editor_markers.is_empty() && ui.small_button("Clear all").clicked() {
+                        self.editor_markers.clear();
+                    }
+                    if let Some(m) = jump {
+                        self.editor_playhead_target = m;
+                        self.editor_playhead_vel = 0.0;
+                        self.editor_playing = false;
+                        self.editor_marker_bounce = 1.0;
+                    }
+                    if let Some(i) = remove
+                        && i < self.editor_markers.len() {
+                        self.editor_markers.remove(i);
+                    }
+                });
+
+                ui.add_space(8.0);
+                ui::card(ui, |ui| {
                     ui::card_title(ui, icons::ROBOT, "AI plan", Some("assistant"));
                     if ui::button(ui, icons::ROBOT, "Generate suggestions").clicked() {
                         self.editor_plan = crate::app::plan_from_timeline(&self.editor_timeline, total);
@@ -589,6 +712,14 @@ impl App {
                     });
                     ui.checkbox(&mut self.editor_snap, "Magnetic snap");
                     ui.add(egui::Slider::new(&mut self.editor_zoom, 0.5..=3.0).text("Zoom"));
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label(RichText::new("Frame rate").small().color(muted()));
+                        for fps in [24.0_f32, 25.0, 30.0, 60.0] {
+                            if ui.selectable_label((self.editor_fps - fps).abs() < 0.1, format!("{fps:.0}")).on_hover_text("Frame grid for nudging").clicked() {
+                                self.editor_fps = fps;
+                            }
+                        }
+                    });
                     ui.separator();
                     if let Some(i) = self.editor_selected_clip
                         && let Some(c) = self.editor_timeline.get_mut(i) {
@@ -600,6 +731,18 @@ impl App {
                             ui.add_sized([w, 20.0], egui::TextEdit::singleline(&mut c.name));
                         });
                         ui.add(egui::Slider::new(&mut c.seconds, 0.5..=120.0).text("s"));
+                        ui.horizontal_wrapped(|ui| {
+                            if ui.small_button("◀ frame").on_hover_text("Shorten by one frame (←)").clicked() {
+                                c.seconds = crate::app::nudge_frames(c.seconds, -1, self.editor_fps);
+                            }
+                            ui.label(RichText::new(format!("{:.0} fps", self.editor_fps)).small().color(muted()));
+                            if ui.small_button("frame ▶").on_hover_text("Lengthen by one frame (→)").clicked() {
+                                c.seconds = crate::app::nudge_frames(c.seconds, 1, self.editor_fps);
+                            }
+                            if ui.small_button("Quantize").on_hover_text("Round the duration to the frame grid").clicked() {
+                                c.seconds = crate::app::quantize_to_frame(c.seconds, self.editor_fps);
+                            }
+                        });
                         ui.horizontal_wrapped(|ui| {
                             ui.label("Speed");
                             for speed in [0.5_f32, 1.0, 2.0] {
@@ -638,30 +781,12 @@ impl App {
                         path: None,
                     });
                 }
-                if ui.small_button("Split").clicked()
-                    && let Some(i) = self.editor_selected_clip
-                    && let Some(c) = self.editor_timeline.get(i).cloned() {
-                    let mut start = 0.0f32;
-                    for (idx, cc) in self.editor_timeline.iter().enumerate() {
-                        if idx == i {
-                            break;
-                        }
-                        start += cc.seconds.max(0.5);
-                    }
-                    let local = (self.editor_playhead * total - start) / c.seconds.max(0.5);
-                    if let Some((a, b)) = crate::app::split_clip_seconds(c.seconds, local) {
-                        self.editor_timeline[i].seconds = a;
-                        self.editor_timeline.insert(i + 1, crate::app::EditorClip {
-                            name: format!("{}b", c.name),
-                            seconds: b,
-                            speed: c.speed,
-                            muted: c.muted,
-                            solo: c.solo,
-                            path: c.path.clone(),
-                        });
-                        self.editor_selected_clip = Some(i + 1);
-                        self.editor_select_pulse = 1.0;
-                    }
+                if ui.small_button("Split").on_hover_text("Split the selected clip at the playhead (S)").clicked() {
+                    self.split_selected_at_playhead(total);
+                }
+                let razor_tip = "Razor: click a clip to cut it · Shift keeps left · Ctrl keeps right";
+                if ui.selectable_label(self.editor_razor, "Razor").on_hover_text(razor_tip).clicked() {
+                    self.editor_razor = !self.editor_razor;
                 }
                 if ui.small_button("Duplicate").clicked()
                     && let Some(i) = self.editor_selected_clip
@@ -769,6 +894,7 @@ impl App {
 
                     let mut x0 = rect.left();
                     let mut clicked_clip = None;
+                    let mut razor_hit: Option<(f32, crate::app::RazorKeep)> = None;
                     let mut trim_delta: Option<(usize, f32)> = None;
                     if self.editor_select_pulse > 0.0 {
                         self.editor_select_pulse = (self.editor_select_pulse - dt * 2.8).max(0.0);
@@ -822,13 +948,76 @@ impl App {
                             && let Some(p) = resp.interact_pointer_pos()
                             && r.contains(p)
                             && !handle.expand(3.0).contains(p) {
-                            clicked_clip = Some(i);
+                            if self.editor_razor {
+                                let mut np = ((p.x - rect.left()) / rect.width()).clamp(0.0, 1.0);
+                                if self.editor_snap {
+                                    let mut marks = vec![0.0, 1.0, self.editor_playhead];
+                                    let mut acc = 0.0;
+                                    for c in &self.editor_timeline {
+                                        acc += c.seconds.max(0.5) / total;
+                                        marks.push(acc.clamp(0.0, 1.0));
+                                    }
+                                    marks.extend(self.editor_markers.iter().copied());
+                                    np = crate::app::snap_playhead(np, &marks, 0.015);
+                                }
+                                let keep = if ui.input(|i| i.modifiers.shift) {
+                                    crate::app::RazorKeep::Left
+                                } else if ui.input(|i| i.modifiers.ctrl || i.modifiers.command) {
+                                    crate::app::RazorKeep::Right
+                                } else {
+                                    crate::app::RazorKeep::Both
+                                };
+                                razor_hit = Some((np, keep));
+                            } else {
+                                clicked_clip = Some(i);
+                            }
+                        }
+                        // Razor hover: the cut line follows the pointer over a clip.
+                        if self.editor_razor
+                            && let Some(hp) = resp.hover_pos()
+                            && r.contains(hp) {
+                            let cut = hp.x.clamp(r.left() + 2.0, r.right() - 2.0);
+                            painter.line_segment([egui::pos2(cut, r.top()), egui::pos2(cut, r.bottom())], egui::Stroke::new(3.0, egui::Color32::from_black_alpha(200)));
+                            painter.extend(egui::Shape::dashed_line(&[egui::pos2(cut, r.top()), egui::pos2(cut, r.bottom())], egui::Stroke::new(1.0, egui::Color32::WHITE), 4.0, 3.0));
+                            ui.output_mut(|o| o.cursor_icon = egui::CursorIcon::Crosshair);
                         }
                         x0 += w;
                     }
                     if let Some((i, d)) = trim_delta
                         && let Some(c) = self.editor_timeline.get_mut(i) {
                         c.seconds = crate::app::trim_seconds(c.seconds, d);
+                    }
+                    if let Some((np, keep)) = razor_hit
+                        && let Some((i, local)) = crate::app::clip_at(&self.editor_timeline, np, total)
+                        && let Some(c) = self.editor_timeline.get(i).cloned()
+                        && let Some((left, right)) = crate::app::razor_parts(c.seconds, local, keep) {
+                        match (left, right) {
+                            (Some(a), Some(b)) => {
+                                self.editor_timeline[i].seconds = a;
+                                self.editor_timeline.insert(i + 1, crate::app::EditorClip {
+                                    name: format!("{}b", c.name),
+                                    seconds: b,
+                                    speed: c.speed,
+                                    muted: c.muted,
+                                    solo: c.solo,
+                                    path: c.path.clone(),
+                                });
+                                self.editor_selected_clip = Some(i + 1);
+                            }
+                            (Some(a), None) => {
+                                self.editor_timeline[i].seconds = a;
+                                self.editor_selected_clip = Some(i);
+                            }
+                            (None, Some(b)) => {
+                                self.editor_timeline[i].seconds = b;
+                                self.editor_timeline[i].name = format!("{}b", c.name);
+                                self.editor_selected_clip = Some(i);
+                            }
+                            _ => {}
+                        }
+                        self.editor_select_pulse = 1.0;
+                        self.editor_playhead_target = np;
+                        self.editor_playhead_vel = 0.0;
                     }
                     if let Some(i) = clicked_clip {
                         self.editor_selected_clip = Some(i);

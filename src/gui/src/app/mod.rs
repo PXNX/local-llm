@@ -188,6 +188,10 @@ pub struct App {
     editor_loop_enabled: bool,
     editor_markers: Vec<f32>,
     editor_marker_bounce: f32,
+    /// Razor tool: the next timeline click cuts the clip under the pointer instead of selecting it.
+    editor_razor: bool,
+    /// Frame rate the editor quantizes to when nudging clips or the playhead.
+    editor_fps: f32,
 }
 
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -289,6 +293,8 @@ impl App {
             editor_loop_enabled: false,
             editor_markers: Vec::new(),
             editor_marker_bounce: 0.0,
+            editor_razor: false,
+            editor_fps: 30.0,
             mcp_servers: Vec::new(),
             mcp_name: String::new(),
             mcp_command: String::new(),
@@ -1103,6 +1109,80 @@ pub fn split_clip_seconds(seconds: f32, ratio: f32) -> Option<(f32, f32)> {
         return Some((left, right));
     }
     Some((left, right))
+}
+
+/// What a razor cut leaves of a clip: `Both` keeps the two halves, `Left`/`Right` drop one
+/// side, like OpenShot's Shift/Ctrl razor modifiers.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RazorKeep { Both, Left, Right }
+
+/// The two sides a razor cut at `local` (0..1 through the clip) leaves behind, `None` for a
+/// side the keep modifier drops. Cuts under half a second from either edge are refused, the
+/// same way OpenShot never cuts on a clip edge.
+pub fn razor_parts(seconds: f32, local: f32, keep: RazorKeep) -> Option<(Option<f32>, Option<f32>)> {
+    let left = seconds * local.clamp(0.0, 1.0);
+    let right = seconds - left;
+    if seconds < 1.0 || left < 0.5 || right < 0.5 { return None; }
+    match keep {
+        RazorKeep::Both => Some((Some(left), Some(right))),
+        RazorKeep::Left => Some((Some(left), None)),
+        RazorKeep::Right => Some((None, Some(right))),
+    }
+}
+
+/// The clip under a timeline fraction: its index and how far into it the position is (0..1).
+/// `total` is the same timeline duration the canvas is drawn with. `None` past the last clip.
+pub fn clip_at(clips: &[EditorClip], pos: f32, total: f32) -> Option<(usize, f32)> {
+    if clips.is_empty() || total <= 0.0 { return None; }
+    let at = pos.clamp(0.0, 1.0) * total;
+    let mut start = 0.0;
+    for (i, c) in clips.iter().enumerate() {
+        let len = c.seconds.max(0.5);
+        let end = start + len;
+        if at < end || (i + 1 == clips.len() && at <= end) {
+            return Some((i, ((at - start) / len).clamp(0.0, 1.0)));
+        }
+        start = end;
+    }
+    None
+}
+
+/// Frame rate for the editor's frame grid, clamped to something usable.
+pub fn editor_fps(fps: f32) -> f32 {
+    if fps.is_finite() { fps.clamp(1.0, 240.0) } else { 30.0 }
+}
+
+/// A duration rounded to the nearest frame, never shorter than one frame.
+pub fn quantize_to_frame(seconds: f32, fps: f32) -> f32 {
+    let fps = editor_fps(fps);
+    (seconds.max(0.0) * fps).round().max(1.0) / fps
+}
+
+/// Nudge a clip duration by whole frames (OpenShot's frame nudge), clamped to the clip range.
+pub fn nudge_frames(seconds: f32, frames: i32, fps: f32) -> f32 {
+    let fps = editor_fps(fps);
+    (quantize_to_frame(seconds, fps) + frames as f32 / fps).clamp(0.5, 120.0)
+}
+
+/// Nudge the playhead by whole frames, quantized to the frame grid and clamped to the timeline.
+pub fn nudge_playhead(playhead: f32, frames: i32, fps: f32, total: f32) -> f32 {
+    if total <= 0.0 {
+        return playhead.clamp(0.0, 1.0);
+    }
+    let frames_total = (total * editor_fps(fps)).max(1.0);
+    let at = (playhead.clamp(0.0, 1.0) * frames_total).round() + frames as f32;
+    at.clamp(0.0, frames_total) / frames_total
+}
+
+/// Add a marker unless one already sits on the same frame (OpenShot never stacks markers on
+/// one frame), keeping the list sorted. Returns true when it was added.
+pub fn add_marker(markers: &mut Vec<f32>, pos: f32, total: f32, fps: f32) -> bool {
+    let pos = pos.clamp(0.0, 1.0);
+    let frame = if total > 0.0 { 1.0 / (total * editor_fps(fps)) } else { 0.001 };
+    if markers.iter().any(|m| (m - pos).abs() < frame * 0.5) { return false; }
+    markers.push(pos);
+    markers.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    true
 }
 
 pub fn trim_seconds(seconds: f32, delta_seconds: f32) -> f32 {

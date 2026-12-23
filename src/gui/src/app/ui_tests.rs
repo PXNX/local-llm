@@ -296,3 +296,80 @@ fn clamp_clip_speed_limits() {
     assert_eq!(clamp_clip_speed(2.0), 2.0);
     assert_eq!(clamp_clip_speed(9.0), 4.0);
 }
+
+
+#[test]
+fn clip_at_finds_the_clip_under_a_fraction() {
+    use crate::app::{EditorClip, clip_at};
+    let clip = |seconds: f32| EditorClip { name: "c".into(), seconds, speed: 1.0, muted: false, solo: false, path: None };
+    let clips = [clip(4.0), clip(6.0)];
+    let near = |got: Option<(usize, f32)>, want: (usize, f32)| {
+        let (i, local) = got.expect("a clip under the position");
+        assert_eq!(i, want.0);
+        assert!((local - want.1).abs() < 1e-4, "{local} != {}", want.1);
+    };
+    near(clip_at(&clips, 0.0, 10.0), (0, 0.0));
+    near(clip_at(&clips, 0.2, 10.0), (0, 0.5));
+    near(clip_at(&clips, 0.4, 10.0), (1, 0.0)); // a boundary belongs to the next clip
+    near(clip_at(&clips, 0.7, 10.0), (1, 0.5));
+    near(clip_at(&clips, 1.0, 10.0), (1, 1.0));
+    assert_eq!(clip_at(&clips, 0.5, 0.0), None);
+    assert_eq!(clip_at(&[], 0.5, 10.0), None);
+}
+
+
+#[test]
+fn razor_parts_keeps_the_requested_side() {
+    use crate::app::{RazorKeep, razor_parts};
+    assert_eq!(razor_parts(10.0, 0.5, RazorKeep::Both), Some((Some(5.0), Some(5.0))));
+    assert_eq!(razor_parts(10.0, 0.5, RazorKeep::Left), Some((Some(5.0), None)));
+    assert_eq!(razor_parts(10.0, 0.5, RazorKeep::Right), Some((None, Some(5.0))));
+    // never cut on an edge, and never through a too-short clip
+    assert_eq!(razor_parts(10.0, 0.01, RazorKeep::Both), None);
+    assert_eq!(razor_parts(10.0, 0.99, RazorKeep::Both), None);
+    assert_eq!(razor_parts(0.8, 0.5, RazorKeep::Both), None);
+}
+
+
+#[test]
+fn frame_nudge_quantizes_to_the_grid() {
+    use crate::app::{nudge_frames, nudge_playhead, quantize_to_frame};
+    assert!((quantize_to_frame(1.01, 30.0) - 1.0).abs() < 1e-5);
+    assert!((quantize_to_frame(0.01, 30.0) - 1.0 / 30.0).abs() < 1e-5, "never shorter than one frame");
+    assert!((nudge_frames(1.0, 1, 30.0) - 31.0 / 30.0).abs() < 1e-5);
+    assert!((nudge_frames(1.0, -5, 30.0) - 25.0 / 30.0).abs() < 1e-5);
+    assert_eq!(nudge_frames(0.5, -1, 30.0), 0.5, "clamped to the clip range");
+    // the playhead moves in whole frames of a 10 s timeline
+    assert!((nudge_playhead(0.5, 1, 30.0, 10.0) - 151.0 / 300.0).abs() < 1e-5);
+    assert_eq!(nudge_playhead(0.5, -1000, 30.0, 10.0), 0.0);
+    assert_eq!(nudge_playhead(0.5, 1000, 30.0, 10.0), 1.0);
+    assert_eq!(nudge_playhead(0.3, 1, 30.0, 0.0), 0.3);
+}
+
+
+#[test]
+fn editor_fps_clamps_junk() {
+    use crate::app::editor_fps;
+    assert_eq!(editor_fps(30.0), 30.0);
+    assert_eq!(editor_fps(0.0), 1.0);
+    assert_eq!(editor_fps(1000.0), 240.0);
+    assert_eq!(editor_fps(f32::NAN), 30.0);
+}
+
+
+#[test]
+fn markers_dedupe_on_the_same_frame() {
+    use crate::app::add_marker;
+    let mut m = Vec::new();
+    assert!(add_marker(&mut m, 0.5, 10.0, 30.0));
+    assert!(!add_marker(&mut m, 0.5, 10.0, 30.0), "the same frame is not stacked");
+    assert!(!add_marker(&mut m, 0.5005, 10.0, 30.0), "within half a frame");
+    assert!(add_marker(&mut m, 0.2, 10.0, 30.0));
+    assert_eq!(m, vec![0.2, 0.5], "kept sorted");
+    assert!(add_marker(&mut m, 2.0, 10.0, 30.0));
+    assert_eq!(m.last(), Some(&1.0), "clamped to the timeline");
+    // without a timeline a millisecond is the smallest step
+    let mut z = Vec::new();
+    assert!(add_marker(&mut z, 0.5, 0.0, 30.0));
+    assert!(!add_marker(&mut z, 0.5004, 0.0, 30.0));
+}
