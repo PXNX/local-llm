@@ -1,0 +1,5 @@
+{
+  "input": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\base-short.mp4",
+  "output": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\adjust\\base-short_adjust.mp4",
+  "vf": "eq=contrast=2:saturation=1.6"
+}

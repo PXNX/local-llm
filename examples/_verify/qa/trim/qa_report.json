@@ -1,0 +1,315 @@
+{
+  "ok": true,
+  "files": [
+    {
+      "file": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\trim\\01.mp4",
+      "ok": true,
+      "checks": [
+        {
+          "name": "file_size",
+          "status": "pass",
+          "detail": "1488387 bytes"
+        },
+        {
+          "name": "duration",
+          "status": "pass",
+          "detail": "3.00s"
+        },
+        {
+          "name": "video_stream",
+          "status": "pass",
+          "detail": "video present"
+        },
+        {
+          "name": "audio_stream",
+          "status": "pass",
+          "detail": "audio present"
+        },
+        {
+          "name": "resolution",
+          "status": "pass",
+          "detail": "1280x720"
+        }
+      ]
+    },
+    {
+      "file": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\trim\\02.mp4",
+      "ok": true,
+      "checks": [
+        {
+          "name": "file_size",
+          "status": "pass",
+          "detail": "2044581 bytes"
+        },
+        {
+          "name": "duration",
+          "status": "pass",
+          "detail": "4.00s"
+        },
+        {
+          "name": "video_stream",
+          "status": "pass",
+          "detail": "video present"
+        },
+        {
+          "name": "audio_stream",
+          "status": "pass",
+          "detail": "audio present"
+        },
+        {
+          "name": "resolution",
+          "status": "pass",
+          "detail": "1280x720"
+        }
+      ]
+    },
+    {
+      "file": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\trim\\03.mp4",
+      "ok": true,
+      "checks": [
+        {
+          "name": "file_size",
+          "status": "pass",
+          "detail": "1802535 bytes"
+        },
+        {
+          "name": "duration",
+          "status": "pass",
+          "detail": "4.10s"
+        },
+        {
+          "name": "video_stream",
+          "status": "pass",
+          "detail": "video present"
+        },
+        {
+          "name": "audio_stream",
+          "status": "pass",
+          "detail": "audio present"
+        },
+        {
+          "name": "resolution",
+          "status": "pass",
+          "detail": "1280x720"
+        }
+      ]
+    },
+    {
+      "file": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\trim\\04.mp4",
+      "ok": true,
+      "checks": [
+        {
+          "name": "file_size",
+          "status": "pass",
+          "detail": "41387 bytes"
+        },
+        {
+          "name": "duration",
+          "status": "pass",
+          "detail": "4.00s"
+        },
+        {
+          "name": "video_stream",
+          "status": "pass",
+          "detail": "video present"
+        },
+        {
+          "name": "audio_stream",
+          "status": "pass",
+          "detail": "audio present"
+        },
+        {
+          "name": "resolution",
+          "status": "pass",
+          "detail": "720x1280"
+        }
+      ]
+    },
+    {
+      "file": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\trim\\05.mp4",
+      "ok": true,
+      "checks": [
+        {
+          "name": "file_size",
+          "status": "pass",
+          "detail": "62856 bytes"
+        },
+        {
+          "name": "duration",
+          "status": "pass",
+          "detail": "4.17s"
+        },
+        {
+          "name": "video_stream",
+          "status": "pass",
+          "detail": "video present"
+        },
+        {
+          "name": "audio_stream",
+          "status": "pass",
+          "detail": "audio present"
+        },
+        {
+          "name": "resolution",
+          "status": "pass",
+          "detail": "720x1280"
+        }
+      ]
+    },
+    {
+      "file": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\trim\\06.mp4",
+      "ok": true,
+      "checks": [
+        {
+          "name": "file_size",
+          "status": "pass",
+          "detail": "48099 bytes"
+        },
+        {
+          "name": "duration",
+          "status": "pass",
+          "detail": "5.00s"
+        },
+        {
+          "name": "video_stream",
+          "status": "pass",
+          "detail": "video present"
+        },
+        {
+          "name": "audio_stream",
+          "status": "pass",
+          "detail": "audio present"
+        },
+        {
+          "name": "resolution",
+          "status": "pass",
+          "detail": "1280x720"
+        }
+      ]
+    },
+    {
+      "file": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\trim\\07.mp4",
+      "ok": true,
+      "checks": [
+        {
+          "name": "file_size",
+          "status": "pass",
+          "detail": "48140 bytes"
+        },
+        {
+          "name": "duration",
+          "status": "pass",
+          "detail": "5.00s"
+        },
+        {
+          "name": "video_stream",
+          "status": "pass",
+          "detail": "video present"
+        },
+        {
+          "name": "audio_stream",
+          "status": "pass",
+          "detail": "audio present"
+        },
+        {
+          "name": "resolution",
+          "status": "pass",
+          "detail": "1280x720"
+        }
+      ]
+    },
+    {
+      "file": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\trim\\08.mp4",
+      "ok": true,
+      "checks": [
+        {
+          "name": "file_size",
+          "status": "pass",
+          "detail": "68569 bytes"
+        },
+        {
+          "name": "duration",
+          "status": "pass",
+          "detail": "4.19s"
+        },
+        {
+          "name": "video_stream",
+          "status": "pass",
+          "detail": "video present"
+        },
+        {
+          "name": "audio_stream",
+          "status": "pass",
+          "detail": "audio present"
+        },
+        {
+          "name": "resolution",
+          "status": "pass",
+          "detail": "1280x720"
+        }
+      ]
+    },
+    {
+      "file": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\trim\\09.mp4",
+      "ok": true,
+      "checks": [
+        {
+          "name": "file_size",
+          "status": "pass",
+          "detail": "314638 bytes"
+        },
+        {
+          "name": "duration",
+          "status": "pass",
+          "detail": "2.00s"
+        },
+        {
+          "name": "video_stream",
+          "status": "pass",
+          "detail": "video present"
+        },
+        {
+          "name": "audio_stream",
+          "status": "warn",
+          "detail": "no audio stream"
+        },
+        {
+          "name": "resolution",
+          "status": "pass",
+          "detail": "640x360"
+        }
+      ]
+    },
+    {
+      "file": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\trim\\10.mp4",
+      "ok": true,
+      "checks": [
+        {
+          "name": "file_size",
+          "status": "pass",
+          "detail": "32161 bytes"
+        },
+        {
+          "name": "duration",
+          "status": "pass",
+          "detail": "3.00s"
+        },
+        {
+          "name": "video_stream",
+          "status": "pass",
+          "detail": "video present"
+        },
+        {
+          "name": "audio_stream",
+          "status": "pass",
+          "detail": "audio present"
+        },
+        {
+          "name": "resolution",
+          "status": "pass",
+          "detail": "720x720"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,106 @@
+{
+  "count": 9,
+  "total_bytes": 713636,
+  "duplicate_groups": 0,
+  "items": [
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\images\\img-blue.png",
+      "name": "img-blue.png",
+      "ext": ".png",
+      "size": 4355,
+      "mtime": 1798035462,
+      "tags": [
+        "image"
+      ],
+      "sha256": null
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\images\\img-cellauto.png",
+      "name": "img-cellauto.png",
+      "ext": ".png",
+      "size": 47631,
+      "mtime": 1798035463,
+      "tags": [
+        "image"
+      ],
+      "sha256": null
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\images\\img-gradient.png",
+      "name": "img-gradient.png",
+      "ext": ".png",
+      "size": 103771,
+      "mtime": 1798035463,
+      "tags": [
+        "image"
+      ],
+      "sha256": null
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\images\\img-green.png",
+      "name": "img-green.png",
+      "ext": ".png",
+      "size": 4355,
+      "mtime": 1798035462,
+      "tags": [
+        "image"
+      ],
+      "sha256": null
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\images\\img-mandelbrot.png",
+      "name": "img-mandelbrot.png",
+      "ext": ".png",
+      "size": 447984,
+      "mtime": 1798035463,
+      "tags": [
+        "image"
+      ],
+      "sha256": null
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\images\\img-red.png",
+      "name": "img-red.png",
+      "ext": ".png",
+      "size": 4353,
+      "mtime": 1798035462,
+      "tags": [
+        "image"
+      ],
+      "sha256": null
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\images\\img-smpte.png",
+      "name": "img-smpte.png",
+      "ext": ".png",
+      "size": 4509,
+      "mtime": 1798035463,
+      "tags": [
+        "image"
+      ],
+      "sha256": null
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\images\\img-testsrc.png",
+      "name": "img-testsrc.png",
+      "ext": ".png",
+      "size": 96218,
+      "mtime": 1798035462,
+      "tags": [
+        "image"
+      ],
+      "sha256": null
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\images\\logo.png",
+      "name": "logo.png",
+      "ext": ".png",
+      "size": 460,
+      "mtime": 1798035463,
+      "tags": [
+        "image"
+      ],
+      "sha256": null
+    }
+  ]
+}

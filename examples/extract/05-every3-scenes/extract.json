@@ -1,0 +1,14 @@
+{
+  "contact_sheet": null,
+  "count": 7,
+  "frames": [
+    "extract\\05-every3-scenes\\frames\\frame_00001.jpg",
+    "extract\\05-every3-scenes\\frames\\frame_00002.jpg",
+    "extract\\05-every3-scenes\\frames\\frame_00003.jpg",
+    "extract\\05-every3-scenes\\frames\\frame_00004.jpg",
+    "extract\\05-every3-scenes\\frames\\frame_00005.jpg",
+    "extract\\05-every3-scenes\\frames\\frame_00006.jpg",
+    "extract\\05-every3-scenes\\frames\\frame_00007.jpg"
+  ],
+  "input": "sources\\base-scenes.mp4"
+}

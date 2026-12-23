@@ -1,0 +1,15 @@
+{
+  "audio": "sources\\music.wav",
+  "images": [
+    "sources\\images\\img-blue.png",
+    "sources\\images\\img-cellauto.png",
+    "sources\\images\\img-gradient.png",
+    "sources\\images\\img-green.png",
+    "sources\\images\\img-mandelbrot.png",
+    "sources\\images\\img-red.png",
+    "sources\\images\\img-smpte.png",
+    "sources\\images\\img-testsrc.png",
+    "sources\\images\\logo.png"
+  ],
+  "output": "slideshow\\02-folder-music\\slideshow.mp4"
+}

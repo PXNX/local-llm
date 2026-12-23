@@ -1,0 +1,5 @@
+{
+  "input": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\base-square.mp4",
+  "output": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\adjust\\base-square_adjust.mp4",
+  "vf": "eq=gamma=2.2"
+}

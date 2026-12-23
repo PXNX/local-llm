@@ -1,0 +1,407 @@
+{
+  "count": 36,
+  "total_bytes": 33879127,
+  "duplicate_groups": 0,
+  "items": [
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\adjust\\01_brightness-plus-0.3.mp4",
+      "name": "01_brightness-plus-0.3.mp4",
+      "ext": ".mp4",
+      "size": 65177,
+      "mtime": 1798035576,
+      "tags": [
+        "video"
+      ],
+      "sha256": null
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\adjust\\02_brightness-minus-0.4-contrast-1.3.mp4",
+      "name": "02_brightness-minus-0.4-contrast-1.3.mp4",
+      "ext": ".mp4",
+      "size": 85406,
+      "mtime": 1798035577,
+      "tags": [
+        "video"
+      ],
+      "sha256": null
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\adjust\\03_contrast-2-saturation-1.6.mp4",
+      "name": "03_contrast-2-saturation-1.6.mp4",
+      "ext": ".mp4",
+      "size": 1012619,
+      "mtime": 1798035577,
+      "tags": [
+        "video"
+      ],
+      "sha256": null
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\adjust\\04_saturation-2.mp4",
+      "name": "04_saturation-2.mp4",
+      "ext": ".mp4",
+      "size": 85887,
+      "mtime": 1798035578,
+      "tags": [
+        "video"
+      ],
+      "sha256": null
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\adjust\\05_gamma-2.2.mp4",
+      "name": "05_gamma-2.2.mp4",
+      "ext": ".mp4",
+      "size": 65048,
+      "mtime": 1798035578,
+      "tags": [
+        "video"
+      ],
+      "sha256": null
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\adjust\\06_vignette-landscape.mp4",
+      "name": "06_vignette-landscape.mp4",
+      "ext": ".mp4",
+      "size": 3870592,
+      "mtime": 1798035585,
+      "tags": [
+        "video"
+      ],
+      "sha256": null
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\adjust\\07_grayscale-portrait.mp4",
+      "name": "07_grayscale-portrait.mp4",
+      "ext": ".mp4",
+      "size": 84532,
+      "mtime": 1798035585,
+      "tags": [
+        "video"
+      ],
+      "sha256": null
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\adjust\\08_fade-in-1s.mp4",
+      "name": "08_fade-in-1s.mp4",
+      "ext": ".mp4",
+      "size": 805033,
+      "mtime": 1798035586,
+      "tags": [
+        "video"
+      ],
+      "sha256": null
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\adjust\\09_fade-out-1.5s.mp4",
+      "name": "09_fade-out-1.5s.mp4",
+      "ext": ".mp4",
+      "size": 129625,
+      "mtime": 1798035586,
+      "tags": [
+        "video"
+      ],
+      "sha256": null
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\adjust\\10_combo-all-options.mp4",
+      "name": "10_combo-all-options.mp4",
+      "ext": ".mp4",
+      "size": 663570,
+      "mtime": 1798035588,
+      "tags": [
+        "video"
+      ],
+      "sha256": null
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\base.mp4",
+      "name": "base.mp4",
+      "ext": ".mp4",
+      "size": 323591,
+      "mtime": 1798034030,
+      "tags": [
+        "video"
+      ],
+      "sha256": null
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\compare\\probe-hstack\\compare_hstack.mp4",
+      "name": "compare_hstack.mp4",
+      "ext": ".mp4",
+      "size": 2560130,
+      "mtime": 1798035600,
+      "tags": [
+        "compare",
+        "video"
+      ],
+      "sha256": null
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\compare\\probe-vstack\\compare_vstack.mp4",
+      "name": "compare_vstack.mp4",
+      "ext": ".mp4",
+      "size": 2015656,
+      "mtime": 1798035598,
+      "tags": [
+        "compare",
+        "video"
+      ],
+      "sha256": null
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\final.mp4",
+      "name": "final.mp4",
+      "ext": ".mp4",
+      "size": 3323690,
+      "mtime": 1798034037,
+      "tags": [
+        "video"
+      ],
+      "sha256": null
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\overlay\\01_text-default-square.mp4",
+      "name": "01_text-default-square.mp4",
+      "ext": ".mp4",
+      "size": 70124,
+      "mtime": 1798035535,
+      "tags": [
+        "video"
+      ],
+      "sha256": null
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\overlay\\02_text-top-left-red-portrait.mp4",
+      "name": "02_text-top-left-red-portrait.mp4",
+      "ext": ".mp4",
+      "size": 88298,
+      "mtime": 1798035536,
+      "tags": [
+        "video"
+      ],
+      "sha256": null
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\overlay\\03_text-boxed-square.mp4",
+      "name": "03_text-boxed-square.mp4",
+      "ext": ".mp4",
+      "size": 69960,
+      "mtime": 1798035536,
+      "tags": [
+        "video"
+      ],
+      "sha256": null
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\overlay\\04_text-centered-yellow-box.mp4",
+      "name": "04_text-centered-yellow-box.mp4",
+      "ext": ".mp4",
+      "size": 780152,
+      "mtime": 1798035537,
+      "tags": [
+        "video"
+      ],
+      "sha256": null
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\overlay\\05_text-watermark-bottom-right.mp4",
+      "name": "05_text-watermark-bottom-right.mp4",
+      "ext": ".mp4",
+      "size": 87362,
+      "mtime": 1798035537,
+      "tags": [
+        "video"
+      ],
+      "sha256": null
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\overlay\\06_logo-top-left.mp4",
+      "name": "06_logo-top-left.mp4",
+      "ext": ".mp4",
+      "size": 777800,
+      "mtime": 1798035546,
+      "tags": [
+        "video"
+      ],
+      "sha256": null
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\overlay\\07_logo-bottom-right-half-opacity.mp4",
+      "name": "07_logo-bottom-right-half-opacity.mp4",
+      "ext": ".mp4",
+      "size": 66112,
+      "mtime": 1798035546,
+      "tags": [
+        "video"
+      ],
+      "sha256": null
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\overlay\\08_logo-center-scaled-3x.mp4",
+      "name": "08_logo-center-scaled-3x.mp4",
+      "ext": ".mp4",
+      "size": 85531,
+      "mtime": 1798035547,
+      "tags": [
+        "video"
+      ],
+      "sha256": null
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\overlay\\09_text-plus-logo-landscape.mp4",
+      "name": "09_text-plus-logo-landscape.mp4",
+      "ext": ".mp4",
+      "size": 3240478,
+      "mtime": 1798035548,
+      "tags": [
+        "video"
+      ],
+      "sha256": null
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\overlay\\10_text-bottom-centered-red-box.mp4",
+      "name": "10_text-bottom-centered-red-box.mp4",
+      "ext": ".mp4",
+      "size": 84504,
+      "mtime": 1798035548,
+      "tags": [
+        "video"
+      ],
+      "sha256": null
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\social\\base_transform_overlay_adjust_speed_vertical_1080x1920.mp4",
+      "name": "base_transform_overlay_adjust_speed_vertical_1080x1920.mp4",
+      "ext": ".mp4",
+      "size": 830357,
+      "mtime": 1798034034,
+      "tags": [
+        "video"
+      ],
+      "sha256": null
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\base-landscape.mp4",
+      "name": "base-landscape.mp4",
+      "ext": ".mp4",
+      "size": 4286575,
+      "mtime": 1798035460,
+      "tags": [
+        "video"
+      ],
+      "sha256": null
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\base-portrait.mp4",
+      "name": "base-portrait.mp4",
+      "ext": ".mp4",
+      "size": 84584,
+      "mtime": 1798035461,
+      "tags": [
+        "video"
+      ],
+      "sha256": null
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\base-scenes.mp4",
+      "name": "base-scenes.mp4",
+      "ext": ".mp4",
+      "size": 201227,
+      "mtime": 1798035462,
+      "tags": [
+        "scene",
+        "video"
+      ],
+      "sha256": null
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\base-short.mp4",
+      "name": "base-short.mp4",
+      "ext": ".mp4",
+      "size": 638617,
+      "mtime": 1798035461,
+      "tags": [
+        "video"
+      ],
+      "sha256": null
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\base-square.mp4",
+      "name": "base-square.mp4",
+      "ext": ".mp4",
+      "size": 62308,
+      "mtime": 1798035461,
+      "tags": [
+        "video"
+      ],
+      "sha256": null
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\step1\\base_transform.mp4",
+      "name": "base_transform.mp4",
+      "ext": ".mp4",
+      "size": 1039675,
+      "mtime": 1798034031,
+      "tags": [
+        "video"
+      ],
+      "sha256": null
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\step2\\base_transform_overlay.mp4",
+      "name": "base_transform_overlay.mp4",
+      "ext": ".mp4",
+      "size": 1022684,
+      "mtime": 1798034032,
+      "tags": [
+        "video"
+      ],
+      "sha256": null
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\step3\\base_transform_overlay_adjust.mp4",
+      "name": "base_transform_overlay_adjust.mp4",
+      "ext": ".mp4",
+      "size": 1087654,
+      "mtime": 1798034033,
+      "tags": [
+        "video"
+      ],
+      "sha256": null
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\step4\\base_transform_overlay_adjust_speed.mp4",
+      "name": "base_transform_overlay_adjust_speed.mp4",
+      "ext": ".mp4",
+      "size": 950141,
+      "mtime": 1798034033,
+      "tags": [
+        "video"
+      ],
+      "sha256": null
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\_work-subq\\landscape-8s.mp4",
+      "name": "landscape-8s.mp4",
+      "ext": ".mp4",
+      "size": 3153417,
+      "mtime": 1798035512,
+      "tags": [
+        "video"
+      ],
+      "sha256": null
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\_work-subq\\scenes-6s.mp4",
+      "name": "scenes-6s.mp4",
+      "ext": ".mp4",
+      "size": 81011,
+      "mtime": 1798035513,
+      "tags": [
+        "scene",
+        "video"
+      ],
+      "sha256": null
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "format": "m4a",
+  "music": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\_work-subq\\music-6s.wav",
+  "out": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\audio-mix\\10_full-mix-loudnorm.m4a",
+  "sfx": [
+    "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\sfx.wav"
+  ],
+  "voice": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\_work-subq\\voice-6s.wav"
+}

@@ -1,0 +1,31 @@
+{
+  "ok": true,
+  "files": [
+    {
+      "file": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\voice.wav",
+      "ok": true,
+      "checks": [
+        {
+          "name": "file_size",
+          "status": "pass",
+          "detail": "882078 bytes"
+        },
+        {
+          "name": "duration",
+          "status": "pass",
+          "detail": "10.00s"
+        },
+        {
+          "name": "video_stream",
+          "status": "warn",
+          "detail": "no video stream"
+        },
+        {
+          "name": "audio_stream",
+          "status": "pass",
+          "detail": "audio present"
+        }
+      ]
+    }
+  ]
+}

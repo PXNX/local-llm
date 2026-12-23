@@ -1,0 +1,106 @@
+{
+  "count": 9,
+  "total_bytes": 713636,
+  "duplicate_groups": 0,
+  "items": [
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\images\\img-blue.png",
+      "name": "img-blue.png",
+      "ext": ".png",
+      "size": 4355,
+      "mtime": 1798035462,
+      "tags": [
+        "image"
+      ],
+      "sha256": "c68629d6450f4b7596c0bcad6bb9df6194cba7d9503823c5b39723535a9058dc"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\images\\img-cellauto.png",
+      "name": "img-cellauto.png",
+      "ext": ".png",
+      "size": 47631,
+      "mtime": 1798035463,
+      "tags": [
+        "image"
+      ],
+      "sha256": "172a15843e748fef10d70e747f0d39614ea0bc733d5372510f4b9e8adcd81c52"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\images\\img-gradient.png",
+      "name": "img-gradient.png",
+      "ext": ".png",
+      "size": 103771,
+      "mtime": 1798035463,
+      "tags": [
+        "image"
+      ],
+      "sha256": "5e9f48679bfc371f307df747887a323c849672d5839009d4e4ec1cfdffeeef21"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\images\\img-green.png",
+      "name": "img-green.png",
+      "ext": ".png",
+      "size": 4355,
+      "mtime": 1798035462,
+      "tags": [
+        "image"
+      ],
+      "sha256": "218326a88392e4e05ab6450fc44609463eafa7b3d37fdb86e4cbbacd8068d95c"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\images\\img-mandelbrot.png",
+      "name": "img-mandelbrot.png",
+      "ext": ".png",
+      "size": 447984,
+      "mtime": 1798035463,
+      "tags": [
+        "image"
+      ],
+      "sha256": "516f3743f0d9e39a6f17f4a6c2b6bf86cc006db7ebeac4bb46d105b55073b868"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\images\\img-red.png",
+      "name": "img-red.png",
+      "ext": ".png",
+      "size": 4353,
+      "mtime": 1798035462,
+      "tags": [
+        "image"
+      ],
+      "sha256": "46d57cdc45a3878151fe97b413c3ddff5ea6ed1922776247e5b4f07f1903928a"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\images\\img-smpte.png",
+      "name": "img-smpte.png",
+      "ext": ".png",
+      "size": 4509,
+      "mtime": 1798035463,
+      "tags": [
+        "image"
+      ],
+      "sha256": "1eab8587dde83acf83001ed8feafb8d4c1bc793222cfb8ccb6606b172f1b555e"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\images\\img-testsrc.png",
+      "name": "img-testsrc.png",
+      "ext": ".png",
+      "size": 96218,
+      "mtime": 1798035462,
+      "tags": [
+        "image"
+      ],
+      "sha256": "de18fdfa9e23dc214b50362e504f58393605096d3787247be7e9d6c1596f5537"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\images\\logo.png",
+      "name": "logo.png",
+      "ext": ".png",
+      "size": 460,
+      "mtime": 1798035463,
+      "tags": [
+        "image"
+      ],
+      "sha256": "46401424494740844e23e82a7b30c2a01b91841d98b66555bde11682ea972c3d"
+    }
+  ]
+}

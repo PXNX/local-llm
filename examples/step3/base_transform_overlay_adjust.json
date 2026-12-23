@@ -1,0 +1,5 @@
+{
+  "input": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\step2\\base_transform_overlay.mp4",
+  "output": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\step3\\base_transform_overlay_adjust.mp4",
+  "vf": "eq=brightness=0.05,vignette"
+}

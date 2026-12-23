@@ -1,0 +1,21 @@
+{
+  "ok": false,
+  "files": [
+    {
+      "file": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\speed\\base-short_speed.mp4",
+      "ok": false,
+      "checks": [
+        {
+          "name": "file_size",
+          "status": "pass",
+          "detail": "619276 bytes"
+        },
+        {
+          "name": "ffprobe",
+          "status": "fail",
+          "detail": "ffprobe unavailable or failed"
+        }
+      ]
+    }
+  ]
+}

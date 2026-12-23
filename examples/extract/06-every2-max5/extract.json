@@ -1,0 +1,12 @@
+{
+  "contact_sheet": null,
+  "count": 5,
+  "frames": [
+    "extract\\06-every2-max5\\frames\\frame_00001.jpg",
+    "extract\\06-every2-max5\\frames\\frame_00002.jpg",
+    "extract\\06-every2-max5\\frames\\frame_00003.jpg",
+    "extract\\06-every2-max5\\frames\\frame_00004.jpg",
+    "extract\\06-every2-max5\\frames\\frame_00005.jpg"
+  ],
+  "input": "sources\\base-landscape.mp4"
+}

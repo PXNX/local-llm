@@ -1,0 +1,40 @@
+{
+  "count": 3,
+  "total_bytes": 1852434,
+  "duplicate_groups": 0,
+  "items": [
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\music.wav",
+      "name": "music.wav",
+      "ext": ".wav",
+      "size": 882078,
+      "mtime": 1798035463,
+      "tags": [
+        "audio"
+      ],
+      "sha256": null
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\sfx.wav",
+      "name": "sfx.wav",
+      "ext": ".wav",
+      "size": 88278,
+      "mtime": 1798035463,
+      "tags": [
+        "audio"
+      ],
+      "sha256": null
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\voice.wav",
+      "name": "voice.wav",
+      "ext": ".wav",
+      "size": 882078,
+      "mtime": 1798035463,
+      "tags": [
+        "audio"
+      ],
+      "sha256": null
+    }
+  ]
+}

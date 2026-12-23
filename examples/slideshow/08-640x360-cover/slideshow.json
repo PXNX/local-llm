@@ -1,0 +1,9 @@
+{
+  "audio": "",
+  "images": [
+    "sources\\images\\logo.png",
+    "sources\\images\\img-smpte.png",
+    "sources\\images\\img-testsrc.png"
+  ],
+  "output": "slideshow\\08-640x360-cover\\slideshow.mp4"
+}

@@ -1,0 +1,10 @@
+{
+  "audio": "sources\\voice.wav",
+  "images": [
+    "sources\\images\\img-gradient.png",
+    "sources\\images\\img-mandelbrot.png",
+    "sources\\images\\img-smpte.png",
+    "sources\\images\\img-testsrc.png"
+  ],
+  "output": "slideshow\\09-1080x1080-fps24\\slideshow.mp4"
+}

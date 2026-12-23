@@ -1,0 +1,27 @@
+{
+  "contact_sheet": "extract\\07-sheet-cols2\\contact_sheet.jpg",
+  "count": 20,
+  "frames": [
+    "extract\\07-sheet-cols2\\frames\\frame_00001.jpg",
+    "extract\\07-sheet-cols2\\frames\\frame_00002.jpg",
+    "extract\\07-sheet-cols2\\frames\\frame_00003.jpg",
+    "extract\\07-sheet-cols2\\frames\\frame_00004.jpg",
+    "extract\\07-sheet-cols2\\frames\\frame_00005.jpg",
+    "extract\\07-sheet-cols2\\frames\\frame_00006.jpg",
+    "extract\\07-sheet-cols2\\frames\\frame_00007.jpg",
+    "extract\\07-sheet-cols2\\frames\\frame_00008.jpg",
+    "extract\\07-sheet-cols2\\frames\\frame_00009.jpg",
+    "extract\\07-sheet-cols2\\frames\\frame_00010.jpg",
+    "extract\\07-sheet-cols2\\frames\\frame_00011.jpg",
+    "extract\\07-sheet-cols2\\frames\\frame_00012.jpg",
+    "extract\\07-sheet-cols2\\frames\\frame_00013.jpg",
+    "extract\\07-sheet-cols2\\frames\\frame_00014.jpg",
+    "extract\\07-sheet-cols2\\frames\\frame_00015.jpg",
+    "extract\\07-sheet-cols2\\frames\\frame_00016.jpg",
+    "extract\\07-sheet-cols2\\frames\\frame_00017.jpg",
+    "extract\\07-sheet-cols2\\frames\\frame_00018.jpg",
+    "extract\\07-sheet-cols2\\frames\\frame_00019.jpg",
+    "extract\\07-sheet-cols2\\frames\\frame_00020.jpg"
+  ],
+  "input": "sources\\base-scenes.mp4"
+}

@@ -1,0 +1,5 @@
+{
+  "input": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\base.mp4",
+  "output": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\step1\\base_transform.mp4",
+  "vf": "scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720"
+}

@@ -1,0 +1,36 @@
+{
+  "ok": true,
+  "files": [
+    {
+      "file": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\base-portrait.mp4",
+      "ok": true,
+      "checks": [
+        {
+          "name": "file_size",
+          "status": "pass",
+          "detail": "84584 bytes"
+        },
+        {
+          "name": "duration",
+          "status": "pass",
+          "detail": "8.00s"
+        },
+        {
+          "name": "video_stream",
+          "status": "pass",
+          "detail": "video present"
+        },
+        {
+          "name": "audio_stream",
+          "status": "pass",
+          "detail": "audio present"
+        },
+        {
+          "name": "resolution",
+          "status": "pass",
+          "detail": "720x1280"
+        }
+      ]
+    }
+  ]
+}

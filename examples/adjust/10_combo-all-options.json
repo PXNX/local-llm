@@ -1,0 +1,5 @@
+{
+  "input": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\base-portrait.mp4",
+  "output": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\adjust\\base-portrait_adjust.mp4",
+  "vf": "eq=brightness=0.1:contrast=1.2:saturation=1.3:gamma=1.1,vignette,fade=t=in:st=0:d=0.5,fade=t=out:st=7:d=1"
+}

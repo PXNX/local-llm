@@ -1,0 +1,36 @@
+{
+  "ok": true,
+  "files": [
+    {
+      "file": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\images\\img-gradient.png",
+      "ok": true,
+      "checks": [
+        {
+          "name": "file_size",
+          "status": "pass",
+          "detail": "103771 bytes"
+        },
+        {
+          "name": "duration",
+          "status": "warn",
+          "detail": "0.00s"
+        },
+        {
+          "name": "video_stream",
+          "status": "pass",
+          "detail": "video present"
+        },
+        {
+          "name": "audio_stream",
+          "status": "warn",
+          "detail": "no audio stream"
+        },
+        {
+          "name": "resolution",
+          "status": "pass",
+          "detail": "1280x720"
+        }
+      ]
+    }
+  ]
+}

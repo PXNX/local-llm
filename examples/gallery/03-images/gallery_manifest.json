@@ -1,0 +1,68 @@
+{
+  "count": 9,
+  "items": [
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\images\\img-blue.png",
+      "name": "img-blue.png",
+      "ext": ".png",
+      "size": 4355,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\images\\img-cellauto.png",
+      "name": "img-cellauto.png",
+      "ext": ".png",
+      "size": 47631,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\images\\img-gradient.png",
+      "name": "img-gradient.png",
+      "ext": ".png",
+      "size": 103771,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\images\\img-green.png",
+      "name": "img-green.png",
+      "ext": ".png",
+      "size": 4355,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\images\\img-mandelbrot.png",
+      "name": "img-mandelbrot.png",
+      "ext": ".png",
+      "size": 447984,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\images\\img-red.png",
+      "name": "img-red.png",
+      "ext": ".png",
+      "size": 4353,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\images\\img-smpte.png",
+      "name": "img-smpte.png",
+      "ext": ".png",
+      "size": 4509,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\images\\img-testsrc.png",
+      "name": "img-testsrc.png",
+      "ext": ".png",
+      "size": 96218,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\images\\logo.png",
+      "name": "logo.png",
+      "ext": ".png",
+      "size": 460,
+      "kind": "image"
+    }
+  ]
+}

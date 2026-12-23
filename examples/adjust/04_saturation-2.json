@@ -1,0 +1,5 @@
+{
+  "input": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\_work-subq\\scenes-6s.mp4",
+  "output": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\adjust\\scenes-6s_adjust.mp4",
+  "vf": "eq=saturation=2"
+}

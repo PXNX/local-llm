@@ -1,0 +1,36 @@
+{
+  "ok": true,
+  "files": [
+    {
+      "file": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\base-short.mp4",
+      "ok": true,
+      "checks": [
+        {
+          "name": "file_size",
+          "status": "pass",
+          "detail": "638617 bytes"
+        },
+        {
+          "name": "duration",
+          "status": "pass",
+          "detail": "4.00s"
+        },
+        {
+          "name": "video_stream",
+          "status": "pass",
+          "detail": "video present"
+        },
+        {
+          "name": "audio_stream",
+          "status": "warn",
+          "detail": "no audio stream"
+        },
+        {
+          "name": "resolution",
+          "status": "pass",
+          "detail": "640x360"
+        }
+      ]
+    }
+  ]
+}

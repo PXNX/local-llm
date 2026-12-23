@@ -1,0 +1,315 @@
+{
+  "ok": true,
+  "files": [
+    {
+      "file": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\transform\\01.mp4",
+      "ok": true,
+      "checks": [
+        {
+          "name": "file_size",
+          "status": "pass",
+          "detail": "66906 bytes"
+        },
+        {
+          "name": "duration",
+          "status": "pass",
+          "detail": "6.00s"
+        },
+        {
+          "name": "video_stream",
+          "status": "pass",
+          "detail": "video present"
+        },
+        {
+          "name": "audio_stream",
+          "status": "pass",
+          "detail": "audio present"
+        },
+        {
+          "name": "resolution",
+          "status": "pass",
+          "detail": "640x640"
+        }
+      ]
+    },
+    {
+      "file": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\transform\\02.mp4",
+      "ok": true,
+      "checks": [
+        {
+          "name": "file_size",
+          "status": "pass",
+          "detail": "69709 bytes"
+        },
+        {
+          "name": "duration",
+          "status": "pass",
+          "detail": "6.00s"
+        },
+        {
+          "name": "video_stream",
+          "status": "pass",
+          "detail": "video present"
+        },
+        {
+          "name": "audio_stream",
+          "status": "pass",
+          "detail": "audio present"
+        },
+        {
+          "name": "resolution",
+          "status": "pass",
+          "detail": "1280x720"
+        }
+      ]
+    },
+    {
+      "file": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\transform\\03.mp4",
+      "ok": true,
+      "checks": [
+        {
+          "name": "file_size",
+          "status": "pass",
+          "detail": "80148 bytes"
+        },
+        {
+          "name": "duration",
+          "status": "pass",
+          "detail": "8.00s"
+        },
+        {
+          "name": "video_stream",
+          "status": "pass",
+          "detail": "video present"
+        },
+        {
+          "name": "audio_stream",
+          "status": "pass",
+          "detail": "audio present"
+        },
+        {
+          "name": "resolution",
+          "status": "pass",
+          "detail": "640x360"
+        }
+      ]
+    },
+    {
+      "file": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\transform\\04.mp4",
+      "ok": true,
+      "checks": [
+        {
+          "name": "file_size",
+          "status": "pass",
+          "detail": "59423 bytes"
+        },
+        {
+          "name": "duration",
+          "status": "pass",
+          "detail": "6.00s"
+        },
+        {
+          "name": "video_stream",
+          "status": "pass",
+          "detail": "video present"
+        },
+        {
+          "name": "audio_stream",
+          "status": "pass",
+          "detail": "audio present"
+        },
+        {
+          "name": "resolution",
+          "status": "pass",
+          "detail": "320x320"
+        }
+      ]
+    },
+    {
+      "file": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\transform\\05.mp4",
+      "ok": true,
+      "checks": [
+        {
+          "name": "file_size",
+          "status": "pass",
+          "detail": "42649 bytes"
+        },
+        {
+          "name": "duration",
+          "status": "pass",
+          "detail": "4.00s"
+        },
+        {
+          "name": "video_stream",
+          "status": "pass",
+          "detail": "video present"
+        },
+        {
+          "name": "audio_stream",
+          "status": "warn",
+          "detail": "no audio stream"
+        },
+        {
+          "name": "resolution",
+          "status": "pass",
+          "detail": "200x100"
+        }
+      ]
+    },
+    {
+      "file": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\transform\\06.mp4",
+      "ok": true,
+      "checks": [
+        {
+          "name": "file_size",
+          "status": "pass",
+          "detail": "840264 bytes"
+        },
+        {
+          "name": "duration",
+          "status": "pass",
+          "detail": "4.00s"
+        },
+        {
+          "name": "video_stream",
+          "status": "pass",
+          "detail": "video present"
+        },
+        {
+          "name": "audio_stream",
+          "status": "warn",
+          "detail": "no audio stream"
+        },
+        {
+          "name": "resolution",
+          "status": "pass",
+          "detail": "360x640"
+        }
+      ]
+    },
+    {
+      "file": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\transform\\07.mp4",
+      "ok": true,
+      "checks": [
+        {
+          "name": "file_size",
+          "status": "pass",
+          "detail": "66457 bytes"
+        },
+        {
+          "name": "duration",
+          "status": "pass",
+          "detail": "6.00s"
+        },
+        {
+          "name": "video_stream",
+          "status": "pass",
+          "detail": "video present"
+        },
+        {
+          "name": "audio_stream",
+          "status": "pass",
+          "detail": "audio present"
+        },
+        {
+          "name": "resolution",
+          "status": "pass",
+          "detail": "720x720"
+        }
+      ]
+    },
+    {
+      "file": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\transform\\08.mp4",
+      "ok": true,
+      "checks": [
+        {
+          "name": "file_size",
+          "status": "pass",
+          "detail": "85613 bytes"
+        },
+        {
+          "name": "duration",
+          "status": "pass",
+          "detail": "8.00s"
+        },
+        {
+          "name": "video_stream",
+          "status": "pass",
+          "detail": "video present"
+        },
+        {
+          "name": "audio_stream",
+          "status": "pass",
+          "detail": "audio present"
+        },
+        {
+          "name": "resolution",
+          "status": "pass",
+          "detail": "1280x720"
+        }
+      ]
+    },
+    {
+      "file": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\transform\\09.mp4",
+      "ok": true,
+      "checks": [
+        {
+          "name": "file_size",
+          "status": "pass",
+          "detail": "66675 bytes"
+        },
+        {
+          "name": "duration",
+          "status": "pass",
+          "detail": "6.00s"
+        },
+        {
+          "name": "video_stream",
+          "status": "pass",
+          "detail": "video present"
+        },
+        {
+          "name": "audio_stream",
+          "status": "pass",
+          "detail": "audio present"
+        },
+        {
+          "name": "resolution",
+          "status": "pass",
+          "detail": "720x720"
+        }
+      ]
+    },
+    {
+      "file": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\transform\\10.mp4",
+      "ok": true,
+      "checks": [
+        {
+          "name": "file_size",
+          "status": "pass",
+          "detail": "840613 bytes"
+        },
+        {
+          "name": "duration",
+          "status": "pass",
+          "detail": "4.00s"
+        },
+        {
+          "name": "video_stream",
+          "status": "pass",
+          "detail": "video present"
+        },
+        {
+          "name": "audio_stream",
+          "status": "warn",
+          "detail": "no audio stream"
+        },
+        {
+          "name": "resolution",
+          "status": "pass",
+          "detail": "640x360"
+        }
+      ]
+    }
+  ]
+}

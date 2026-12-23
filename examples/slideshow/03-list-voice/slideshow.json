@@ -1,0 +1,9 @@
+{
+  "audio": "sources\\voice.wav",
+  "images": [
+    "sources\\images\\img-red.png",
+    "sources\\images\\img-green.png",
+    "sources\\images\\img-blue.png"
+  ],
+  "output": "slideshow\\03-list-voice\\slideshow.mp4"
+}

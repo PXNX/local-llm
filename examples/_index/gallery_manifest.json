@@ -1,0 +1,1811 @@
+{
+  "count": 258,
+  "items": [
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\adjust\\01_brightness-plus-0.3.mp4",
+      "name": "01_brightness-plus-0.3.mp4",
+      "ext": ".mp4",
+      "size": 65177,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\adjust\\02_brightness-minus-0.4-contrast-1.3.mp4",
+      "name": "02_brightness-minus-0.4-contrast-1.3.mp4",
+      "ext": ".mp4",
+      "size": 85406,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\adjust\\03_contrast-2-saturation-1.6.mp4",
+      "name": "03_contrast-2-saturation-1.6.mp4",
+      "ext": ".mp4",
+      "size": 1012619,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\adjust\\04_saturation-2.mp4",
+      "name": "04_saturation-2.mp4",
+      "ext": ".mp4",
+      "size": 85887,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\adjust\\05_gamma-2.2.mp4",
+      "name": "05_gamma-2.2.mp4",
+      "ext": ".mp4",
+      "size": 65048,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\adjust\\06_vignette-landscape.mp4",
+      "name": "06_vignette-landscape.mp4",
+      "ext": ".mp4",
+      "size": 3870592,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\adjust\\07_grayscale-portrait.mp4",
+      "name": "07_grayscale-portrait.mp4",
+      "ext": ".mp4",
+      "size": 84532,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\adjust\\08_fade-in-1s.mp4",
+      "name": "08_fade-in-1s.mp4",
+      "ext": ".mp4",
+      "size": 805033,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\adjust\\09_fade-out-1.5s.mp4",
+      "name": "09_fade-out-1.5s.mp4",
+      "ext": ".mp4",
+      "size": 129625,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\adjust\\10_combo-all-options.mp4",
+      "name": "10_combo-all-options.mp4",
+      "ext": ".mp4",
+      "size": 663570,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\audio-mix\\01_voice-only.wav",
+      "name": "01_voice-only.wav",
+      "ext": ".wav",
+      "size": 529278,
+      "kind": "audio"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\audio-mix\\02_voice-only-default-fades.mp3",
+      "name": "02_voice-only-default-fades.mp3",
+      "ext": ".mp3",
+      "size": 145492,
+      "kind": "audio"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\audio-mix\\03_voice-music-vol0.2-duck8.mp3",
+      "name": "03_voice-music-vol0.2-duck8.mp3",
+      "ext": ".mp3",
+      "size": 145492,
+      "kind": "audio"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\audio-mix\\04_voice-music-vol0.05-duck20.mp3",
+      "name": "04_voice-music-vol0.05-duck20.mp3",
+      "ext": ".mp3",
+      "size": 145492,
+      "kind": "audio"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\audio-mix\\05_voice-music-vol0.6-duck2.wav",
+      "name": "05_voice-music-vol0.6-duck2.wav",
+      "ext": ".wav",
+      "size": 529278,
+      "kind": "audio"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\audio-mix\\06_voice-music-sfx.m4a",
+      "name": "06_voice-music-sfx.m4a",
+      "ext": ".m4a",
+      "size": 142000,
+      "kind": "audio"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\audio-mix\\07_voice-music-2sfx.mp3",
+      "name": "07_voice-music-2sfx.mp3",
+      "ext": ".mp3",
+      "size": 145492,
+      "kind": "audio"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\audio-mix\\08_voice-fades-2s.wav",
+      "name": "08_voice-fades-2s.wav",
+      "ext": ".wav",
+      "size": 529278,
+      "kind": "audio"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\audio-mix\\09_voice-music-loudnorm.mp3",
+      "name": "09_voice-music-loudnorm.mp3",
+      "ext": ".mp3",
+      "size": 145196,
+      "kind": "audio"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\audio-mix\\10_full-mix-loudnorm.m4a",
+      "name": "10_full-mix-loudnorm.m4a",
+      "ext": ".m4a",
+      "size": 146856,
+      "kind": "audio"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\base.mp4",
+      "name": "base.mp4",
+      "ext": ".mp4",
+      "size": 323591,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\compare\\01-vstack-short-square\\compare_vstack.mp4",
+      "name": "compare_vstack.mp4",
+      "ext": ".mp4",
+      "size": 2124951,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\compare\\02-vstack-portrait-square\\compare_vstack.mp4",
+      "name": "compare_vstack.mp4",
+      "ext": ".mp4",
+      "size": 239801,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\compare\\03-vstack-square-portrait\\compare_vstack.mp4",
+      "name": "compare_vstack.mp4",
+      "ext": ".mp4",
+      "size": 87306,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\compare\\04-vstack-labels-short-portrait\\compare_vstack.mp4",
+      "name": "compare_vstack.mp4",
+      "ext": ".mp4",
+      "size": 2177363,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\compare\\05-vstack-labels-portrait-short\\compare_vstack.mp4",
+      "name": "compare_vstack.mp4",
+      "ext": ".mp4",
+      "size": 2099429,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\compare\\06-vstack-square-short-audio-a\\compare_vstack.mp4",
+      "name": "compare_vstack.mp4",
+      "ext": ".mp4",
+      "size": 2138549,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\compare\\07-vstack-audio-b-labels\\compare_vstack.mp4",
+      "name": "compare_vstack.mp4",
+      "ext": ".mp4",
+      "size": 197275,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\compare\\08-vstack-square-portrait-audio-a\\compare_vstack.mp4",
+      "name": "compare_vstack.mp4",
+      "ext": ".mp4",
+      "size": 205117,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\compare\\09-hstack-short-landscape\\compare_hstack.mp4",
+      "name": "compare_hstack.mp4",
+      "ext": ".mp4",
+      "size": 4090862,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\compare\\10-vstack-square-short-noaudio\\compare_vstack.mp4",
+      "name": "compare_vstack.mp4",
+      "ext": ".mp4",
+      "size": 2027012,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\01-fps2\\frames\\frame_00001.jpg",
+      "name": "frame_00001.jpg",
+      "ext": ".jpg",
+      "size": 44665,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\01-fps2\\frames\\frame_00002.jpg",
+      "name": "frame_00002.jpg",
+      "ext": ".jpg",
+      "size": 53209,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\01-fps2\\frames\\frame_00003.jpg",
+      "name": "frame_00003.jpg",
+      "ext": ".jpg",
+      "size": 64336,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\01-fps2\\frames\\frame_00004.jpg",
+      "name": "frame_00004.jpg",
+      "ext": ".jpg",
+      "size": 63638,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\01-fps2\\frames\\frame_00005.jpg",
+      "name": "frame_00005.jpg",
+      "ext": ".jpg",
+      "size": 67158,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\01-fps2\\frames\\frame_00006.jpg",
+      "name": "frame_00006.jpg",
+      "ext": ".jpg",
+      "size": 49283,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\01-fps2\\frames\\frame_00007.jpg",
+      "name": "frame_00007.jpg",
+      "ext": ".jpg",
+      "size": 41133,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\01-fps2\\frames\\frame_00008.jpg",
+      "name": "frame_00008.jpg",
+      "ext": ".jpg",
+      "size": 34274,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\01-fps2\\frames\\frame_00009.jpg",
+      "name": "frame_00009.jpg",
+      "ext": ".jpg",
+      "size": 30366,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\01-fps2\\frames\\frame_00010.jpg",
+      "name": "frame_00010.jpg",
+      "ext": ".jpg",
+      "size": 25772,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\01-fps2\\frames\\frame_00011.jpg",
+      "name": "frame_00011.jpg",
+      "ext": ".jpg",
+      "size": 23477,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\01-fps2\\frames\\frame_00012.jpg",
+      "name": "frame_00012.jpg",
+      "ext": ".jpg",
+      "size": 20909,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\01-fps2\\frames\\frame_00013.jpg",
+      "name": "frame_00013.jpg",
+      "ext": ".jpg",
+      "size": 19824,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\01-fps2\\frames\\frame_00014.jpg",
+      "name": "frame_00014.jpg",
+      "ext": ".jpg",
+      "size": 18929,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\01-fps2\\frames\\frame_00015.jpg",
+      "name": "frame_00015.jpg",
+      "ext": ".jpg",
+      "size": 18886,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\01-fps2\\frames\\frame_00016.jpg",
+      "name": "frame_00016.jpg",
+      "ext": ".jpg",
+      "size": 18708,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\01-fps2\\frames\\frame_00017.jpg",
+      "name": "frame_00017.jpg",
+      "ext": ".jpg",
+      "size": 18379,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\01-fps2\\frames\\frame_00018.jpg",
+      "name": "frame_00018.jpg",
+      "ext": ".jpg",
+      "size": 17607,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\01-fps2\\frames\\frame_00019.jpg",
+      "name": "frame_00019.jpg",
+      "ext": ".jpg",
+      "size": 17861,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\01-fps2\\frames\\frame_00020.jpg",
+      "name": "frame_00020.jpg",
+      "ext": ".jpg",
+      "size": 17220,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\01-fps2\\frames\\frame_00021.jpg",
+      "name": "frame_00021.jpg",
+      "ext": ".jpg",
+      "size": 17815,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\01-fps2\\frames\\frame_00022.jpg",
+      "name": "frame_00022.jpg",
+      "ext": ".jpg",
+      "size": 17824,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\01-fps2\\frames\\frame_00023.jpg",
+      "name": "frame_00023.jpg",
+      "ext": ".jpg",
+      "size": 17923,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\01-fps2\\frames\\frame_00024.jpg",
+      "name": "frame_00024.jpg",
+      "ext": ".jpg",
+      "size": 17824,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\02-fps5-max10\\frames\\frame_00001.jpg",
+      "name": "frame_00001.jpg",
+      "ext": ".jpg",
+      "size": 20149,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\02-fps5-max10\\frames\\frame_00002.jpg",
+      "name": "frame_00002.jpg",
+      "ext": ".jpg",
+      "size": 30672,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\02-fps5-max10\\frames\\frame_00003.jpg",
+      "name": "frame_00003.jpg",
+      "ext": ".jpg",
+      "size": 30510,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\02-fps5-max10\\frames\\frame_00004.jpg",
+      "name": "frame_00004.jpg",
+      "ext": ".jpg",
+      "size": 32929,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\02-fps5-max10\\frames\\frame_00005.jpg",
+      "name": "frame_00005.jpg",
+      "ext": ".jpg",
+      "size": 32840,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\02-fps5-max10\\frames\\frame_00006.jpg",
+      "name": "frame_00006.jpg",
+      "ext": ".jpg",
+      "size": 28141,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\02-fps5-max10\\frames\\frame_00007.jpg",
+      "name": "frame_00007.jpg",
+      "ext": ".jpg",
+      "size": 21712,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\02-fps5-max10\\frames\\frame_00008.jpg",
+      "name": "frame_00008.jpg",
+      "ext": ".jpg",
+      "size": 17493,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\02-fps5-max10\\frames\\frame_00009.jpg",
+      "name": "frame_00009.jpg",
+      "ext": ".jpg",
+      "size": 15417,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\02-fps5-max10\\frames\\frame_00010.jpg",
+      "name": "frame_00010.jpg",
+      "ext": ".jpg",
+      "size": 13568,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\03-fps1-scenes\\frames\\frame_00001.jpg",
+      "name": "frame_00001.jpg",
+      "ext": ".jpg",
+      "size": 5624,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\03-fps1-scenes\\frames\\frame_00002.jpg",
+      "name": "frame_00002.jpg",
+      "ext": ".jpg",
+      "size": 5624,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\03-fps1-scenes\\frames\\frame_00003.jpg",
+      "name": "frame_00003.jpg",
+      "ext": ".jpg",
+      "size": 5624,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\03-fps1-scenes\\frames\\frame_00004.jpg",
+      "name": "frame_00004.jpg",
+      "ext": ".jpg",
+      "size": 5624,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\03-fps1-scenes\\frames\\frame_00005.jpg",
+      "name": "frame_00005.jpg",
+      "ext": ".jpg",
+      "size": 5624,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\03-fps1-scenes\\frames\\frame_00006.jpg",
+      "name": "frame_00006.jpg",
+      "ext": ".jpg",
+      "size": 5623,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\03-fps1-scenes\\frames\\frame_00007.jpg",
+      "name": "frame_00007.jpg",
+      "ext": ".jpg",
+      "size": 5623,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\03-fps1-scenes\\frames\\frame_00008.jpg",
+      "name": "frame_00008.jpg",
+      "ext": ".jpg",
+      "size": 5623,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\03-fps1-scenes\\frames\\frame_00009.jpg",
+      "name": "frame_00009.jpg",
+      "ext": ".jpg",
+      "size": 5623,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\03-fps1-scenes\\frames\\frame_00010.jpg",
+      "name": "frame_00010.jpg",
+      "ext": ".jpg",
+      "size": 5623,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\03-fps1-scenes\\frames\\frame_00011.jpg",
+      "name": "frame_00011.jpg",
+      "ext": ".jpg",
+      "size": 5624,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\03-fps1-scenes\\frames\\frame_00012.jpg",
+      "name": "frame_00012.jpg",
+      "ext": ".jpg",
+      "size": 5624,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\03-fps1-scenes\\frames\\frame_00013.jpg",
+      "name": "frame_00013.jpg",
+      "ext": ".jpg",
+      "size": 5624,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\03-fps1-scenes\\frames\\frame_00014.jpg",
+      "name": "frame_00014.jpg",
+      "ext": ".jpg",
+      "size": 5624,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\03-fps1-scenes\\frames\\frame_00015.jpg",
+      "name": "frame_00015.jpg",
+      "ext": ".jpg",
+      "size": 5624,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\03-fps1-scenes\\frames\\frame_00016.jpg",
+      "name": "frame_00016.jpg",
+      "ext": ".jpg",
+      "size": 5624,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\03-fps1-scenes\\frames\\frame_00017.jpg",
+      "name": "frame_00017.jpg",
+      "ext": ".jpg",
+      "size": 5624,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\03-fps1-scenes\\frames\\frame_00018.jpg",
+      "name": "frame_00018.jpg",
+      "ext": ".jpg",
+      "size": 5624,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\03-fps1-scenes\\frames\\frame_00019.jpg",
+      "name": "frame_00019.jpg",
+      "ext": ".jpg",
+      "size": 5624,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\03-fps1-scenes\\frames\\frame_00020.jpg",
+      "name": "frame_00020.jpg",
+      "ext": ".jpg",
+      "size": 5624,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\04-every1\\frames\\frame_00001.jpg",
+      "name": "frame_00001.jpg",
+      "ext": ".jpg",
+      "size": 9835,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\04-every1\\frames\\frame_00002.jpg",
+      "name": "frame_00002.jpg",
+      "ext": ".jpg",
+      "size": 9834,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\04-every1\\frames\\frame_00003.jpg",
+      "name": "frame_00003.jpg",
+      "ext": ".jpg",
+      "size": 9835,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\04-every1\\frames\\frame_00004.jpg",
+      "name": "frame_00004.jpg",
+      "ext": ".jpg",
+      "size": 9834,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\04-every1\\frames\\frame_00005.jpg",
+      "name": "frame_00005.jpg",
+      "ext": ".jpg",
+      "size": 9835,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\04-every1\\frames\\frame_00006.jpg",
+      "name": "frame_00006.jpg",
+      "ext": ".jpg",
+      "size": 9834,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\05-every3-scenes\\frames\\frame_00001.jpg",
+      "name": "frame_00001.jpg",
+      "ext": ".jpg",
+      "size": 5624,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\05-every3-scenes\\frames\\frame_00002.jpg",
+      "name": "frame_00002.jpg",
+      "ext": ".jpg",
+      "size": 5624,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\05-every3-scenes\\frames\\frame_00003.jpg",
+      "name": "frame_00003.jpg",
+      "ext": ".jpg",
+      "size": 5623,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\05-every3-scenes\\frames\\frame_00004.jpg",
+      "name": "frame_00004.jpg",
+      "ext": ".jpg",
+      "size": 5624,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\05-every3-scenes\\frames\\frame_00005.jpg",
+      "name": "frame_00005.jpg",
+      "ext": ".jpg",
+      "size": 5624,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\05-every3-scenes\\frames\\frame_00006.jpg",
+      "name": "frame_00006.jpg",
+      "ext": ".jpg",
+      "size": 5624,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\05-every3-scenes\\frames\\frame_00007.jpg",
+      "name": "frame_00007.jpg",
+      "ext": ".jpg",
+      "size": 5624,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\06-every2-max5\\frames\\frame_00001.jpg",
+      "name": "frame_00001.jpg",
+      "ext": ".jpg",
+      "size": 42748,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\06-every2-max5\\frames\\frame_00002.jpg",
+      "name": "frame_00002.jpg",
+      "ext": ".jpg",
+      "size": 56884,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\06-every2-max5\\frames\\frame_00003.jpg",
+      "name": "frame_00003.jpg",
+      "ext": ".jpg",
+      "size": 67272,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\06-every2-max5\\frames\\frame_00004.jpg",
+      "name": "frame_00004.jpg",
+      "ext": ".jpg",
+      "size": 69640,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\06-every2-max5\\frames\\frame_00005.jpg",
+      "name": "frame_00005.jpg",
+      "ext": ".jpg",
+      "size": 63224,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\07-sheet-cols2\\contact_sheet.jpg",
+      "name": "contact_sheet.jpg",
+      "ext": ".jpg",
+      "size": 41720,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\07-sheet-cols2\\frames\\frame_00001.jpg",
+      "name": "frame_00001.jpg",
+      "ext": ".jpg",
+      "size": 5624,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\07-sheet-cols2\\frames\\frame_00002.jpg",
+      "name": "frame_00002.jpg",
+      "ext": ".jpg",
+      "size": 5624,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\07-sheet-cols2\\frames\\frame_00003.jpg",
+      "name": "frame_00003.jpg",
+      "ext": ".jpg",
+      "size": 5624,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\07-sheet-cols2\\frames\\frame_00004.jpg",
+      "name": "frame_00004.jpg",
+      "ext": ".jpg",
+      "size": 5624,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\07-sheet-cols2\\frames\\frame_00005.jpg",
+      "name": "frame_00005.jpg",
+      "ext": ".jpg",
+      "size": 5624,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\07-sheet-cols2\\frames\\frame_00006.jpg",
+      "name": "frame_00006.jpg",
+      "ext": ".jpg",
+      "size": 5623,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\07-sheet-cols2\\frames\\frame_00007.jpg",
+      "name": "frame_00007.jpg",
+      "ext": ".jpg",
+      "size": 5623,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\07-sheet-cols2\\frames\\frame_00008.jpg",
+      "name": "frame_00008.jpg",
+      "ext": ".jpg",
+      "size": 5623,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\07-sheet-cols2\\frames\\frame_00009.jpg",
+      "name": "frame_00009.jpg",
+      "ext": ".jpg",
+      "size": 5623,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\07-sheet-cols2\\frames\\frame_00010.jpg",
+      "name": "frame_00010.jpg",
+      "ext": ".jpg",
+      "size": 5623,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\07-sheet-cols2\\frames\\frame_00011.jpg",
+      "name": "frame_00011.jpg",
+      "ext": ".jpg",
+      "size": 5624,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\07-sheet-cols2\\frames\\frame_00012.jpg",
+      "name": "frame_00012.jpg",
+      "ext": ".jpg",
+      "size": 5624,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\07-sheet-cols2\\frames\\frame_00013.jpg",
+      "name": "frame_00013.jpg",
+      "ext": ".jpg",
+      "size": 5624,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\07-sheet-cols2\\frames\\frame_00014.jpg",
+      "name": "frame_00014.jpg",
+      "ext": ".jpg",
+      "size": 5624,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\07-sheet-cols2\\frames\\frame_00015.jpg",
+      "name": "frame_00015.jpg",
+      "ext": ".jpg",
+      "size": 5624,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\07-sheet-cols2\\frames\\frame_00016.jpg",
+      "name": "frame_00016.jpg",
+      "ext": ".jpg",
+      "size": 5624,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\07-sheet-cols2\\frames\\frame_00017.jpg",
+      "name": "frame_00017.jpg",
+      "ext": ".jpg",
+      "size": 5624,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\07-sheet-cols2\\frames\\frame_00018.jpg",
+      "name": "frame_00018.jpg",
+      "ext": ".jpg",
+      "size": 5624,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\07-sheet-cols2\\frames\\frame_00019.jpg",
+      "name": "frame_00019.jpg",
+      "ext": ".jpg",
+      "size": 5624,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\07-sheet-cols2\\frames\\frame_00020.jpg",
+      "name": "frame_00020.jpg",
+      "ext": ".jpg",
+      "size": 5624,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\08-sheet-cols8\\contact_sheet.jpg",
+      "name": "contact_sheet.jpg",
+      "ext": ".jpg",
+      "size": 106144,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\08-sheet-cols8\\frames\\frame_00001.jpg",
+      "name": "frame_00001.jpg",
+      "ext": ".jpg",
+      "size": 45118,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\08-sheet-cols8\\frames\\frame_00002.jpg",
+      "name": "frame_00002.jpg",
+      "ext": ".jpg",
+      "size": 53935,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\08-sheet-cols8\\frames\\frame_00003.jpg",
+      "name": "frame_00003.jpg",
+      "ext": ".jpg",
+      "size": 67600,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\08-sheet-cols8\\frames\\frame_00004.jpg",
+      "name": "frame_00004.jpg",
+      "ext": ".jpg",
+      "size": 67757,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\08-sheet-cols8\\frames\\frame_00005.jpg",
+      "name": "frame_00005.jpg",
+      "ext": ".jpg",
+      "size": 70894,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\08-sheet-cols8\\frames\\frame_00006.jpg",
+      "name": "frame_00006.jpg",
+      "ext": ".jpg",
+      "size": 69553,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\08-sheet-cols8\\frames\\frame_00007.jpg",
+      "name": "frame_00007.jpg",
+      "ext": ".jpg",
+      "size": 71086,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\08-sheet-cols8\\frames\\frame_00008.jpg",
+      "name": "frame_00008.jpg",
+      "ext": ".jpg",
+      "size": 52110,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\08-sheet-cols8\\frames\\frame_00009.jpg",
+      "name": "frame_00009.jpg",
+      "ext": ".jpg",
+      "size": 46407,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\08-sheet-cols8\\frames\\frame_00010.jpg",
+      "name": "frame_00010.jpg",
+      "ext": ".jpg",
+      "size": 33565,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\08-sheet-cols8\\frames\\frame_00011.jpg",
+      "name": "frame_00011.jpg",
+      "ext": ".jpg",
+      "size": 31612,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\08-sheet-cols8\\frames\\frame_00012.jpg",
+      "name": "frame_00012.jpg",
+      "ext": ".jpg",
+      "size": 27298,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\09-fps025-scenes\\frames\\frame_00001.jpg",
+      "name": "frame_00001.jpg",
+      "ext": ".jpg",
+      "size": 5624,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\09-fps025-scenes\\frames\\frame_00002.jpg",
+      "name": "frame_00002.jpg",
+      "ext": ".jpg",
+      "size": 5623,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\09-fps025-scenes\\frames\\frame_00003.jpg",
+      "name": "frame_00003.jpg",
+      "ext": ".jpg",
+      "size": 5623,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\09-fps025-scenes\\frames\\frame_00004.jpg",
+      "name": "frame_00004.jpg",
+      "ext": ".jpg",
+      "size": 5624,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\09-fps025-scenes\\frames\\frame_00005.jpg",
+      "name": "frame_00005.jpg",
+      "ext": ".jpg",
+      "size": 5624,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\10-sheet-cols4-square\\contact_sheet.jpg",
+      "name": "contact_sheet.jpg",
+      "ext": ".jpg",
+      "size": 18626,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\10-sheet-cols4-square\\frames\\frame_00001.jpg",
+      "name": "frame_00001.jpg",
+      "ext": ".jpg",
+      "size": 9835,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\10-sheet-cols4-square\\frames\\frame_00002.jpg",
+      "name": "frame_00002.jpg",
+      "ext": ".jpg",
+      "size": 9835,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\extract\\10-sheet-cols4-square\\frames\\frame_00003.jpg",
+      "name": "frame_00003.jpg",
+      "ext": ".jpg",
+      "size": 9835,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\final.mp4",
+      "name": "final.mp4",
+      "ext": ".mp4",
+      "size": 3323690,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\frame-social.png",
+      "name": "frame-social.png",
+      "ext": ".png",
+      "size": 57630,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\frame-step4.png",
+      "name": "frame-step4.png",
+      "ext": ".png",
+      "size": 313879,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\merge\\01.mp4",
+      "name": "01.mp4",
+      "ext": ".mp4",
+      "size": 2023396,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\merge\\02.mp4",
+      "name": "02.mp4",
+      "ext": ".mp4",
+      "size": 3001724,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\merge\\03.mp4",
+      "name": "03.mp4",
+      "ext": ".mp4",
+      "size": 3999007,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\merge\\04.mp4",
+      "name": "04.mp4",
+      "ext": ".mp4",
+      "size": 38165,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\merge\\05.mp4",
+      "name": "05.mp4",
+      "ext": ".mp4",
+      "size": 43529,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\merge\\06.mp4",
+      "name": "06.mp4",
+      "ext": ".mp4",
+      "size": 2804932,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\merge\\07.mp4",
+      "name": "07.mp4",
+      "ext": ".mp4",
+      "size": 2322258,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\merge\\08.mp4",
+      "name": "08.mp4",
+      "ext": ".mp4",
+      "size": 3994274,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\merge\\09.mp4",
+      "name": "09.mp4",
+      "ext": ".mp4",
+      "size": 1714809,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\merge\\10.mp4",
+      "name": "10.mp4",
+      "ext": ".mp4",
+      "size": 3404646,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\merge\\parts\\l2a.mp4",
+      "name": "l2a.mp4",
+      "ext": ".mp4",
+      "size": 978998,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\merge\\parts\\l2b.mp4",
+      "name": "l2b.mp4",
+      "ext": ".mp4",
+      "size": 1045710,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\merge\\parts\\l2c.mp4",
+      "name": "l2c.mp4",
+      "ext": ".mp4",
+      "size": 979680,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\merge\\parts\\l2d.mp4",
+      "name": "l2d.mp4",
+      "ext": ".mp4",
+      "size": 998635,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\merge\\parts\\p2a.mp4",
+      "name": "p2a.mp4",
+      "ext": ".mp4",
+      "size": 19551,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\merge\\parts\\p2b.mp4",
+      "name": "p2b.mp4",
+      "ext": ".mp4",
+      "size": 19924,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\merge\\parts\\q2.mp4",
+      "name": "q2.mp4",
+      "ext": ".mp4",
+      "size": 21244,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\merge\\parts\\s2.mp4",
+      "name": "s2.mp4",
+      "ext": ".mp4",
+      "size": 23598,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\merge\\parts\\sh2.mp4",
+      "name": "sh2.mp4",
+      "ext": ".mp4",
+      "size": 314638,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\merge\\parts\\sq1.mp4",
+      "name": "sq1.mp4",
+      "ext": ".mp4",
+      "size": 11759,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\mix\\mix.mp3",
+      "name": "mix.mp3",
+      "ext": ".mp3",
+      "size": 73196,
+      "kind": "audio"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\music.wav",
+      "name": "music.wav",
+      "ext": ".wav",
+      "size": 529278,
+      "kind": "audio"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\overlay\\01_text-default-square.mp4",
+      "name": "01_text-default-square.mp4",
+      "ext": ".mp4",
+      "size": 70124,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\overlay\\02_text-top-left-red-portrait.mp4",
+      "name": "02_text-top-left-red-portrait.mp4",
+      "ext": ".mp4",
+      "size": 88298,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\overlay\\03_text-boxed-square.mp4",
+      "name": "03_text-boxed-square.mp4",
+      "ext": ".mp4",
+      "size": 69960,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\overlay\\04_text-centered-yellow-box.mp4",
+      "name": "04_text-centered-yellow-box.mp4",
+      "ext": ".mp4",
+      "size": 780152,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\overlay\\05_text-watermark-bottom-right.mp4",
+      "name": "05_text-watermark-bottom-right.mp4",
+      "ext": ".mp4",
+      "size": 87362,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\overlay\\06_logo-top-left.mp4",
+      "name": "06_logo-top-left.mp4",
+      "ext": ".mp4",
+      "size": 777800,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\overlay\\07_logo-bottom-right-half-opacity.mp4",
+      "name": "07_logo-bottom-right-half-opacity.mp4",
+      "ext": ".mp4",
+      "size": 66112,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\overlay\\08_logo-center-scaled-3x.mp4",
+      "name": "08_logo-center-scaled-3x.mp4",
+      "ext": ".mp4",
+      "size": 85531,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\overlay\\09_text-plus-logo-landscape.mp4",
+      "name": "09_text-plus-logo-landscape.mp4",
+      "ext": ".mp4",
+      "size": 3240478,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\overlay\\10_text-bottom-centered-red-box.mp4",
+      "name": "10_text-bottom-centered-red-box.mp4",
+      "ext": ".mp4",
+      "size": 84504,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\slideshow\\01-folder-default\\slideshow.mp4",
+      "name": "slideshow.mp4",
+      "ext": ".mp4",
+      "size": 1653903,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\slideshow\\02-folder-music\\slideshow.mp4",
+      "name": "slideshow.mp4",
+      "ext": ".mp4",
+      "size": 1696152,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\slideshow\\03-list-voice\\slideshow.mp4",
+      "name": "slideshow.mp4",
+      "ext": ".mp4",
+      "size": 44141,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\slideshow\\04-list-default\\slideshow.mp4",
+      "name": "slideshow.mp4",
+      "ext": ".mp4",
+      "size": 307671,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\slideshow\\05-fps60\\slideshow.mp4",
+      "name": "slideshow.mp4",
+      "ext": ".mp4",
+      "size": 309183,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\slideshow\\06-1280x720-music\\slideshow.mp4",
+      "name": "slideshow.mp4",
+      "ext": ".mp4",
+      "size": 201330,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\slideshow\\07-720x1280-cover\\slideshow.mp4",
+      "name": "slideshow.mp4",
+      "ext": ".mp4",
+      "size": 182257,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\slideshow\\08-640x360-cover\\slideshow.mp4",
+      "name": "slideshow.mp4",
+      "ext": ".mp4",
+      "size": 27039,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\slideshow\\09-1080x1080-fps24\\slideshow.mp4",
+      "name": "slideshow.mp4",
+      "ext": ".mp4",
+      "size": 178060,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\slideshow\\10-folder-vertical-cover\\slideshow.mp4",
+      "name": "slideshow.mp4",
+      "ext": ".mp4",
+      "size": 1275267,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\social\\01-vertical-crop\\base-short_vertical_1080x1920.mp4",
+      "name": "base-short_vertical_1080x1920.mp4",
+      "ext": ".mp4",
+      "size": 3946780,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\social\\02-square-crop\\base-short_square_1080x1080.mp4",
+      "name": "base-short_square_1080x1080.mp4",
+      "ext": ".mp4",
+      "size": 2788571,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\social\\03-landscape-crop\\base-short_landscape_1920x1080.mp4",
+      "name": "base-short_landscape_1920x1080.mp4",
+      "ext": ".mp4",
+      "size": 3456767,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\social\\04-portrait-crop\\base-short_portrait_1080x1350.mp4",
+      "name": "base-short_portrait_1080x1350.mp4",
+      "ext": ".mp4",
+      "size": 3269651,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\social\\05-vertical-pad\\base-square_vertical_1080x1920.mp4",
+      "name": "base-square_vertical_1080x1920.mp4",
+      "ext": ".mp4",
+      "size": 150645,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\social\\06-square-pad-captions\\base-square_square_1080x1080.mp4",
+      "name": "base-square_square_1080x1080.mp4",
+      "ext": ".mp4",
+      "size": 167825,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\social\\07-landscape-pad-title\\base-portrait_landscape_1920x1080.mp4",
+      "name": "base-portrait_landscape_1920x1080.mp4",
+      "ext": ".mp4",
+      "size": 183135,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\social\\08-portrait-crop-both\\base-portrait_portrait_1080x1350.mp4",
+      "name": "base-portrait_portrait_1080x1350.mp4",
+      "ext": ".mp4",
+      "size": 203516,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\social\\09-repeat-square-portrait-pad\\base-short_portrait_1080x1350.mp4",
+      "name": "base-short_portrait_1080x1350.mp4",
+      "ext": ".mp4",
+      "size": 1619211,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\social\\09-repeat-square-portrait-pad\\base-short_square_1080x1080.mp4",
+      "name": "base-short_square_1080x1080.mp4",
+      "ext": ".mp4",
+      "size": 1609254,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\social\\base_transform_overlay_adjust_speed_vertical_1080x1920.mp4",
+      "name": "base_transform_overlay_adjust_speed_vertical_1080x1920.mp4",
+      "ext": ".mp4",
+      "size": 830357,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\base-landscape.mp4",
+      "name": "base-landscape.mp4",
+      "ext": ".mp4",
+      "size": 4286575,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\base-portrait.mp4",
+      "name": "base-portrait.mp4",
+      "ext": ".mp4",
+      "size": 84584,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\base-scenes.mp4",
+      "name": "base-scenes.mp4",
+      "ext": ".mp4",
+      "size": 201227,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\base-short.mp4",
+      "name": "base-short.mp4",
+      "ext": ".mp4",
+      "size": 638617,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\base-square.mp4",
+      "name": "base-square.mp4",
+      "ext": ".mp4",
+      "size": 62308,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\images\\img-blue.png",
+      "name": "img-blue.png",
+      "ext": ".png",
+      "size": 4355,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\images\\img-cellauto.png",
+      "name": "img-cellauto.png",
+      "ext": ".png",
+      "size": 47631,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\images\\img-gradient.png",
+      "name": "img-gradient.png",
+      "ext": ".png",
+      "size": 103771,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\images\\img-green.png",
+      "name": "img-green.png",
+      "ext": ".png",
+      "size": 4355,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\images\\img-mandelbrot.png",
+      "name": "img-mandelbrot.png",
+      "ext": ".png",
+      "size": 447984,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\images\\img-red.png",
+      "name": "img-red.png",
+      "ext": ".png",
+      "size": 4353,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\images\\img-smpte.png",
+      "name": "img-smpte.png",
+      "ext": ".png",
+      "size": 4509,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\images\\img-testsrc.png",
+      "name": "img-testsrc.png",
+      "ext": ".png",
+      "size": 96218,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\images\\logo.png",
+      "name": "logo.png",
+      "ext": ".png",
+      "size": 460,
+      "kind": "image"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\music.wav",
+      "name": "music.wav",
+      "ext": ".wav",
+      "size": 882078,
+      "kind": "audio"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\sfx.wav",
+      "name": "sfx.wav",
+      "ext": ".wav",
+      "size": 88278,
+      "kind": "audio"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\voice.wav",
+      "name": "voice.wav",
+      "ext": ".wav",
+      "size": 882078,
+      "kind": "audio"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\speed\\01.mp4",
+      "name": "01.mp4",
+      "ext": ".mp4",
+      "size": 885513,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\speed\\02.mp4",
+      "name": "02.mp4",
+      "ext": ".mp4",
+      "size": 3574986,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\speed\\03.mp4",
+      "name": "03.mp4",
+      "ext": ".mp4",
+      "size": 2006530,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\speed\\04.mp4",
+      "name": "04.mp4",
+      "ext": ".mp4",
+      "size": 41194,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\speed\\05.mp4",
+      "name": "05.mp4",
+      "ext": ".mp4",
+      "size": 1182276,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\speed\\06.mp4",
+      "name": "06.mp4",
+      "ext": ".mp4",
+      "size": 85259,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\speed\\07.mp4",
+      "name": "07.mp4",
+      "ext": ".mp4",
+      "size": 45914,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\speed\\08.mp4",
+      "name": "08.mp4",
+      "ext": ".mp4",
+      "size": 7453,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\speed\\09.mp4",
+      "name": "09.mp4",
+      "ext": ".mp4",
+      "size": 3520073,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\speed\\10.mp4",
+      "name": "10.mp4",
+      "ext": ".mp4",
+      "size": 767456,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\step1\\base_transform.mp4",
+      "name": "base_transform.mp4",
+      "ext": ".mp4",
+      "size": 1039675,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\step2\\base_transform_overlay.mp4",
+      "name": "base_transform_overlay.mp4",
+      "ext": ".mp4",
+      "size": 1022684,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\step3\\base_transform_overlay_adjust.mp4",
+      "name": "base_transform_overlay_adjust.mp4",
+      "ext": ".mp4",
+      "size": 1087654,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\step4\\base_transform_overlay_adjust_speed.mp4",
+      "name": "base_transform_overlay_adjust_speed.mp4",
+      "ext": ".mp4",
+      "size": 950141,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\transform\\01.mp4",
+      "name": "01.mp4",
+      "ext": ".mp4",
+      "size": 66906,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\transform\\02.mp4",
+      "name": "02.mp4",
+      "ext": ".mp4",
+      "size": 69709,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\transform\\03.mp4",
+      "name": "03.mp4",
+      "ext": ".mp4",
+      "size": 80148,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\transform\\04.mp4",
+      "name": "04.mp4",
+      "ext": ".mp4",
+      "size": 59423,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\transform\\05.mp4",
+      "name": "05.mp4",
+      "ext": ".mp4",
+      "size": 42649,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\transform\\06.mp4",
+      "name": "06.mp4",
+      "ext": ".mp4",
+      "size": 840264,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\transform\\07.mp4",
+      "name": "07.mp4",
+      "ext": ".mp4",
+      "size": 66457,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\transform\\08.mp4",
+      "name": "08.mp4",
+      "ext": ".mp4",
+      "size": 85613,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\transform\\09.mp4",
+      "name": "09.mp4",
+      "ext": ".mp4",
+      "size": 66675,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\transform\\10.mp4",
+      "name": "10.mp4",
+      "ext": ".mp4",
+      "size": 840613,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\trim\\01.mp4",
+      "name": "01.mp4",
+      "ext": ".mp4",
+      "size": 1488387,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\trim\\02.mp4",
+      "name": "02.mp4",
+      "ext": ".mp4",
+      "size": 2044581,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\trim\\03.mp4",
+      "name": "03.mp4",
+      "ext": ".mp4",
+      "size": 1802535,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\trim\\04.mp4",
+      "name": "04.mp4",
+      "ext": ".mp4",
+      "size": 41387,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\trim\\05.mp4",
+      "name": "05.mp4",
+      "ext": ".mp4",
+      "size": 62856,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\trim\\06.mp4",
+      "name": "06.mp4",
+      "ext": ".mp4",
+      "size": 48099,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\trim\\07.mp4",
+      "name": "07.mp4",
+      "ext": ".mp4",
+      "size": 48140,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\trim\\08.mp4",
+      "name": "08.mp4",
+      "ext": ".mp4",
+      "size": 68569,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\trim\\09.mp4",
+      "name": "09.mp4",
+      "ext": ".mp4",
+      "size": 314638,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\trim\\10.mp4",
+      "name": "10.mp4",
+      "ext": ".mp4",
+      "size": 32161,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\voice.wav",
+      "name": "voice.wav",
+      "ext": ".wav",
+      "size": 264678,
+      "kind": "audio"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\_work-subq\\landscape-8s.mp4",
+      "name": "landscape-8s.mp4",
+      "ext": ".mp4",
+      "size": 3153417,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\_work-subq\\music-6s.wav",
+      "name": "music-6s.wav",
+      "ext": ".wav",
+      "size": 529278,
+      "kind": "audio"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\_work-subq\\scenes-6s.mp4",
+      "name": "scenes-6s.mp4",
+      "ext": ".mp4",
+      "size": 81011,
+      "kind": "video"
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\_work-subq\\voice-6s.wav",
+      "name": "voice-6s.wav",
+      "ext": ".wav",
+      "size": 529278,
+      "kind": "audio"
+    }
+  ]
+}

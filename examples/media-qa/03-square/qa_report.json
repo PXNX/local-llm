@@ -1,0 +1,36 @@
+{
+  "ok": true,
+  "files": [
+    {
+      "file": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\base-square.mp4",
+      "ok": true,
+      "checks": [
+        {
+          "name": "file_size",
+          "status": "pass",
+          "detail": "62308 bytes"
+        },
+        {
+          "name": "duration",
+          "status": "pass",
+          "detail": "6.00s"
+        },
+        {
+          "name": "video_stream",
+          "status": "pass",
+          "detail": "video present"
+        },
+        {
+          "name": "audio_stream",
+          "status": "pass",
+          "detail": "audio present"
+        },
+        {
+          "name": "resolution",
+          "status": "pass",
+          "detail": "720x720"
+        }
+      ]
+    }
+  ]
+}

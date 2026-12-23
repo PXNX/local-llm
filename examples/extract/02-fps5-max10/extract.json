@@ -1,0 +1,17 @@
+{
+  "contact_sheet": null,
+  "count": 10,
+  "frames": [
+    "extract\\02-fps5-max10\\frames\\frame_00001.jpg",
+    "extract\\02-fps5-max10\\frames\\frame_00002.jpg",
+    "extract\\02-fps5-max10\\frames\\frame_00003.jpg",
+    "extract\\02-fps5-max10\\frames\\frame_00004.jpg",
+    "extract\\02-fps5-max10\\frames\\frame_00005.jpg",
+    "extract\\02-fps5-max10\\frames\\frame_00006.jpg",
+    "extract\\02-fps5-max10\\frames\\frame_00007.jpg",
+    "extract\\02-fps5-max10\\frames\\frame_00008.jpg",
+    "extract\\02-fps5-max10\\frames\\frame_00009.jpg",
+    "extract\\02-fps5-max10\\frames\\frame_00010.jpg"
+  ],
+  "input": "sources\\base-short.mp4"
+}

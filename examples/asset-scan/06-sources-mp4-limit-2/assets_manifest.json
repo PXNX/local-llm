@@ -1,0 +1,29 @@
+{
+  "count": 2,
+  "total_bytes": 4371159,
+  "duplicate_groups": 0,
+  "items": [
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\base-landscape.mp4",
+      "name": "base-landscape.mp4",
+      "ext": ".mp4",
+      "size": 4286575,
+      "mtime": 1798035460,
+      "tags": [
+        "video"
+      ],
+      "sha256": null
+    },
+    {
+      "path": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\base-portrait.mp4",
+      "name": "base-portrait.mp4",
+      "ext": ".mp4",
+      "size": 84584,
+      "mtime": 1798035461,
+      "tags": [
+        "video"
+      ],
+      "sha256": null
+    }
+  ]
+}

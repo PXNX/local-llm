@@ -1,0 +1,10 @@
+{
+  "audio": "",
+  "images": [
+    "sources\\images\\img-gradient.png",
+    "sources\\images\\img-mandelbrot.png",
+    "sources\\images\\img-smpte.png",
+    "sources\\images\\img-testsrc.png"
+  ],
+  "output": "slideshow\\07-720x1280-cover\\slideshow.mp4"
+}

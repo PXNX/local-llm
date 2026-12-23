@@ -1,0 +1,8 @@
+{
+  "inputs": [
+    "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\base.mp4",
+    "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\step4\\base_transform_overlay_adjust_speed.mp4"
+  ],
+  "output": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\final.mp4",
+  "reencode": true
+}

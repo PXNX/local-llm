@@ -1,0 +1,28 @@
+{
+  "input": "C:\\Users\\meli\\AppData\\Local\\Temp\\opencode\\examples\\sources\\base-scenes.mp4",
+  "duration": 20.023242,
+  "chapters": [
+    {
+      "index": 1,
+      "start": 0.0,
+      "time": "00:00:00",
+      "title": "Chapter 1"
+    },
+    {
+      "index": 2,
+      "start": 10.023242,
+      "time": "00:00:10",
+      "title": "Chapter 2"
+    },
+    {
+      "index": 3,
+      "start": 15.023242,
+      "time": "00:00:15",
+      "title": "Chapter 3"
+    }
+  ],
+  "scenes": [
+    10.023242,
+    15.023242
+  ]
+}
