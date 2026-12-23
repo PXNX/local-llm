@@ -1565,7 +1565,7 @@ version = "0.1.0"
 
 [[package]]
 name = "local-llm-gui"
-version = "0.13.2"
+version = "0.14.0"
 dependencies = [
  "const_format",
  "eframe",
