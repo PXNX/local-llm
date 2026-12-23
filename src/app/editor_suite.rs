@@ -849,7 +849,13 @@ impl App {
                     while s <= seconds_total + 0.01 {
                         let x = rect.left() + rect.width() * (s / seconds_total);
                         painter.line_segment([egui::pos2(x, rect.top()), egui::pos2(x, rect.top() + 10.0)], egui::Stroke::new(1.0, egui::Color32::from_gray(90)));
-                        painter.text(egui::pos2(x + 2.0, rect.top() + 1.0), egui::Align2::LEFT_TOP, format_timecode(s), egui::FontId::monospace(9.0), muted());
+                        // The last label would run past the canvas edge: right-align it there so it stays readable.
+                        let (at, align) = if x > rect.right() - 44.0 {
+                            (egui::pos2(x - 2.0, rect.top() + 1.0), egui::Align2::RIGHT_TOP)
+                        } else {
+                            (egui::pos2(x + 2.0, rect.top() + 1.0), egui::Align2::LEFT_TOP)
+                        };
+                        painter.text(at, align, format_timecode(s), egui::FontId::monospace(9.0), muted());
                         s += step;
                     }
 

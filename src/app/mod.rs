@@ -315,16 +315,27 @@ impl App {
         } else if let Some(root) = app.cfg.repo.clone().filter(|p| p.exists()) {
             app.open_repo(root);
         }
-        // Demo/screenshot hook: open the editor with a real clip already selected.
+        // Demo/screenshot hook: open the editor with a real clip already selected. Options:
+        //   LOCAL_LLM_EDITOR_DEMO_RAZOR=1         turn the razor tool on
+        //   LOCAL_LLM_EDITOR_DEMO_MARKER=<0..1>   drop one marker at that timeline position
+        //   LOCAL_LLM_EDITOR_DEMO_MARKERS="a,b"   drop several markers (comma list, 0..1)
+        //   LOCAL_LLM_EDITOR_DEMO_NUDGE=<frames>  lengthen the selected clip by that many frames
         if let Some(path) = std::env::var_os("LOCAL_LLM_EDITOR_DEMO") {
             app.add_asset_clip(std::path::PathBuf::from(path));
             app.select(Page::EditorSuite);
-            // Screenshot hooks: show the razor tool and a marker without a mouse.
+            // Screenshot hooks: show the razor tool and markers without a mouse.
             if std::env::var_os("LOCAL_LLM_EDITOR_DEMO_RAZOR").is_some() {
                 app.editor_razor = true;
             }
-            if let Some(pos) = std::env::var("LOCAL_LLM_EDITOR_DEMO_MARKER").ok().and_then(|p| p.parse::<f32>().ok()) {
+            let markers = std::env::var("LOCAL_LLM_EDITOR_DEMO_MARKERS").unwrap_or_default();
+            let single = std::env::var("LOCAL_LLM_EDITOR_DEMO_MARKER").unwrap_or_default();
+            for pos in markers.split(',').chain([single.as_str()]).filter_map(|p| p.trim().parse::<f32>().ok()) {
                 app.editor_markers.push(pos.clamp(0.0, 1.0));
+            }
+            if let Some(frames) = std::env::var("LOCAL_LLM_EDITOR_DEMO_NUDGE").ok().and_then(|n| n.parse::<i32>().ok())
+                && let Some(clip) = app.editor_selected_clip.and_then(|i| app.editor_timeline.get_mut(i))
+            {
+                clip.seconds = nudge_frames(clip.seconds, frames, app.editor_fps);
             }
         }
         app
