@@ -15,6 +15,16 @@ pub struct Options {
 
 
 
+/// A folder target (existing dir, trailing slash, or no extension) gets `merged.<ext>` appended;
+/// a path with a file extension is the output file itself.
+fn resolve_out(out: Option<PathBuf>, ext: &str) -> PathBuf {
+    let Some(out) = out else { return PathBuf::from("workflows/merge/out").join(format!("merged.{ext}")) };
+    let is_dir = out.is_dir()
+        || out.to_string_lossy().ends_with(['/', '\\'])
+        || out.extension().is_none();
+    if is_dir { out.join(format!("merged.{ext}")) } else { out }
+}
+
 pub fn run(o: &Options) -> Result<PathBuf, String> {
     let ff = proc::ffmpeg().ok_or("ffmpeg not found on PATH")?;
     if o.inputs.len() < 2 {
@@ -23,9 +33,12 @@ pub fn run(o: &Options) -> Result<PathBuf, String> {
     for p in &o.inputs {
         if !p.is_file() { return Err(format!("not found: {}", p.display())); }
     }
-    let out_dir = super::out_dir(o.out.clone(), "workflows/merge");
+    let out = resolve_out(o.out.clone(), &super::ext(&o.inputs[0]));
+    let out_dir = match out.parent() {
+        Some(p) if !p.as_os_str().is_empty() => p.to_path_buf(),
+        _ => PathBuf::from("."),
+    };
     super::ensure_dir(&out_dir)?;
-    let out = out_dir.join("merged.mp4");
     let tmp = out_dir.join(".merge-list.txt");
     let list = o.inputs.iter()
         .map(|p| format!("file '{}'", p.canonicalize().unwrap_or_else(|_| p.clone()).display().to_string().replace('\\', "/")))
@@ -40,7 +53,7 @@ pub fn run(o: &Options) -> Result<PathBuf, String> {
         "reencode": o.reencode,
         "output": out.display().to_string(),
     });
-    let _ = super::write_json(&out_dir.join("merged.json"), &sidecar);
+    let _ = super::write_json(&out.with_extension("json"), &sidecar);
     Ok(out)
 }
 
@@ -97,5 +110,22 @@ mod tests {
         let o = Options { inputs: vec![PathBuf::from("nope-a.mp4"), PathBuf::from("nope-b.mp4")], ..Default::default() };
         let err = run(&o).unwrap_err();
         assert!(err.contains("not found"), "{err}");
+    }
+
+    #[test]
+    fn out_folder_gets_the_default_name() {
+        let dir = std::env::temp_dir().join(format!("llm-merge-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        assert_eq!(resolve_out(Some(dir.clone()), "mp4"), dir.join("merged.mp4"));
+        assert_eq!(resolve_out(Some(PathBuf::from("x/y")), "mp4"), PathBuf::from("x/y").join("merged.mp4"));
+        assert_eq!(resolve_out(None, "mp4"), PathBuf::from("workflows/merge/out/merged.mp4"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn out_file_is_used_as_is() {
+        assert_eq!(resolve_out(Some(PathBuf::from("timeline-1.mp4")), "mp4"), PathBuf::from("timeline-1.mp4"));
+        assert_eq!(resolve_out(Some(PathBuf::from("D:/exports/final.mkv")), "mp4"), PathBuf::from("D:/exports/final.mkv"));
     }
 }
