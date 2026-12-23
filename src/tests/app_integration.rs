@@ -65,21 +65,77 @@ fn every_embedded_doc_parses_and_keeps_its_text() {
     for doc in docs::DOCS {
         let blocks = markdown::parse(doc.body);
         assert!(!blocks.is_empty(), "{}", doc.path);
+        let check = |line: &str| {
+            // plain() drops exactly the inline markers - no character may disappear
+            assert_eq!(markdown::plain(line), strip_inline(line), "{}: {line:?}", doc.path);
+        };
         for block in &blocks {
-            let line = match block {
+            match block {
                 markdown::Block::Heading { text, .. }
                 | markdown::Block::Paragraph(text)
                 | markdown::Block::Bullet(text)
-                | markdown::Block::Quote(text)
-                | markdown::Block::Code(text)
-                | markdown::Block::Table(text) => text,
-                markdown::Block::Blank => continue,
-            };
-            // plain() drops exactly the inline markers - no character may disappear
-            let stripped = line.replace('`', "").replace("**", "");
-            assert_eq!(markdown::plain(line), stripped, "{}: {line:?}", doc.path);
+                | markdown::Block::Quote(text) => check(text),
+                markdown::Block::Numbered { text, .. } => check(text),
+                markdown::Block::Code { lines, .. } => lines.iter().for_each(|line| check(line)),
+                markdown::Block::Table { header, rows } => {
+                    header.iter().chain(rows.iter().flatten()).for_each(|cell| check(cell));
+                }
+                markdown::Block::Rule | markdown::Block::Blank => {}
+            }
         }
     }
+}
+
+/// The line with its inline markers removed the way `plain()` must: `[text](url)` becomes `text`.
+fn strip_inline(line: &str) -> String {
+    let mut out = String::new();
+    let mut rest = line;
+    let mut code = false;
+    while let Some(c) = rest.chars().next() {
+        let len = c.len_utf8();
+        match c {
+            '`' => {
+                code = !code;
+                rest = &rest[len..];
+            }
+            '*' if !code && rest[len..].starts_with('*') => rest = &rest[2..],
+            '*' if !code => rest = &rest[1..],
+            '[' if !code => {
+                if let Some((text, consumed)) = link_text(rest) {
+                    out.push_str(&strip_inline(text));
+                    rest = &rest[consumed..];
+                } else {
+                    out.push('[');
+                    rest = &rest[len..];
+                }
+            }
+            _ => {
+                out.push(c);
+                rest = &rest[len..];
+            }
+        }
+    }
+    out
+}
+
+/// The label and byte length of a `[label](url)` at the start of `s`.
+fn link_text(s: &str) -> Option<(&str, usize)> {
+    let mut depth = 0;
+    for (i, b) in s.bytes().enumerate() {
+        match b {
+            b'[' => depth += 1,
+            b']' => {
+                depth -= 1;
+                if depth == 0 {
+                    let url = s[i + 1..].strip_prefix('(')?;
+                    let close = url.find(')')?;
+                    return Some((&s[1..i], i + 2 + close + 1));
+                }
+            }
+            _ => {}
+        }
+    }
+    None
 }
 
 #[test]
