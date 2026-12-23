@@ -434,7 +434,15 @@ impl App {
             }
 
             if let Some((_, _, tex)) = &self.editor_frame {
-                p.image(tex.id(), frame, egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), egui::Color32::WHITE);
+                // Letterbox: the image keeps its own aspect ratio inside the 16:9 frame.
+                let size = tex.size_vec2();
+                let aspect = size.x / size.y.max(1.0);
+                let target = if frame.width() / frame.height().max(1.0) > aspect {
+                    egui::Rect::from_center_size(frame.center(), egui::vec2(frame.height() * aspect, frame.height()))
+                } else {
+                    egui::Rect::from_center_size(frame.center(), egui::vec2(frame.width(), frame.width() / aspect))
+                };
+                p.image(tex.id(), target, egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), egui::Color32::WHITE);
             } else {
                 // Animated stand-in until a frame is decoded.
                 let t = ui.input(|i| i.time) as f32;
