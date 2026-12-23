@@ -20,6 +20,8 @@ pub enum Page {
     Settings,
     /// preferences / setup
     Preferences,
+    /// architecture notes and a guide for every tool
+    Docs,
     /// overview: quick start + status; also where an unknown saved page lands
     #[serde(other)]
     Home,

@@ -22,6 +22,7 @@ impl App {
             let f = self.cfg.forms.get(id);
             (f.title(), f.blurb())
         };
+        let mut open_guide = false;
         ui.horizontal(|ui| {
             let (rect, _) = ui.allocate_exact_size(egui::vec2(30.0, 30.0), egui::Sense::hover());
             let t = ui.input(|i| i.time) as f32;
@@ -55,7 +56,14 @@ impl App {
             } else {
                 ui::pill(ui, "Python", theme::muted());
             }
+            if ui::tool(ui, icons::BOOK_OPEN_PAGE_VARIANT, "Open the guide for this tool").clicked() {
+                open_guide = true;
+            }
         });
+        if open_guide {
+            self.docs_selected = crate::docs::for_script(self.cfg.forms.get(id).script()).map(|d| d.path.to_string());
+            self.select(Page::Docs);
+        }
         ui.add_space(1.0);
         ui.label(RichText::new(blurb).size(13.0).color(theme::muted()));
         ui.add_space(8.0);

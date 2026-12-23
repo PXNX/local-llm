@@ -5,6 +5,7 @@ mod home;
 mod models_page;
 mod preferences;
 mod coding_page;
+mod docs_page;
 mod queue_page;
 mod settings_page;
 mod setup;
@@ -91,6 +92,9 @@ pub struct App {
     models_filter: String,
     /// Which section of the Models page is shown.
     models_tab: models_page::ModelsTab,
+    /// The guide open on the Docs page and the search over all of them.
+    docs_selected: Option<String>,
+    docs_search: String,
     /// Selected flow for "download only what this flow needs".
     models_flow_pick: FlowId,
     /// Storage path whose "delete this?" dialog is open.
@@ -203,6 +207,8 @@ impl App {
             confirm_delete_model: None,
             models_filter: String::new(),
             models_tab: models_page::ModelsTab::from_key(&cfg.models_tab),
+            docs_selected: None,
+            docs_search: String::new(),
             models_flow_pick: FlowId::Img2Video,
             confirm_delete_storage: None,
             trash: Vec::new(),
@@ -685,6 +691,7 @@ impl App {
             (icons::PLAYLIST_PLAY, "Queue", Page::Queue),
             (icons::DATABASE, "Models", Page::Models),
             (icons::COG, "Preferences / Setup", Page::Preferences),
+            (icons::BOOK_OPEN_PAGE_VARIANT, "Docs / Guides", Page::Docs),
             (icons::ROBOT, "Coding / LLM", Page::Coding),
         ] {
             if Self::nav_row(ui, icon, label, self.cfg.page == page, false).clicked() {
@@ -1173,6 +1180,7 @@ impl eframe::App for App {
                 Page::Studio => self.studio_page(ui),
                 Page::EditorSuite => self.editor_suite_screen(ui),
                 Page::Preferences => self.preferences_page(ui),
+                Page::Docs => self.docs_page(ui),
                 Page::Flow(id) => self.flow_page(ui, id),
                 Page::Queue => self.queue_page(ui),
                 Page::Coding => self.coding_page(ui),
