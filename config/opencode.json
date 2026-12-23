@@ -93,6 +93,20 @@
             "context": 1000000,
             "output": 16384
           }
+        },
+        "subquadratic/subq-savant-1.4:free": {
+          "name": "SubQ Savant 1.4 (free, OpenRouter)",
+          "limit": {
+            "context": 131072,
+            "output": 16384
+          }
+        },
+        "subquadratic/subq-savant-1.5": {
+          "name": "SubQ Savant 1.5 (OpenRouter, 4M context)",
+          "limit": {
+            "context": 4194304,
+            "output": 16384
+          }
         }
       }
     },
