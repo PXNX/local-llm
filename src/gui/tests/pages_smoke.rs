@@ -54,9 +54,9 @@ fn every_page_renders_headless() {
 
     for page in pages {
         harness.state_mut().select(page);
-        // Two passes: the first lays out, the second shows the settled state.
-        harness.run();
-        harness.run();
+        // Two passes without waiting for settle: the pages animate forever on purpose
+        // (spinners, pulsing dots), so `run()` would never return.
+        harness.run_steps(2);
     }
 
     unsafe {
