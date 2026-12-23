@@ -29,7 +29,9 @@ impl Default for Options {
 pub fn select_filter(o: &Options) -> String {
     match o.mode.as_str() {
         "fps" => format!("fps={}", o.fps.max(0.1)),
-        "scene" => format!("select='gt(scene,{})',vsync=vfr", o.scene_threshold),
+        // `vsync` is an output option now, not a filter option: `run` passes `-fps_mode vfr` so
+        // the kept frames keep their timestamps instead of being resampled to a constant rate.
+        "scene" => format!("select='gt(scene,{})'", o.scene_threshold),
         _ => format!("fps=1/{}", o.every.max(0.1)),
     }
 }
@@ -50,8 +52,11 @@ pub fn run(o: &Options) -> Result<PathBuf, String> {
     }
     let pattern = frames_dir.join("frame_%05d.jpg");
     let mut cmd = Command::new(&ff);
-    cmd.arg("-y").arg("-i").arg(&o.input).args(["-vf", &select_filter(o)])
-        .args(["-frames:v", &o.max_frames.max(1).to_string()]).arg(&pattern);
+    cmd.arg("-y").arg("-i").arg(&o.input).args(["-vf", &select_filter(o)]);
+    if o.mode == "scene" {
+        cmd.args(["-fps_mode", "vfr"]);
+    }
+    cmd.args(["-frames:v", &o.max_frames.max(1).to_string()]).arg(&pattern);
     proc::run(&mut cmd)?;
 
     let mut frames: Vec<PathBuf> = std::fs::read_dir(&frames_dir)
@@ -120,7 +125,7 @@ mod tests {
     fn mode_filters() {
         assert_eq!(select_filter(&Options { mode: "fps".into(), fps: 2.0, ..Default::default() }), "fps=2");
         assert_eq!(select_filter(&Options { mode: "every".into(), every: 5.0, ..Default::default() }), "fps=1/5");
-        assert!(select_filter(&Options { mode: "scene".into(), scene_threshold: 0.4, ..Default::default() }).contains("gt(scene,0.4)"));
+        assert_eq!(select_filter(&Options { mode: "scene".into(), scene_threshold: 0.4, ..Default::default() }), "select='gt(scene,0.4)'");
     }
 
     #[test]

@@ -33,6 +33,37 @@ fn extract_fps_mode_writes_frames_and_sidecar() {
 }
 
 #[test]
+fn extract_scene_mode_selects_frames_across_cuts() {
+    if !common::ffmpeg_ready() {
+        return;
+    }
+    let td = common::temp_dir("extract-scene");
+    // Two solid colour segments: exactly one hard cut the scene detector should find.
+    let input = td.path().join("scenes.mp4");
+    common::ffmpeg([
+        "-f", "lavfi", "-i", "color=c=red:s=160x120:r=15:d=0.7",
+        "-f", "lavfi", "-i", "color=c=blue:s=160x120:r=15:d=0.7",
+        "-filter_complex", "[0:v][1:v]concat=n=2:v=1:a=0",
+        "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
+        input.to_str().unwrap(),
+    ]);
+    let out_dir = td.path().join("out");
+    let frames_dir = extract::run(&extract::Options {
+        input,
+        mode: "scene".into(),
+        scene_threshold: 0.2,
+        out: Some(out_dir.clone()),
+        ..Default::default()
+    })
+    .expect("extract scene");
+
+    let count = common::count_ext(&frames_dir, "jpg");
+    assert!(count >= 1, "the cut should keep at least one frame, got {count}");
+    assert!(count <= 5, "scene mode must not keep every frame, got {count}");
+    assert_eq!(common::json(&out_dir.join("extract.json"))["count"].as_u64().unwrap() as usize, count);
+}
+
+#[test]
 fn extract_contact_sheet_tiles_the_frames() {
     if !common::ffmpeg_ready() {
         return;
