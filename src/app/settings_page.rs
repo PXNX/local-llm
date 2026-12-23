@@ -227,7 +227,7 @@ impl App {
                     "OPENCODE_MODEL",
                     "Model",
                     "opencode/deepseek-v4.1-flash-free",
-                    "a free OpenCode Zen model (e.g. opencode/mimo-v2.6-flash-free) - served by opencode-wrap, started when needed",
+                    "a free OpenCode Zen model (e.g. opencode/subq-savant-1.4-free or opencode/mimo-v2.6-flash-free) - served by opencode-wrap, started when needed",
                 );
                 self.text_field(
                     ui,
