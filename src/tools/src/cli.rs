@@ -280,6 +280,44 @@ impl From<Adjust> for local_llm_media::adjust::Options {
 }
 
 #[derive(ClapArgs, Debug, Clone)]
+pub struct Social {
+    #[arg(long)]
+    pub input: PathBuf,
+    /// Output preset: vertical, square, landscape or portrait (repeatable)
+    #[arg(long = "preset")]
+    pub presets: Vec<String>,
+    /// crop to fill or pad to fit
+    #[arg(long, default_value = "crop")]
+    pub mode: String,
+    /// Optional .srt/.ass to burn in
+    #[arg(long, default_value = "")]
+    pub captions: String,
+    /// Optional title card text
+    #[arg(long, default_value = "")]
+    pub title: String,
+    /// Optional brand_kit.json
+    #[arg(long = "brand-kit", default_value = "")]
+    pub brand_kit: String,
+    /// Output folder
+    #[arg(long)]
+    pub out: Option<PathBuf>,
+}
+
+impl From<Social> for local_llm_media::social::Options {
+    fn from(a: Social) -> Self {
+        Self {
+            input: a.input,
+            presets: a.presets,
+            mode: a.mode,
+            captions: (!a.captions.trim().is_empty()).then(|| PathBuf::from(a.captions.trim())),
+            title: a.title,
+            brand_kit: (!a.brand_kit.trim().is_empty()).then(|| PathBuf::from(a.brand_kit.trim())),
+            out: a.out,
+        }
+    }
+}
+
+#[derive(ClapArgs, Debug, Clone)]
 pub struct AudioMix {
     /// Main voiceover/speech audio
     #[arg(long)]

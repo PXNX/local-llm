@@ -31,6 +31,8 @@ enum Cmd {
     Compare(cli::Compare),
     /// Build a slideshow from images
     Slideshow(cli::Slideshow),
+    /// Export social media formats with captions/title/brand
+    Social(cli::Social),
     /// Add text, an image/logo overlay or a watermark
     Overlay(cli::Overlay),
     /// Adjust color, fades, vignette or grayscale
@@ -78,6 +80,7 @@ fn main() {
         Cmd::Extract(a) => done(local_llm_media::extract::run(&a.into()), "extract"),
         Cmd::Compare(a) => done(local_llm_media::compare::run(&a.into()), "compare"),
         Cmd::Slideshow(a) => done(local_llm_media::slideshow::run(&a.into()), "slideshow"),
+        Cmd::Social(a) => done(local_llm_media::social::run(&a.into()), "social"),
         Cmd::Overlay(a) => done(local_llm_media::overlay::run(&a.into()), "overlay"),
         Cmd::Adjust(a) => done(local_llm_media::adjust::run(&a.into()), "adjust"),
         Cmd::AudioMix(a) => done(local_llm_media::audio::run(&a.into()), "audio-mix"),

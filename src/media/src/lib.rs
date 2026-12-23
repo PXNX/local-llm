@@ -15,6 +15,7 @@ pub mod merge;
 pub mod overlay;
 pub mod qa;
 pub mod slideshow;
+pub mod social;
 pub mod speed;
 pub mod transform;
 pub mod trim;
