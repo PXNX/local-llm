@@ -20,6 +20,7 @@ pub mod social;
 pub mod speed;
 pub mod transform;
 pub mod trim;
+pub mod xfade;
 
 use std::path::{Path, PathBuf};
 
