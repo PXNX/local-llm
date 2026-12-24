@@ -22,7 +22,7 @@ NIGHT = (0.06, 0.08, 0.16)
 
 
 def _box(col, name, loc, size, material, bevel=0.05, rot=(0, 0, 0)):
-    bpy.ops.mesh.primitive_cube_add(size=1, location=loc, rotation=rot)
+    bpy.ops.mesh.primitive_cube_add(size=2, location=loc, rotation=rot)
     ob = bpy.context.object
     ob.name = name
     ob.scale = (size[0] / 2, size[1] / 2, size[2] / 2)
