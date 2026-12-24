@@ -264,7 +264,6 @@ class Humanoid:
             hxand = sx + side * r * 0.75
             hy = sy + r * 1.35 - swing * r * 1.6
             p.line([(sx, sy), (hxand, hy)], fill=self.skin, width=int(r * 0.3))
-            p.line([(sx, sy), (hxand, hy)], fill=INK, width=max(2, int(r * 0.05)))
             p.circle(hxand, hy, r * 0.19, fill=self.skin, outline=INK, width=lw)
 
         # torso (leans half as far as the head)
