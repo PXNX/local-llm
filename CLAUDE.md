@@ -11,6 +11,13 @@ The same rules, spelled out for every agent, live in `AGENTS.md` - keep both in 
   self-contained task and ask for a short result.
 - Only fall back to Opus for a subagent when Haiku has failed at the task or it needs real design judgment.
 
+## Videos
+
+- A video request is a rough idea plus optional predefined characters; the agent does the rest. Follow the `cartoon-studio` skill (`.opencode/skills/cartoon-studio/SKILL.md`, mirrored in `.claude/skills/`).
+- `examples/cartoons/studio.py` is the pipeline: `new "<idea>" [--title ...] [--characters "Name: look; ..."] [--portrait]` -> `check` -> `prepare` -> `stills` (read the PNGs) -> `make` (60 fps render + voice/intonation/music/SFX mix + verify) -> commit. `cartoon_15.py` is the reference script.
+- Every short keeps the optimizations: 60 fps, acting faces from the real spoken lines, keyframed poses/gestures, punctuation intonation, emotion tags, scene-mood music, action-matched SFX from the CC0 packs, 3+ distinct characters, longer conversational lines. Never ask the user for story/design details - decide and verify visually.
+- 3D films (Blender + Three.js) follow `examples/lilith/`; Blender and Node live under `C:\dev\tools` (not on PATH).
+
 ## Repo essentials
 
 - **One models folder.** Every model lives in `MODELS_DIR` (`.env`; relative = inside the repo; default
