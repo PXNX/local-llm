@@ -89,3 +89,9 @@ examples/cartoons/_speech/
 examples/cartoons/_check/
 examples/cartoons/_qa*/
 examples/lilith/_stills/
+examples/lilith/_frames/
+examples/lilith/_frames_web/
+examples/lilith/_stills_web/
+examples/lilith/_check/
+examples/lilith/lilith_audio.wav
+examples/lilith/web/node_modules/
