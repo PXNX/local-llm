@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LILITH — a short film</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --cream: #f6eedb; --dim: #b9c2dd; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #05070e; color: var(--cream); }
+  body { font-family: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif; user-select: none; }
+  #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #vignette {
+    position: fixed; inset: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse at 50% 48%, rgba(0,0,0,0) 46%, rgba(2,4,10,0.5) 100%),
+      linear-gradient(to bottom, rgba(2,4,10,0.32) 0%, rgba(2,4,10,0) 22%, rgba(2,4,10,0) 70%, rgba(2,4,10,0.48) 100%);
+  }
+  #veil { position: fixed; inset: 0; background: #02030a; opacity: 1; pointer-events: none; will-change: opacity; }
+  .overlay {
+    position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    pointer-events: none; opacity: 0; will-change: opacity, transform;
+  }
+  #intro { padding-bottom: 17vh; }
+  #intro .mark { margin-bottom: 22px; filter: drop-shadow(0 0 18px rgba(255, 224, 160, 0.55)); }
+  #intro h1 {
+    font-weight: 400; font-size: clamp(64px, 11vw, 142px); line-height: 1; color: var(--cream);
+    padding-left: 0.34em; /* balance the tracked last letter */
+    text-shadow: 0 0 26px rgba(255, 220, 150, 0.42), 0 0 70px rgba(255, 190, 110, 0.22), 0 2px 2px rgba(0,0,0,0.45);
+    white-space: nowrap;
+  }
+  #intro .rule { display: flex; align-items: center; gap: 18px; margin-top: 26px; opacity: 0; }
+  #intro .rule i { display: block; width: 86px; height: 1px; background: linear-gradient(90deg, rgba(246,238,219,0), rgba(246,238,219,0.75)); }
+  #intro .rule i:last-child { transform: scaleX(-1); }
+  #intro .rule span {
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; font-size: 16px; letter-spacing: 0.52em;
+    padding-left: 0.52em; text-transform: uppercase; color: var(--dim);
+  }
+  #outro {
+    align-items: flex-start; padding-left: 6.5vw; padding-bottom: 1vh; text-align: left;
+    background: linear-gradient(90deg, rgba(3,5,12,0.72) 0%, rgba(3,5,12,0.5) 26%, rgba(3,5,12,0.16) 42%, rgba(3,5,12,0) 56%);
+  }
+  #outro .mark { margin-bottom: 10px; opacity: 0.9; filter: drop-shadow(0 0 14px rgba(255, 224, 160, 0.5)); }
+  #outro h2 {
+    font-weight: 400; font-style: italic; font-size: clamp(46px, 6.6vw, 86px); line-height: 1.05; color: var(--cream);
+    text-shadow: 0 0 26px rgba(255, 220, 150, 0.4), 0 0 70px rgba(255, 190, 110, 0.2), 0 2px 2px rgba(0,0,0,0.5);
+  }
+  #outro .credits { margin-top: 28px; width: min(430px, 42vw); display: flex; flex-direction: column; gap: 11px; align-items: stretch; }
+  #outro .credit { display: flex; align-items: baseline; gap: 4px; opacity: 0; white-space: nowrap; }
+  #outro .credit .who { font-size: 21px; font-style: italic; color: var(--cream); text-shadow: 0 1px 6px rgba(0,0,0,0.65); }
+  #outro .credit .dots { flex: 1 1 auto; height: 1px; border-bottom: 1px dotted rgba(246,238,219,0.42); transform: translateY(-5px); margin: 0 4px; }
+  #outro .credit .what {
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; font-size: 11px; letter-spacing: 0.2em;
+    text-transform: uppercase; color: #d5dcf0; text-shadow: 0 1px 6px rgba(0,0,0,0.7);
+  }
+  #hud {
+    position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); display: none;
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; font-size: 11px; letter-spacing: 0.28em;
+    text-transform: uppercase; color: rgba(246, 238, 219, 0.62); text-shadow: 0 1px 4px rgba(0,0,0,0.7);
+    padding: 8px 16px; border-radius: 999px; background: rgba(6, 9, 18, 0.42); border: 1px solid rgba(246,238,219,0.14);
+    backdrop-filter: blur(4px); pointer-events: none; white-space: nowrap;
+  }
+  #brand {
+    position: fixed; left: 26px; top: 22px; display: none; align-items: baseline; gap: 12px;
+    font-size: 20px; letter-spacing: 0.3em; color: var(--cream); text-shadow: 0 1px 6px rgba(0,0,0,0.75);
+  }
+  #brand em {
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; font-style: normal; font-size: 10px;
+    letter-spacing: 0.32em; text-transform: uppercase; color: var(--dim);
+  }
+  body.viewer #hud, body.viewer #brand { display: flex; }
+  #brand { display: none; }
+  body.viewer #brand { display: flex; }
+  #err {
+    position: fixed; left: 20px; bottom: 20px; right: 20px; display: none; z-index: 9; color: #ffb4a8;
+    font: 13px/1.5 Consolas, monospace; white-space: pre-wrap; background: rgba(20, 6, 6, 0.85); padding: 12px 14px; border-radius: 8px;
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./node_modules/three/build/three.module.js",
+    "three/addons/": "./node_modules/three/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<div id="vignette"></div>
+
+<div id="intro" class="overlay">
+  <div class="mark">
+    <svg viewBox="0 0 64 64" width="46" height="46" aria-hidden="true">
+      <path d="M42.5 6.5a25.5 25.5 0 1 0 15.4 45.4A28 28 0 0 1 42.5 6.5z" fill="#f6eedb"/>
+      <circle cx="46.5" cy="16.5" r="2" fill="#f6eedb"/>
+      <circle cx="52.5" cy="26" r="1.2" fill="#f6eedb"/>
+    </svg>
+  </div>
+  <h1>LILITH</h1>
+  <div class="rule"><i></i><span>a short film</span><i></i></div>
+</div>
+
+<div id="outro" class="overlay">
+  <div class="mark">
+    <svg viewBox="0 0 64 64" width="34" height="34" aria-hidden="true">
+      <path d="M42.5 6.5a25.5 25.5 0 1 0 15.4 45.4A28 28 0 0 1 42.5 6.5z" fill="#f6eedb"/>
+      <circle cx="46.5" cy="16.5" r="2" fill="#f6eedb"/>
+    </svg>
+  </div>
+  <h2>The End</h2>
+  <div class="credits">
+    <div class="credit"><span class="who">Lilith</span><span class="dots"></span><span class="what">as herself</span></div>
+    <div class="credit"><span class="who">A very green sofa</span><span class="dots"></span><span class="what">supporting role</span></div>
+    <div class="credit"><span class="who">A small blue ball</span><span class="dots"></span><span class="what">unimpressed</span></div>
+    <div class="credit"><span class="who">A moth</span><span class="dots"></span><span class="what">briefly</span></div>
+    <div class="credit"><span class="who">Narration &amp; score</span><span class="dots"></span><span class="what">kokoro · synth score</span></div>
+    <div class="credit"><span class="who">Made with</span><span class="dots"></span><span class="what">Blender 4.5 · Three.js</span></div>
+  </div>
+</div>
+
+<div id="brand">LILITH <em>a short film</em></div>
+<div id="hud">drag to orbit · scroll to zoom</div>
+<div id="veil"></div>
+<div id="err"></div>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
