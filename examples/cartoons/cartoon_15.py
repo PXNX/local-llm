@@ -170,6 +170,16 @@ SCENES = [
     (7.0, s5), (7.0, s6), (7.0, s7), (6.0, s8),
 ]
 
+# (seconds, kind) - one-shot effects on top of the score, matching what happens
+# on screen. Kinds are listed in SFX_KINDS in cartoon_audio.py.
+SFX = [
+    (4.15, "footstep"), (4.45, "footstep"), (4.75, "footstep"), (5.05, "footstep"),
+    (9.6, "pop"),          # the fridge door swings open
+    (42.0, "whoosh"),      # the fridge slams shut
+    (42.3, "thud"),        # DENIED! hits the screen
+    (55.0, "ding"),        # THE END
+]
+
 INTERN_V = "kokoro:am_puck"
 SLICE_V = "supertonic:M3"
 

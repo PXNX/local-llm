@@ -603,8 +603,36 @@ def _sample(path: Path) -> np.ndarray:
     return x / peak if peak > 1e-6 else x
 
 
-def stings(seconds: float, sections, seed: int) -> np.ndarray:
-    """Intro/outro jingles and a soft hit at every scene change, from the CC0 packs."""
+# Semantic sfx names a cartoon can cue with SFX = [(seconds, "impact"), ...]:
+# pack folder and a file-name pattern to pick from it (first match wins).
+SFX_KINDS = {
+    "impact": ("impact-sounds", r"impactSoft|impactWood_medium|impactPlate_light"),
+    "thud": ("impact-sounds", r"impactPunch_medium|impactPlate_heavy|impactWood_heavy"),
+    "whoosh": ("digital-audio", r"phaseJump|phaserUp"),
+    "pop": ("interface-sounds", r"click"),
+    "ding": ("interface-sounds", r"confirmation"),
+    "coin": ("rpg-audio", r"coin|metal"),
+    "magic": ("rpg-audio", r"magic|spell|book"),
+    "footstep": ("rpg-audio", r"footstep"),
+    "door": ("rpg-audio", r"doorClose|creak"),
+    "laser": ("sci-fi-sounds", r"laserSmall"),
+    "powerup": ("digital-audio", r"powerUp"),
+    "glitch": ("digital-audio", r"spaceTrash|phase"),
+    "warp": ("sci-fi-sounds", r"engineCircular|thrusterFire"),
+}
+
+
+def _sfx_file(cat: dict[str, list[Path]], kind: str, rnd: random.Random) -> Path | None:
+    pack, pattern = SFX_KINDS.get(kind, ("interface-sounds", "."))
+    files = cat.get(pack, [])
+    hits = [f for f in files if re.search(pattern, f.name)]
+    if hits:
+        return rnd.choice(hits)
+    return rnd.choice(files) if files else None
+
+
+def stings(seconds: float, sections, seed: int, cues=None) -> np.ndarray:
+    """Jingles, mood-change hits and the cartoon's own SFX cues, from the CC0 packs."""
     track = np.zeros(int(seconds * SR), dtype=np.float32)
     cat = _asset_catalog()
     if not cat or not sections:
@@ -633,6 +661,12 @@ def stings(seconds: float, sections, seed: int) -> np.ndarray:
     for (start, _end, mood), (_s, _e, before) in zip(sections[1:], sections):
         if hits and mood != before:  # only when the scene actually changes mood
             put(_sample(rnd.choice(hits)), start - 0.3, 0.035)
+
+    # The cartoon's own cues: SFX = [(seconds, "impact"), ...]
+    for at, kind in cues or []:
+        path = _sfx_file(cat, kind, rnd)
+        if path is not None:
+            put(_sample(path), float(at), 0.12 if kind in ("impact", "thud", "whoosh") else 0.09)
     return track
 
 
@@ -679,7 +713,7 @@ def add_audio(cartoon, seconds: float = 60.0) -> Path:
     seed = sum(ord(c) for c in name)
     music = compose(seed, seconds, sections)
     music = music / max(1e-6, _rms(music)) * 0.03
-    sting = stings(seconds, sections, seed)
+    sting = stings(seconds, sections, seed, getattr(cartoon, "SFX", []))
     if len(sting) < len(speech):
         sting = np.pad(sting, (0, len(speech) - len(sting)))
     foreground = speech + sting[: len(speech)]
