@@ -70,8 +70,10 @@ def s1(p, t, dur):
     wall_bg(p)
     fridge(p, 500, 1050, t, mood="idle", door=0.9 if t > 5.6 else 0.0)
     k = ease(t / 1.1)
-    MILA.draw(p, 120 + 110 * k, 1050, t, mood="happy", talk=talk_at(t, 2.2, 4.0), arm_r=0.3 if t < 5.5 else 1.0)
-    subtitle(p, "What's for dinner?", t, 2.2, 4.2)
+    MILA.draw(p, 120 + 110 * k, 1050, t, mood="happy" if t < 5.6 else "nervous",
+              talk=max(talk_at(t, 1.0, 4.0), talk_at(t, 5.8, 7.6)), arm_r=0.3 if t < 5.5 else 1.0)
+    subtitle(p, "Honey, I'm home! What's for dinner?", t, 1.0, 4.0)
+    subtitle(p, "Actually... don't answer that.", t, 5.8, 7.6)
     if t > 5.6:
         pop_t = t - 5.6
         p.text((500, 420), "...", size=52 * pop(pop_t, 3), fill=INK)
@@ -79,44 +81,45 @@ def s1(p, t, dur):
 
 def s2(p, t, dur):
     wall_bg(p)
-    fridge(p, 460, 1050, t, mood="deadpan", talk=talk_at(t, 1.2, 3.9), door=1.0, look=(-0.4, 0.1))
-    MILA.draw(p, 170, 1050, t, mood="idle", look=(0.6, 0))
-    subtitle(p, "You had cake at 3 a.m.", t, 1.2, 4.1)
+    fridge(p, 460, 1050, t, mood="deadpan", talk=talk_at(t, 1.0, 4.2), door=1.0, look=(-0.4, 0.1))
+    MILA.draw(p, 170, 1050, t, mood="nervous", talk=talk_at(t, 4.6, 6.6), look=(0.6, 0))
+    subtitle(p, "You had cake at three a.m. The crumbs are on my shelf.", t, 1.0, 4.2)
+    subtitle(p, "That was... research.", t, 4.6, 6.6)
 
 
 def s3(p, t, dur):
     p.bg("#ffd8a8")
     speed_lines(p, W / 2, H * 0.4, t, color="#ffffff", n=26, r_in=240)
-    closeup(p, W / 2, H * 0.4, 230, t, mood="shock", talk=talk_at(t, 0.9, 3.6), hair="#3d2b1f", hair_style="long")
+    closeup(p, W / 2, H * 0.4, 230, t, mood="shock", talk=talk_at(t, 0.8, 3.9), hair="#3d2b1f", hair_style="long")
     shock_marks(p, W / 2, H * 0.4, t, r=230)
     sweat(p, W * 0.2, H * 0.28, t)
-    subtitle(p, "How do you know that?!", t, 0.9, 3.8)
+    subtitle(p, "How do you know that?! Are you spying on me?", t, 0.8, 3.9)
 
 
 def s4(p, t, dur):
     wall_bg(p, color="#efe1f7")
-    fridge(p, W / 2, 1050, t, mood="smug", talk=talk_at(t, 1.4, 4.6), door=1.0)
+    fridge(p, W / 2, 1050, t, mood="smug", talk=talk_at(t, 1.2, 4.8), door=1.0)
     lower_third(p, "THE FRIDGE", "CERTIFIED THERAPIST", t)
-    subtitle(p, "You weighed yourself on me. Twice.", t, 1.4, 4.8, y=H - 210)
+    subtitle(p, "You weighed yourself on me. Twice. On Tuesday.", t, 1.2, 4.8, y=H - 210)
 
 
 def s5(p, t, dur):
     wall_bg(p, color="#ffe3e3")
-    MILA.draw(p, 200, 1050, t, mood="angry", talk=talk_at(t, 0.9, 2.9), arm_r=1.0)
-    fridge(p, 500, 1050, t, mood="deadpan", talk=talk_at(t, 3.1, 5.9), door=1.0, look=(-0.5, 0))
-    subtitle(p, "You're a fridge!", t, 0.9, 3.0)
-    subtitle(p, "And you're 400 calories over.", t, 3.1, 6.1)
+    MILA.draw(p, 200, 1050, t, mood="angry", talk=talk_at(t, 0.8, 3.2), arm_r=1.0)
+    fridge(p, 500, 1050, t, mood="smug", talk=talk_at(t, 3.4, 6.9), door=1.0, look=(-0.5, 0))
+    subtitle(p, "You're a fridge! You keep food cold, that's it!", t, 0.8, 3.2)
+    subtitle(p, "And you're four hundred calories over. Cold or not.", t, 3.4, 6.9)
 
 
 def s6(p, t, dur):
     wall_bg(p, color="#e3f0ff")
     door = 1.0 if t < 2.0 else 0.0
-    fridge(p, 500, 1050, t, mood="angry" if t > 2.0 else "deadpan", talk=talk_at(t, 3.4, 4.6), door=door)
-    MILA.draw(p, 190, 1050, t, mood="idle" if t < 2.0 else "shock", talk=talk_at(t, 1.0, 2.2), arm_r=1.0 if t < 2.0 else 0.0)
-    subtitle(p, "Ice cream. Now.", t, 1.0, 2.2)
+    fridge(p, 500, 1050, t, mood="angry" if t > 2.0 else "deadpan", talk=talk_at(t, 3.4, 5.4), door=door)
+    MILA.draw(p, 190, 1050, t, mood="idle" if t < 2.0 else "shock", talk=talk_at(t, 0.9, 2.4), arm_r=1.0 if t < 2.0 else 0.0)
+    subtitle(p, "Ice cream. Now. Open the door.", t, 0.9, 2.4)
     if t > 2.2:
         impact_text(p, "DENIED!", W / 2, H * 0.3, t - 2.2, color=RED)
-    subtitle(p, "Denied.", t, 3.4, 4.8)
+    subtitle(p, "Denied. You've had enough.", t, 3.4, 5.4)
     if t > 2.0:
         for i in range(3):
             p.line([(430 + i * 30, 520 + i * 20), (470 + i * 34, 480 + i * 26)], fill=RED, width=5)
@@ -124,19 +127,20 @@ def s6(p, t, dur):
 
 def s7(p, t, dur):
     wall_bg(p, color="#e8e8ee", poster=None)
-    fridge(p, 460, 1050, t, mood="sad", talk=talk_at(t, 1.2, 4.2), door=1.0)
-    MILA.draw(p, 180, 1050, t, mood="sad", look=(0.6, 0.2))
-    subtitle(p, "I'm not angry. I'm disappointed.", t, 1.2, 4.4)
+    fridge(p, 460, 1050, t, mood="sad", talk=talk_at(t, 1.0, 4.4), door=1.0)
+    MILA.draw(p, 180, 1050, t, mood="sad", talk=talk_at(t, 5.0, 6.2), look=(0.6, 0.2))
+    subtitle(p, "I'm not angry, Mila. I'm disappointed.", t, 1.0, 4.4)
+    subtitle(p, "That's worse.", t, 5.0, 6.2)
 
 
 def s8(p, t, dur):
     wall_bg(p, color="#dff2e4")
-    fridge(p, 500, 1050, t, mood="happy", talk=talk_at(t, 3.3, 4.8), door=0.0)
-    MILA.draw(p, 190, 1050, t, mood="deadpan", talk=talk_at(t, 1.0, 2.4))
+    fridge(p, 500, 1050, t, mood="happy", talk=talk_at(t, 3.2, 5.4), door=0.0)
+    MILA.draw(p, 190, 1050, t, mood="sad", talk=talk_at(t, 0.9, 2.4))
     salad_bowl(p, 230, 990)
     spoon(p, 210, 960, t)
-    subtitle(p, "Salad it is.", t, 1.0, 2.6)
-    subtitle(p, "That's my girl.", t, 3.3, 5.0)
+    subtitle(p, "Fine. Salad it is.", t, 0.9, 2.4)
+    subtitle(p, "That's my girl. Got any croutons?", t, 3.2, 5.4)
     if t > 5.2:
         impact_text(p, "THE END", W / 2, H * 0.24, t - 5.2, color=YELLOW)
 
@@ -148,17 +152,20 @@ FRIDGE_V = "supertonic:M2"
 
 # (seconds, line, voice[, speed][, emotion]) - kept in step with the subtitles.
 LINES = [
-    (6.2, "What's for dinner?", MILA_V, "curious"),
-    (13.2, "You had cake at three a.m.", FRIDGE_V, "deadpan"),
-    (20.0, "How do you know that?!", MILA_V, 1.1, "shock"),
-    (26.4, "You weighed yourself on me. Twice.", FRIDGE_V, "smug"),
-    (33.4, "You're a fridge!", MILA_V, 1.05, "angry"),
-    (35.6, "And you're four hundred calories over.", FRIDGE_V, "smug"),
-    (41.0, "Ice cream. Now.", MILA_V, 1.1, "excited"),
-    (43.4, "Denied.", FRIDGE_V, "deadpan"),
-    (48.0, "I'm not angry. I'm disappointed.", FRIDGE_V, "sad"),
-    (55.0, "Salad it is.", MILA_V, "sad"),
-    (57.3, "That's my girl.", FRIDGE_V, "happy"),
+    (5.0, "Honey, I'm home! What's for dinner?", MILA_V, "happy"),
+    (9.8, "Actually... don't answer that.", MILA_V, "nervous"),
+    (13.0, "You had cake at three a.m. The crumbs are on my shelf.", FRIDGE_V, 1.05, "deadpan"),
+    (16.6, "That was... research.", MILA_V, "nervous"),
+    (19.8, "How do you know that?! Are you spying on me?", MILA_V, 1.05, "shock"),
+    (26.2, "You weighed yourself on me. Twice. On Tuesday.", FRIDGE_V, "smug"),
+    (33.3, "You're a fridge! You keep food cold, that's it!", MILA_V, 1.05, "angry"),
+    (35.9, "And you're four hundred calories over. Cold or not.", FRIDGE_V, "smug"),
+    (40.9, "Ice cream. Now. Open the door.", MILA_V, 1.1, "excited"),
+    (43.4, "Denied. You've had enough.", FRIDGE_V, "deadpan"),
+    (48.0, "I'm not angry, Mila. I'm disappointed.", FRIDGE_V, "sad"),
+    (52.0, "That's worse.", MILA_V, "sad"),
+    (54.9, "Fine. Salad it is.", MILA_V, "sad"),
+    (57.2, "That's my girl. Got any croutons?", FRIDGE_V, "happy"),
 ]
 
 if __name__ == "__main__":
