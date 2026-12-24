@@ -88,3 +88,4 @@ workflows/*/scores.json
 examples/cartoons/_speech/
 examples/cartoons/_check/
 examples/cartoons/_qa*/
+examples/lilith/_stills/
