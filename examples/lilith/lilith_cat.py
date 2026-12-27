@@ -39,20 +39,20 @@ SEAL_LIGHT = _lin((0.39, 0.31, 0.27))
 EAR_PINK = _lin((0.42, 0.29, 0.30))
 NOSE_MAUVE = _lin((0.18, 0.11, 0.12))
 MOUTH_DARK = _lin((0.22, 0.09, 0.11))
-IRIS_LIGHT = _lin((0.66, 0.84, 0.99))
-IRIS = _lin((0.40, 0.66, 0.95))
-IRIS_RIM = _lin((0.20, 0.40, 0.75))
+IRIS_LIGHT = _lin((0.70, 0.88, 1.00))
+IRIS = _lin((0.34, 0.64, 0.98))
+IRIS_RIM = _lin((0.16, 0.36, 0.78))
 EYE_BLUE = IRIS
-EYE_GLOW = _lin((0.30, 0.56, 0.96))
+EYE_GLOW = _lin((0.26, 0.56, 0.98))
 EYE_DARK = _lin((0.035, 0.035, 0.05))
 WHITE = (1.0, 1.0, 1.0)
 WHISKER = _lin((0.97, 0.95, 0.90))
 
 # ---- eye rig (head-local): big round sky-blue eyes, lids that open wide
-EYE_X, EYE_Y, EYE_Z = 0.158, 0.130, 0.022
-EYE_R = 0.100
+EYE_X, EYE_Y, EYE_Z = 0.158, 0.132, 0.022
+EYE_R = 0.104
 EYE_SCALE = (0.58, 1.0, 1.0)
-PUPIL_R = 0.052
+PUPIL_R = 0.054
 LID_R = EYE_R
 LID_SCALE = EYE_SCALE
 LID_OPEN_EDGE = 0.0       # kept for callers: the lid is a shell concentric to the eye
@@ -491,27 +491,27 @@ def head_coat(p, n=None):
     ux = x / HEAD_A
     nz = _noise(p)
     front = softstep(-0.10, 0.40, ux)
-    # base: ivory face, warm fawn crown and back of the head
-    crown = softstep(0.02, 0.24, z) * 0.85 + softstep(0.02, -0.30, x) * 0.85
-    base = mixc(CREAM_LIGHT, CREAM, 0.20 + 0.40 * nz)
-    base = mixc(base, mixc(FAWN, FAWN_DARK, 0.55), _clamp(crown + 0.12 * (nz - 0.5)))
-    base = mixc(base, FAWN_DARK, 0.40 * softstep(0.14, 0.30, z) * front)
-    base = mixc(base, CREAM_SHADE, 0.24 * softstep(-0.08, -0.25, z) * softstep(0.05, 0.22, ay))
+    # base: ivory face/muzzle, warm fawn only on the back of the head
+    crown = softstep(0.02, 0.24, z) * 0.75 + softstep(0.02, -0.30, x) * 0.70
+    base = mixc(CREAM_LIGHT, CREAM, 0.12 + 0.30 * nz)
+    base = mixc(base, mixc(FAWN, FAWN_DARK, 0.45), _clamp(crown * 0.45 + 0.10 * (nz - 0.5)))
+    base = mixc(base, CREAM_SHADE, 0.18 * softstep(-0.08, -0.25, z) * softstep(0.05, 0.22, ay))
 
     def blob(cy, cz, ry, rz):
         q = math.sqrt(((ay - cy) / ry) ** 2 + ((z - cz) / rz) ** 2)
-        return 1.0 - softstep(0.64, 1.10, q)
+        return 1.0 - softstep(0.62, 1.08, q)
 
     k = max(
-        blob(0.130, 0.032, 0.150, 0.168),   # eye patches
-        blob(0.212, 0.020, 0.062, 0.088),   # outer eye corners
-        blob(0.000, 0.028, 0.085, 0.195),   # bridge between the eyes
-        blob(0.000, 0.160, 0.190, 0.135),   # forehead and crown between the ears
-        blob(0.160, 0.108, 0.085, 0.100),   # brows and temples
-        blob(0.000, -0.060, 0.062, 0.090),  # down to the nose
+        blob(0.132, 0.030, 0.165, 0.178),   # eye patches
+        blob(0.214, 0.018, 0.070, 0.095),   # outer eye corners
+        blob(0.000, 0.030, 0.095, 0.210),   # bridge between the eyes
+        blob(0.000, 0.165, 0.210, 0.150),   # forehead and crown between the ears
+        blob(0.162, 0.112, 0.095, 0.108),   # brows and temples
+        blob(0.000, -0.062, 0.068, 0.095),  # down to the nose
+        blob(0.085, 0.120, 0.140, 0.110),   # forehead fill
     )
-    k = softstep(0.18, 0.82, k * front * (0.88 + 0.24 * nz))
-    seal = mixc(SEAL, SEAL_DEEP, 0.35 + 0.40 * nz)
+    k = softstep(0.14, 0.78, k * front * (0.92 + 0.20 * nz))
+    seal = mixc(SEAL, SEAL_DEEP, 0.45 + 0.45 * nz)
     return mixc(base, seal, k)
 
 
@@ -520,12 +520,13 @@ def body_coat(p, n=None):
     x, y, z = p
     ux, uy, uz = x / BODY_R[0], y / BODY_R[1], z / BODY_R[2]
     nz = _noise(p)
-    back = softstep(-0.18, 0.52, 0.80 * uz - 0.22 * ux + 0.26 + 0.30 * (nz - 0.5))
-    c = mixc(CREAM_LIGHT, CREAM, 0.25 + 0.45 * nz)
-    c = mixc(c, FAWN, back * 0.96)
-    c = mixc(c, FAWN_DARK, 0.50 * back * softstep(0.10, 0.90, uz) * (0.7 + 0.3 * nz))
-    belly = softstep(0.05, -0.80, uz) * (0.45 + 0.25 * softstep(0.0, 0.6, ux))
-    c = mixc(c, CREAM_SHADE, belly * 0.45)
+    back = softstep(-0.05, 0.60, 0.85 * uz - 0.18 * ux + 0.20 + 0.28 * (nz - 0.5))
+    c = mixc(CREAM_LIGHT, CREAM, 0.15 + 0.35 * nz)
+    c = mixc(c, FAWN, back * 0.88)
+    c = mixc(c, FAWN_DARK, 0.38 * back * softstep(0.15, 0.95, uz) * (0.7 + 0.3 * nz))
+    belly = softstep(0.10, -0.75, uz) * (0.55 + 0.25 * softstep(0.0, 0.6, ux))
+    c = mixc(c, CREAM_LIGHT, belly * 0.35)
+    c = mixc(c, CREAM_SHADE, belly * 0.20)
     return c
 
 
@@ -542,8 +543,8 @@ def haunch_coat(p, n=None):
 def ruff_coat(p, n=None):
     """Chest ruff - bib-local point p."""
     nz = _fluff_noise(p)
-    c = mixc(CREAM_LIGHT, CREAM, 0.10 + 0.35 * nz)
-    c = mixc(c, CREAM_SHADE, 0.28 * softstep(0.04, -0.85, p[2] / 0.205))
+    c = mixc(CREAM_LIGHT, CREAM, 0.04 + 0.22 * nz)
+    c = mixc(c, CREAM_SHADE, 0.18 * softstep(0.04, -0.85, p[2] / 0.205))
     return c
 
 
@@ -712,25 +713,25 @@ def build(col=None, scale: float = 1.0):
     # ---- the Persian ruff: a big ivory bib under the chin and around the chest
     neck = empty(col, "Neck", (0.26, 0, 0.26), body)
     parts["neck"] = neck
-    bib_c = (0.075, 0.0, -0.035)
-    bib_r = (0.17, 0.295, 0.205)
+    bib_c = (0.085, 0.0, -0.040)
+    bib_r = (0.185, 0.315, 0.225)
     bib = sphere(col, "RuffBib", bib_c, 1.0, scale=bib_r, segs=40, rings=26, material=fur)
     attach(bib, neck)
-    fluff(bib, 0.014, 0.10)
-    paint_part(bib, _shade(ruff_coat, 0.84), scale=bib_r)
+    fluff(bib, 0.016, 0.10)
+    paint_part(bib, _shade(ruff_coat, 0.86), scale=bib_r)
 
     rfur = Fur(random.Random(201))
     ruff_keep = lambda d: not (d[2] > 0.45 and d[0] < 0.55) and not (d[0] < -0.60 and d[2] > 0.15)
     ruff_coat_n = lambda p, n: ruff_coat((p[0] - bib_c[0], p[1] - bib_c[1], p[2] - bib_c[2]), n)
-    ruff_len = lambda p, d, n: 0.058 + 0.046 * softstep(0.35, -0.70, d[2]) + 0.020 * softstep(0.0, 0.75, d[0])
+    ruff_len = lambda p, d, n: 0.064 + 0.052 * softstep(0.35, -0.70, d[2]) + 0.022 * softstep(0.0, 0.75, d[0])
     ruff_flow = lambda p, d, n: (0.08, 0.24 * d[1], -0.56)
-    scatter_fur(rfur, random.Random(202), bib_c, bib_r, 2800, ruff_coat_n, keep=ruff_keep,
+    scatter_fur(rfur, random.Random(202), bib_c, bib_r, 3200, ruff_coat_n, keep=ruff_keep,
                 length=lambda p, d, n: ruff_len(p, d, n) * 0.62, flow=ruff_flow, flare=0.045, jitter=0.06,
-                radius=(0.0036, 0.0062), bend=(0.006, 0.0, -0.032), curl=0.026, lift=0.24, dark=0.90,
+                radius=(0.0036, 0.0062), bend=(0.006, 0.0, -0.032), curl=0.026, lift=0.22, dark=0.90,
                 clump_f=32.0, sway=0.38, droop=0.014)
-    scatter_fur(rfur, random.Random(203), bib_c, bib_r, 5200, ruff_coat_n, keep=ruff_keep,
+    scatter_fur(rfur, random.Random(203), bib_c, bib_r, 5800, ruff_coat_n, keep=ruff_keep,
                 length=ruff_len, flow=lambda p, d, n: (0.08, 0.26 * d[1], -0.60), flare=0.05, jitter=0.055,
-                radius=(0.0030, 0.0058), bend=(0.008, 0.0, -0.064), curl=0.044, lift=0.30, dark=0.86,
+                radius=(0.0030, 0.0058), bend=(0.008, 0.0, -0.064), curl=0.044, lift=0.28, dark=0.86,
                 clump_f=25.0, sway=0.44, droop=0.024)
     rfur.emit(col, "RuffFur", fur, parent=neck)
 
