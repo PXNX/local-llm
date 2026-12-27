@@ -17,13 +17,19 @@ same timeline, so picture and sound line up by construction.
 
 | File | Role |
 |---|---|
-| `lilith_cat.py` | Procedural cat puppet (body, Persian face mask, ears, eyes, paws, tail, fur vertex colours, fluff) and render helpers |
+| `lilith_cat.py` | Procedural cat puppet (body, Persian face mask, ears, big blue eyes with a stretching eyelid rig, paws, tail, fur vertex colours, fluff) and render helpers |
 | `lilith_sets.py` | The apartment set (sofa, rug, coffee table, window wall, curtains, lamp, plant, night sky + moon) and day/night lighting |
 | `lilith_film.py` | Film script: keyed acting (sit, crouch, leap, sprawl, stalk, swat, curl), ball/moth motion, cameras, day→night, `--stills`, `--frames`, `--export-glb` |
 | `lilith_audio.py` | Soundtrack: narration via `cartoon_audio.speech_track`, mood score via `compose`, SFX/`stings` → `lilith_audio.wav` |
 | `lilith.glb` | Static night-time snapshot of the set + cat + moon + lights exported from Blender for Three.js |
 | `web/` | Three.js title/outro renderer and interactive viewer (`index.html`, `main.js`, `capture.mjs`), `three` via npm |
 | `assemble.py` | Concatenates the three frame sets, muxes the soundtrack, verifies with ffprobe, extracts check stills |
+
+Lilith's eyes are rigged in `lilith_cat.py`: `EYE_*` sets the eyeball size and
+blue colour, and `lid_pose(eyes)` drives the eyelids (0 = shut, 1 = wide open)
+by moving and stretching the lid ellipsoids; `lilith_film.py` bakes lids,
+pupils and glints per frame, and the open pose is what `lilith.glb` exports
+for Three.js.
 
 ## Rebuilding the film
 
