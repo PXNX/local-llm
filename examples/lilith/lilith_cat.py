@@ -28,16 +28,16 @@ def _lin(c):
     return tuple(((x + 0.055) / 1.055) ** 2.4 if x > 0.04045 else x / 12.92 for x in c)
 
 
-CREAM_LIGHT = _lin((0.99, 0.93, 0.81))
-CREAM = _lin((0.94, 0.84, 0.69))
-CREAM_SHADE = _lin((0.82, 0.69, 0.54))
-FAWN = _lin((0.72, 0.58, 0.42))
-FAWN_DARK = _lin((0.51, 0.40, 0.29))
-SEAL = _lin((0.25, 0.19, 0.17))
-SEAL_DEEP = _lin((0.14, 0.11, 0.10))
-SEAL_LIGHT = _lin((0.37, 0.30, 0.26))
-EAR_PINK = _lin((0.44, 0.30, 0.31))
-NOSE_MAUVE = _lin((0.28, 0.18, 0.19))
+CREAM_LIGHT = _lin((0.97, 0.92, 0.83))
+CREAM = _lin((0.91, 0.83, 0.71))
+CREAM_SHADE = _lin((0.78, 0.68, 0.56))
+FAWN = _lin((0.62, 0.54, 0.47))
+FAWN_DARK = _lin((0.40, 0.35, 0.31))
+SEAL = _lin((0.24, 0.18, 0.16))
+SEAL_DEEP = _lin((0.13, 0.10, 0.09))
+SEAL_LIGHT = _lin((0.39, 0.31, 0.27))
+EAR_PINK = _lin((0.42, 0.29, 0.30))
+NOSE_MAUVE = _lin((0.18, 0.11, 0.12))
 MOUTH_DARK = _lin((0.22, 0.09, 0.11))
 IRIS_LIGHT = _lin((0.66, 0.84, 0.99))
 IRIS = _lin((0.40, 0.66, 0.95))
@@ -115,15 +115,15 @@ def fur_material(name: str = "LilithFur"):
     vc = nt.nodes.new("ShaderNodeVertexColor")
     vc.layer_name = "Col"
     nt.links.new(vc.outputs["Color"], bsdf.inputs["Base Color"])
-    bsdf.inputs["Roughness"].default_value = 0.96
+    bsdf.inputs["Roughness"].default_value = 0.95
     if "Specular IOR Level" in bsdf.inputs:
-        bsdf.inputs["Specular IOR Level"].default_value = 0.04
+        bsdf.inputs["Specular IOR Level"].default_value = 0.025
     if "Sheen Weight" in bsdf.inputs:
-        bsdf.inputs["Sheen Weight"].default_value = 0.55
+        bsdf.inputs["Sheen Weight"].default_value = 0.22
     if "Sheen Roughness" in bsdf.inputs:
-        bsdf.inputs["Sheen Roughness"].default_value = 0.55
+        bsdf.inputs["Sheen Roughness"].default_value = 0.60
     if "Sheen Tint" in bsdf.inputs:
-        bsdf.inputs["Sheen Tint"].default_value = (1.0, 0.93, 0.82, 1.0)
+        bsdf.inputs["Sheen Tint"].default_value = (0.88, 0.82, 0.74, 1.0)
     return m
 
 
@@ -329,7 +329,7 @@ class Fur:
         bx, by, bz = bend
         ang0 = twist if twist is not None else self.rng.uniform(0.0, 2.0 * math.pi)
         base_idx = len(self.verts)
-        rings = ((0.0, 1.0), (0.46, 0.84), (0.82, 0.46))
+        rings = ((0.0, 1.0), (0.36, 0.92), (0.68, 0.70), (0.90, 0.36))
         for t, rf in rings:
             cx = base[0] + dx * length * t + bx * t * t
             cy = base[1] + dy * length * t + by * t * t
@@ -389,18 +389,19 @@ def _ell_normal(d, radii):
     return (n[0] / l, n[1] / l, n[2] / l)
 
 
-def strand_cols(c, rng, lift: float = 0.32, dark: float = 0.90, target=None):
+def strand_cols(c, rng, lift=0.32, dark=0.84, target=None):
     """Root (in shadow) and tip (catching light) colours for a strand.
 
-    Low contrast on purpose: a strand should blend into the coat, not glint
-    like a needle.
+    The root sits in the shadow of the lock and the tip is a slightly lighter
+    version of the same colour, so neighbouring strands merge into soft plush
+    locks instead of glinting like needles.
     """
-    lum = 0.3 * (c[0] + c[1] + c[2])
-    j = rng.uniform(0.94, 1.05)
+    j = rng.uniform(0.90, 1.06)
     root = tuple(min(1.0, x * dark * j) for x in c)
-    tgt = target if target is not None else (CREAM_LIGHT if lum > 0.12 else SEAL_LIGHT)
-    k = lift * rng.uniform(0.7, 1.15)
-    tip = tuple(min(1.0, x + (y - x) * k) for x, y in zip(root, tgt))
+    if target is None:
+        target = tuple(min(1.0, x * 1.20 + 0.025) for x in c)
+    k = lift * rng.uniform(0.65, 1.15)
+    tip = tuple(min(1.0, x + (y - x) * k) for x, y in zip(root, target))
     return root, tip
 
 
@@ -412,17 +413,19 @@ def _clump(p, f=15.0):
 
 
 def scatter_fur(fur, rng, center, radii, count, coat, *, keep=None,
-                length=(0.05, 0.09), flow=(0.0, 0.0, -0.5), flare=0.10,
-                jitter=0.15, radius=(0.0018, 0.0036), bend=(0.0, 0.0, -0.05),
-                curl=0.030, lift=0.32, dark=0.90, target=None, sides=3,
-                embed=0.003):
+                length=(0.05, 0.09), flow=(0.0, 0.0, -0.5), flare=0.06,
+                jitter=0.06, radius=(0.0018, 0.0036), bend=(0.0, 0.0, -0.05),
+                curl=0.036, lift=0.32, dark=0.82, target=None, sides=3,
+                embed=0.002, sway=0.46, clump_f=26.0, droop=0.014, root_out=0.006):
     """Sprinkle soft, clumped strands over an ellipsoid surface.
 
     center/radii/coat are in the part's local space; flow and length may be
     constants or callables of (point, surface_dir, surface_normal). The flow
-    is projected onto the surface so the coat lies flat like combed plush;
-    `flare` lifts the roots a little, `jitter` scatters strands sideways and
-    `curl` bends the tips sideways in shared locks.
+    is projected onto the surface so the coat lies flat like brushed plush;
+    `clump_f`/`sway` make neighbouring strands share a sideways lean, a length
+    and a tip curl (soft locks), `flare` lifts the roots a little, `jitter`
+    adds a small per-strand variation and `droop` curls the tips back toward
+    the body so the silhouette stays rounded.
     """
     made = 0
     tries = 0
@@ -446,27 +449,29 @@ def scatter_fur(fur, rng, center, radii, count, coat, *, keep=None,
         sx = n[1] * tz - n[2] * ty
         sy = n[2] * tx - n[0] * tz
         sz = n[0] * ty - n[1] * tx
-        sw = _clump(p)
-        sway = 0.34 * sw + rng.uniform(-jitter, jitter)
-        dx = n[0] * flare + tx + sx * sway
-        dy = n[1] * flare + ty + sy * sway
-        dz = n[2] * flare + tz + sz * sway
+        sw = _clump(p, clump_f)
+        swc = _clamp(sw, -1.0, 1.0)
+        swy = sway * swc + rng.uniform(-jitter, jitter)
+        dx = n[0] * flare + tx + sx * swy
+        dy = n[1] * flare + ty + sy * swy
+        dz = n[2] * flare + tz + sz * swy
         ln = math.sqrt(dx * dx + dy * dy + dz * dz) or 1.0
         if callable(length):
-            L = length(p, d, n) * rng.uniform(0.86, 1.14)
+            L = length(p, d, n) * rng.uniform(0.92, 1.08)
         else:
             L = rng.uniform(length[0], length[1])
-        L *= 0.84 + 0.30 * (0.5 + 0.5 * sw)
+        L *= 0.84 + 0.24 * (0.5 + 0.5 * swc)
         r0 = rng.uniform(radius[0], radius[1])
         root, tip = strand_cols(c, rng, lift=lift, dark=dark, target=target)
         k = L / 0.14
-        cw = curl * (0.60 * sw + rng.uniform(-0.70, 0.70))
-        bx = bend[0] * k + sx * cw + rng.uniform(-0.005, 0.005)
-        by = bend[1] * k + sy * cw + rng.uniform(-0.005, 0.005)
-        bz = bend[2] * k + sz * cw + rng.uniform(-0.005, 0.005)
-        base = (p[0] - n[0] * embed, p[1] - n[1] * embed, p[2] - n[2] * embed)
-        fur.strand(base, (dx / ln, dy / ln, dz / ln), L + embed * 0.5, root, tip,
-                   r0=r0, r1=r0 * 0.34 + 0.0003, bend=(bx, by, bz), sides=sides,
+        cw = curl * (0.75 * swc + rng.uniform(-0.35, 0.35))
+        bx = bend[0] * k + sx * cw - n[0] * droop * k + rng.uniform(-0.003, 0.003)
+        by = bend[1] * k + sy * cw - n[1] * droop * k + rng.uniform(-0.003, 0.003)
+        bz = bend[2] * k + sz * cw - n[2] * droop * k + rng.uniform(-0.003, 0.003)
+        ro = root_out * (0.30 + 0.70 * (0.5 + 0.5 * swc)) - embed
+        base = (p[0] + n[0] * ro, p[1] + n[1] * ro, p[2] + n[2] * ro)
+        fur.strand(base, (dx / ln, dy / ln, dz / ln), L + max(0.0, -ro), root, tip,
+                   r0=r0, r1=r0 * 0.30 + 0.0003, bend=(bx, by, bz), sides=sides,
                    twist=rng.uniform(0.0, 6.2832))
         made += 1
 
@@ -475,7 +480,7 @@ def scatter_fur(fur, rng, center, radii, count, coat, *, keep=None,
 SKULL_S = (0.62, 1.05, 0.88)
 HEAD_A, HEAD_B, HEAD_C = 0.30 * SKULL_S[0], 0.30 * SKULL_S[1], 0.30 * SKULL_S[2]
 BODY_R = (0.50, 0.34, 0.31)
-HAUNCH_C = (-0.30, 0.17, -0.04)
+HAUNCH_C = (-0.30, 0.17, -0.055)
 HAUNCH_R = (0.273, 0.192, 0.239)
 
 
@@ -485,40 +490,42 @@ def head_coat(p, n=None):
     ay = abs(y)
     ux = x / HEAD_A
     nz = _noise(p)
-    front = softstep(-0.08, 0.42, ux)
+    front = softstep(-0.10, 0.40, ux)
     # base: ivory face, warm fawn crown and back of the head
-    crown = softstep(0.05, 0.26, z) * 0.70 + softstep(0.06, -0.30, x) * 0.70
-    base = mixc(CREAM_LIGHT, CREAM, 0.25 + 0.45 * nz)
-    base = mixc(base, mixc(FAWN, FAWN_DARK, 0.35), _clamp(crown + 0.12 * (nz - 0.5)))
-    base = mixc(base, FAWN_DARK, 0.40 * softstep(0.16, 0.30, z) * front)
+    crown = softstep(0.02, 0.24, z) * 0.85 + softstep(0.02, -0.30, x) * 0.85
+    base = mixc(CREAM_LIGHT, CREAM, 0.20 + 0.40 * nz)
+    base = mixc(base, mixc(FAWN, FAWN_DARK, 0.55), _clamp(crown + 0.12 * (nz - 0.5)))
+    base = mixc(base, FAWN_DARK, 0.40 * softstep(0.14, 0.30, z) * front)
+    base = mixc(base, CREAM_SHADE, 0.24 * softstep(-0.08, -0.25, z) * softstep(0.05, 0.22, ay))
 
     def blob(cy, cz, ry, rz):
         q = math.sqrt(((ay - cy) / ry) ** 2 + ((z - cz) / rz) ** 2)
-        return 1.0 - softstep(0.66, 1.08, q)
+        return 1.0 - softstep(0.64, 1.10, q)
 
     k = max(
-        blob(0.125, 0.030, 0.135, 0.150),   # eye patches
-        blob(0.200, 0.020, 0.055, 0.080),   # outer eye corners
-        blob(0.000, 0.020, 0.075, 0.180),   # bridge between the eyes
-        blob(0.000, 0.175, 0.100, 0.085),   # forehead peak between the eyes
-        blob(0.000, -0.055, 0.052, 0.080),  # down to the nose
+        blob(0.130, 0.032, 0.150, 0.168),   # eye patches
+        blob(0.212, 0.020, 0.062, 0.088),   # outer eye corners
+        blob(0.000, 0.028, 0.085, 0.195),   # bridge between the eyes
+        blob(0.000, 0.160, 0.190, 0.135),   # forehead and crown between the ears
+        blob(0.160, 0.108, 0.085, 0.100),   # brows and temples
+        blob(0.000, -0.060, 0.062, 0.090),  # down to the nose
     )
-    k = softstep(0.22, 0.86, k * front * (0.84 + 0.32 * nz))
-    seal = mixc(SEAL, SEAL_DEEP, 0.30 + 0.40 * nz)
+    k = softstep(0.18, 0.82, k * front * (0.88 + 0.24 * nz))
+    seal = mixc(SEAL, SEAL_DEEP, 0.35 + 0.40 * nz)
     return mixc(base, seal, k)
 
 
 def body_coat(p, n=None):
-    """Torso coat - body-local point p: ivory chest and belly, fawn back."""
+    """Torso coat - body-local point p: ivory chest and belly, grey-fawn back."""
     x, y, z = p
     ux, uy, uz = x / BODY_R[0], y / BODY_R[1], z / BODY_R[2]
     nz = _noise(p)
-    back = softstep(-0.32, 0.85, 0.60 * uz - 0.48 * ux + 0.10 + 0.28 * (nz - 0.5))
-    c = mixc(CREAM_LIGHT, CREAM, 0.30 + 0.45 * nz)
-    c = mixc(c, FAWN, back * 0.95)
-    c = mixc(c, FAWN_DARK, 0.45 * back * softstep(0.30, 1.0, uz))
-    belly = softstep(0.0, -0.85, uz) * (0.4 + 0.3 * softstep(0.0, 0.6, ux))
-    c = mixc(c, CREAM_SHADE, belly * 0.55)
+    back = softstep(-0.18, 0.52, 0.80 * uz - 0.22 * ux + 0.26 + 0.30 * (nz - 0.5))
+    c = mixc(CREAM_LIGHT, CREAM, 0.25 + 0.45 * nz)
+    c = mixc(c, FAWN, back * 0.96)
+    c = mixc(c, FAWN_DARK, 0.50 * back * softstep(0.10, 0.90, uz) * (0.7 + 0.3 * nz))
+    belly = softstep(0.05, -0.80, uz) * (0.45 + 0.25 * softstep(0.0, 0.6, ux))
+    c = mixc(c, CREAM_SHADE, belly * 0.45)
     return c
 
 
@@ -526,49 +533,50 @@ def haunch_coat(p, n=None):
     """Haunch trousers - haunch-local point p."""
     z = p[2] / HAUNCH_R[2]
     nz = _noise(p)
-    k = softstep(-0.55, 0.72, 0.66 * z + 0.12 * (nz - 0.5))
+    k = softstep(-0.55, 0.45, 0.72 * z + 0.25 * (nz - 0.5))
     c = mixc(CREAM, FAWN, k)
-    c = mixc(c, FAWN_DARK, 0.40 * k * softstep(0.15, 1.0, z))
+    c = mixc(c, FAWN_DARK, 0.45 * k * softstep(-0.10, 0.90, z))
     return c
 
 
 def ruff_coat(p, n=None):
     """Chest ruff - bib-local point p."""
     nz = _fluff_noise(p)
-    c = mixc(CREAM, CREAM_LIGHT, 0.35 + 0.5 * nz)
-    c = mixc(c, CREAM_SHADE, 0.30 * softstep(0.02, -0.85, p[2] / 0.17))
+    c = mixc(CREAM_LIGHT, CREAM, 0.10 + 0.35 * nz)
+    c = mixc(c, CREAM_SHADE, 0.28 * softstep(0.04, -0.85, p[2] / 0.205))
     return c
 
 
 def muzzle_coat(p, n=None):
     nz = _noise(p)
-    c = mixc(CREAM, CREAM_LIGHT, 0.45 + 0.40 * nz)
-    c = mixc(c, CREAM_SHADE, 0.35 * softstep(-0.075, -0.128, p[2]))
+    c = mixc(CREAM_LIGHT, CREAM, 0.25 + 0.35 * nz)
+    c = mixc(c, CREAM_SHADE, 0.30 * softstep(-0.075, -0.128, p[2]))
     return c
 
 
 def leg_coat(p, n=None):
-    """Leg - hip-local point p: cream/fawn at the top fading to seal paws."""
+    """Leg - hip-local point p: fawn top fading through cream to seal paws."""
     z = p[2]
     nz = _noise(p)
-    top = mixc(CREAM, FAWN, 0.30 + 0.35 * nz)
-    c = mixc(top, SEAL, softstep(-0.04, -0.25, z))
-    c = mixc(c, SEAL_DEEP, 0.45 * softstep(-0.18, -0.29, z))
+    top = mixc(FAWN, FAWN_DARK, 0.22 + 0.30 * nz)
+    top = mixc(top, CREAM, 0.22 * softstep(-0.02, -0.12, z))
+    c = mixc(top, SEAL, softstep(-0.06, -0.19, z))
+    c = mixc(c, SEAL_DEEP, 0.45 * softstep(-0.16, -0.28, z))
     return c
 
 
 def paw_coat(p, n=None):
     nz = _noise(p)
-    c = mixc(SEAL, SEAL_DEEP, 0.35 + 0.40 * nz)
-    c = mixc(c, SEAL_LIGHT, 0.35 * softstep(-0.27, -0.20, p[2]))
+    c = mixc(SEAL, SEAL_DEEP, 0.30 + 0.40 * nz)
+    c = mixc(c, SEAL_LIGHT, 0.30 * softstep(-0.28, -0.20, p[2]))
     return c
 
 
 def tail_coat(p, k):
     """Tail coat - joint-local point p; k = 0 at the rump, 1 at the dark tip."""
-    c = mixc(FAWN, SEAL, 0.55 + 0.25 * k)
-    c = mixc(c, SEAL_DEEP, k * 0.85)
-    c = mixc(c, SEAL_LIGHT, 0.28 * (_noise(p) - 0.35))
+    c = mixc(FAWN_DARK, SEAL, 0.20 + 0.35 * k)
+    c = mixc(c, SEAL_DEEP, 0.35 * k)
+    c = mixc(c, SEAL_LIGHT, 0.38 * _noise(p) + 0.12)
     return c
 
 
@@ -608,17 +616,17 @@ def ear_coat(co, n=None):
     """Outer ear cone - mesh-local coords, z = -depth/2 at the base."""
     v = _clamp((co[2] + 0.086) / 0.172)
     nz = _noise((co[0] * 8.0, co[1] * 8.0, co[2] * 8.0))
-    c = mixc(SEAL_LIGHT, SEAL, softstep(0.0, 0.40, v))
-    c = mixc(c, SEAL_DEEP, 0.85 * softstep(0.35, 1.0, v))
-    return mixc(c, SEAL_LIGHT, 0.22 * nz - 0.06)
+    c = mixc(SEAL_LIGHT, SEAL, softstep(0.0, 0.25, v))
+    c = mixc(c, SEAL_DEEP, 0.80 * softstep(0.30, 1.0, v))
+    return mixc(c, SEAL_LIGHT, 0.20 * nz - 0.04)
 
 
 def ear_inner_coat(co, n=None):
-    v = _clamp((co[2] + 0.041) / 0.082)
+    v = _clamp((co[2] + 0.045) / 0.090)
     nz = _noise((co[0] * 8.0, co[1] * 8.0, co[2] * 8.0))
-    c = mixc(EAR_PINK, SEAL, 0.45)
-    c = mixc(c, CREAM_SHADE, 0.25 * nz)
-    c = mixc(c, SEAL, 0.50 * softstep(0.1, 1.0, v))
+    c = mixc(EAR_PINK, SEAL, 0.35)
+    c = mixc(c, CREAM_SHADE, 0.28 * nz)
+    c = mixc(c, SEAL, 0.45 * softstep(0.15, 1.0, v))
     return c
 
 
@@ -650,18 +658,29 @@ def build(col=None, scale: float = 1.0):
     # ---- torso: a low, round, shaggy bean
     torso = sphere(col, "Torso", (0, 0, 0), 1.0, scale=BODY_R, segs=44, rings=28, material=fur)
     attach(torso, body)
-    fluff(torso, 0.075, 0.10)
+    fluff(torso, 0.012, 0.11)
     paint_part(torso, _shade(body_coat, 0.80), scale=BODY_R)
     parts["torso"] = torso
 
     bfur = Fur(random.Random(101))
+    torso_keep = lambda d: d[2] > -0.76
+    # dense short underfur so the body never shows bare between locks
     scatter_fur(
-        bfur, random.Random(102), (0.0, 0.0, 0.0), BODY_R, 5600, body_coat,
-        keep=lambda d: d[2] > -0.74,
-        length=lambda p, d, n: 0.058 + 0.040 * softstep(-0.15, -0.80, d[2]) + 0.020 * softstep(0.35, 0.95, d[0]),
+        bfur, random.Random(102), (0.0, 0.0, 0.0), BODY_R, 3600, body_coat,
+        keep=torso_keep,
+        length=lambda p, d, n: 0.030 + 0.014 * softstep(-0.15, -0.80, d[2]),
         flow=lambda p, d, n: (-0.55, 0.16 * d[1], -0.44),
-        flare=0.10, jitter=0.16, radius=(0.0018, 0.0036), bend=(0.0, 0.0, -0.050),
-        curl=0.034, lift=0.32, dark=0.90,
+        flare=0.05, jitter=0.07, radius=(0.0034, 0.0060), bend=(0.0, 0.0, -0.030),
+        curl=0.026, lift=0.24, dark=0.90, clump_f=30.0, sway=0.40, droop=0.012,
+    )
+    # long soft brushed locks lying back and down the flank
+    scatter_fur(
+        bfur, random.Random(103), (0.0, 0.0, 0.0), BODY_R, 4800, body_coat,
+        keep=torso_keep,
+        length=lambda p, d, n: 0.060 + 0.042 * softstep(-0.15, -0.80, d[2]) + 0.020 * softstep(0.35, 0.95, d[0]),
+        flow=lambda p, d, n: (-0.55, 0.16 * d[1], -0.44),
+        flare=0.05, jitter=0.06, radius=(0.0032, 0.0062), bend=(0.0, 0.0, -0.050),
+        curl=0.044, lift=0.30, dark=0.86, clump_f=24.0, sway=0.46, droop=0.020,
     )
 
     # haunches: fawn fluffy trousers
@@ -670,41 +689,49 @@ def build(col=None, scale: float = 1.0):
         hs = (0.26 * 1.05, 0.26 * 0.74, 0.26 * 0.92)
         h = sphere(col, f"Haunch{side}", hc, 0.26, scale=(1.05, 0.74, 0.92), segs=36, rings=24, material=fur)
         attach(h, body)
-        fluff(h, 0.065, 0.085)
-        paint_part(h, _shade(haunch_coat, 0.80), scale=(1.05, 0.74, 0.92))
+        fluff(h, 0.010, 0.09)
+        paint_part(h, _shade(haunch_coat, 0.82), scale=(1.05, 0.74, 0.92))
+        hcoat = lambda p, n, c=hc: haunch_coat((p[0] - c[0], p[1] - c[1], p[2] - c[2]), n)
+        hkeep = lambda d, s=side: d[1] * s > -0.50 and d[2] < 0.94
         scatter_fur(
-            bfur, random.Random(110 + side), hc, hs, 1100,
-            lambda p, n, c=hc: haunch_coat((p[0] - c[0], p[1] - c[1], p[2] - c[2]), n),
-            keep=lambda d, s=side: d[1] * s > -0.45 and d[2] < 0.72,
+            bfur, random.Random(110 + side), hc, hs, 800, hcoat, keep=hkeep,
+            length=lambda p, d, n: 0.030 + 0.018 * softstep(0.45, -0.75, d[2]),
+            flow=lambda p, d, n, s=side: (-0.42, s * 0.32, -0.50),
+            flare=0.05, jitter=0.07, radius=(0.0034, 0.0058), bend=(0.0, 0.0, -0.030),
+            curl=0.026, lift=0.24, dark=0.90, clump_f=30.0, sway=0.40, droop=0.012,
+        )
+        scatter_fur(
+            bfur, random.Random(120 + side), hc, hs, 1500, hcoat, keep=hkeep,
             length=lambda p, d, n: 0.062 + 0.042 * softstep(0.45, -0.75, d[2]),
             flow=lambda p, d, n, s=side: (-0.42, s * 0.32, -0.50),
-            flare=0.10, jitter=0.16, radius=(0.0018, 0.0036), bend=(0.0, 0.0, -0.050),
-            curl=0.034, lift=0.32, dark=0.90,
+            flare=0.055, jitter=0.06, radius=(0.0030, 0.0058), bend=(0.0, 0.0, -0.050),
+            curl=0.042, lift=0.30, dark=0.86, clump_f=24.0, sway=0.46, droop=0.020,
         )
     bfur.emit(col, "BodyFur", fur, parent=body)
 
     # ---- the Persian ruff: a big ivory bib under the chin and around the chest
     neck = empty(col, "Neck", (0.26, 0, 0.26), body)
     parts["neck"] = neck
-    bib_c = (0.08, 0.0, -0.02)
-    bib_r = (0.15, 0.25, 0.17)
+    bib_c = (0.075, 0.0, -0.035)
+    bib_r = (0.17, 0.295, 0.205)
     bib = sphere(col, "RuffBib", bib_c, 1.0, scale=bib_r, segs=40, rings=26, material=fur)
     attach(bib, neck)
-    fluff(bib, 0.070, 0.085)
-    paint_part(bib, _shade(ruff_coat, 0.86), scale=bib_r)
+    fluff(bib, 0.014, 0.10)
+    paint_part(bib, _shade(ruff_coat, 0.84), scale=bib_r)
 
     rfur = Fur(random.Random(201))
-    ruff_keep = lambda d: not (d[2] > 0.42 and d[0] < 0.50) and not (d[0] < -0.55 and d[2] > 0.20)
+    ruff_keep = lambda d: not (d[2] > 0.45 and d[0] < 0.55) and not (d[0] < -0.60 and d[2] > 0.15)
     ruff_coat_n = lambda p, n: ruff_coat((p[0] - bib_c[0], p[1] - bib_c[1], p[2] - bib_c[2]), n)
-    ruff_len = lambda p, d, n: 0.050 + 0.036 * softstep(0.35, -0.70, d[2]) + 0.018 * softstep(0.0, 0.75, d[0])
-    ruff_flow = lambda p, d, n: (0.10, 0.16 * d[1], -0.44)
-    scatter_fur(rfur, random.Random(202), bib_c, bib_r, 3200, ruff_coat_n, keep=ruff_keep,
-                length=ruff_len, flow=ruff_flow, flare=0.10, jitter=0.16, radius=(0.0018, 0.0038),
-                bend=(0.010, 0.0, -0.045), curl=0.030, lift=0.30, dark=0.90)
-    scatter_fur(rfur, random.Random(203), bib_c, bib_r, 3600, ruff_coat_n, keep=ruff_keep,
-                length=lambda p, d, n: ruff_len(p, d, n) * 1.12,
-                flow=lambda p, d, n: (0.10, 0.20 * d[1], -0.48), flare=0.12, jitter=0.18,
-                radius=(0.0014, 0.0030), bend=(0.015, 0.0, -0.055), curl=0.036, lift=0.34, dark=0.90)
+    ruff_len = lambda p, d, n: 0.058 + 0.046 * softstep(0.35, -0.70, d[2]) + 0.020 * softstep(0.0, 0.75, d[0])
+    ruff_flow = lambda p, d, n: (0.08, 0.24 * d[1], -0.56)
+    scatter_fur(rfur, random.Random(202), bib_c, bib_r, 2800, ruff_coat_n, keep=ruff_keep,
+                length=lambda p, d, n: ruff_len(p, d, n) * 0.62, flow=ruff_flow, flare=0.045, jitter=0.06,
+                radius=(0.0036, 0.0062), bend=(0.006, 0.0, -0.032), curl=0.026, lift=0.24, dark=0.90,
+                clump_f=32.0, sway=0.38, droop=0.014)
+    scatter_fur(rfur, random.Random(203), bib_c, bib_r, 5200, ruff_coat_n, keep=ruff_keep,
+                length=ruff_len, flow=lambda p, d, n: (0.08, 0.26 * d[1], -0.60), flare=0.05, jitter=0.055,
+                radius=(0.0030, 0.0058), bend=(0.008, 0.0, -0.064), curl=0.044, lift=0.30, dark=0.86,
+                clump_f=25.0, sway=0.44, droop=0.024)
     rfur.emit(col, "RuffFur", fur, parent=neck)
 
     # ---- head, sunk into the ruff
@@ -712,20 +739,20 @@ def build(col=None, scale: float = 1.0):
     parts["head"] = head
     skull = sphere(col, "Skull", (0, 0, 0), 0.30, scale=SKULL_S, segs=44, rings=28, material=fur)
     attach(skull, head)
-    fluff(skull, 0.026, 0.05)
-    paint_part(skull, _shade(head_coat, 0.84), scale=SKULL_S)
+    fluff(skull, 0.004, 0.06)
+    paint_part(skull, _shade(head_coat, 0.78), scale=SKULL_S)
     parts["skull"] = skull
 
     # puffy cream cheeks
-    cheek_c = (0.05, 0.155, -0.09)
-    cheek_s = (0.68, 1.05, 0.82)
-    cheek_r = (0.14 * cheek_s[0], 0.14 * cheek_s[1], 0.14 * cheek_s[2])
+    cheek_c = (0.045, 0.155, -0.088)
+    cheek_s = (0.75, 1.20, 0.90)
+    cheek_r = (0.15 * cheek_s[0], 0.15 * cheek_s[1], 0.15 * cheek_s[2])
     for side in (-1, 1):
         c = (cheek_c[0], side * cheek_c[1], cheek_c[2])
-        ch = sphere(col, f"Cheek{side}", c, 0.14, scale=cheek_s, segs=36, rings=24, material=fur)
+        ch = sphere(col, f"Cheek{side}", c, 0.15, scale=cheek_s, segs=36, rings=24, material=fur)
         attach(ch, head)
-        fluff(ch, 0.060, 0.07)
-        paint_part(ch, _shade(head_coat, 0.86), scale=cheek_s, loc=c)
+        fluff(ch, 0.010, 0.08)
+        paint_part(ch, _shade(head_coat, 0.82), scale=cheek_s, loc=c)
         parts[f"cheek{side}"] = ch
 
     # cream muzzle, whisker pads, chin
@@ -733,16 +760,16 @@ def build(col=None, scale: float = 1.0):
     muz_s = (0.62, 1.15, 0.72)
     muz = sphere(col, "Muzzle", muz_c, 0.080, scale=muz_s, segs=32, rings=20, material=fur)
     attach(muz, head)
-    paint_part(muz, _shade(muzzle_coat, 0.90), scale=muz_s, loc=muz_c)
+    paint_part(muz, _shade(muzzle_coat, 0.80), scale=muz_s, loc=muz_c)
     for side in (-1, 1):
         pad_c = (0.230, side * 0.042, -0.076)
         pad = sphere(col, f"WhiskerPad{side}", pad_c, 0.040, scale=(0.66, 1.0, 0.80), segs=24, rings=16, material=fur)
         attach(pad, head)
-        paint_part(pad, _shade(muzzle_coat, 0.92), scale=(0.66, 1.0, 0.80), loc=pad_c)
+        paint_part(pad, _shade(muzzle_coat, 0.82), scale=(0.66, 1.0, 0.80), loc=pad_c)
     chin_c = (0.206, 0.0, -0.114)
     chin = sphere(col, "Chin", chin_c, 0.036, scale=(0.85, 1.0, 0.75), segs=20, rings=14, material=fur)
     attach(chin, head)
-    paint_part(chin, _shade(muzzle_coat, 0.86), scale=(0.85, 1.0, 0.75), loc=chin_c)
+    paint_part(chin, _shade(muzzle_coat, 0.78), scale=(0.85, 1.0, 0.75), loc=chin_c)
 
     nose = cone(col, "Nose", (0.236, 0, -0.028), 0.020, 0.0, 0.024, rot=(0, math.pi / 2, 0), material=nose_m, verts=20)
     nose.scale = (1.0, 1.20, 0.85)
@@ -792,70 +819,70 @@ def build(col=None, scale: float = 1.0):
 
     def skull_len(p, d, n):
         if d[0] > 0.25:
-            return 0.024 + 0.014 * softstep(0.30, 0.66, abs(d[1])) + 0.010 * softstep(0.5, 0.9, d[2])
-        return 0.045 + 0.045 * softstep(0.5, -0.4, d[2])
+            return 0.022 + 0.014 * softstep(0.30, 0.66, abs(d[1])) + 0.010 * softstep(0.5, 0.9, d[2])
+        return 0.050 + 0.050 * softstep(0.5, -0.4, d[2])
 
     def skull_flow(p, d, n):
         if d[0] > 0.25:
             return (-0.10, 0.28 * d[1], -0.36)
         return (-0.36, 0.20 * d[1], -0.12 + 0.18 * d[2])
 
-    scatter_fur(hfur, random.Random(304), (0, 0, 0), (HEAD_A, HEAD_B, HEAD_C), 3600, head_coat,
-                keep=skull_keep, length=skull_len, flow=skull_flow, flare=0.08, jitter=0.14,
-                radius=(0.0016, 0.0032), bend=(0.0, 0.0, -0.022), curl=0.018,
-                lift=0.30, dark=0.90)
+    scatter_fur(hfur, random.Random(304), (0, 0, 0), (HEAD_A, HEAD_B, HEAD_C), 2600, head_coat,
+                keep=skull_keep, length=skull_len, flow=skull_flow, flare=0.045, jitter=0.05,
+                radius=(0.0026, 0.0048), bend=(0.0, 0.0, -0.024), curl=0.024,
+                lift=0.28, dark=0.86, clump_f=34.0, sway=0.42, droop=0.012)
 
     # dense velvet fuzz across the face and forehead so the mask is never bare
-    def face_keep(d, pad=0.082):
+    def face_keep(d, pad=0.080):
         p = (d[0] * HEAD_A, d[1] * HEAD_B, d[2] * HEAD_C)
         return d[0] > 0.08 and not near_eye(p, pad)
 
-    scatter_fur(hfur, random.Random(305), (0, 0, 0), (HEAD_A, HEAD_B, HEAD_C), 1800, head_coat,
-                keep=face_keep, length=(0.012, 0.024),
-                flow=lambda p, d, n: (0.02, 0.42 * d[1], -0.62), flare=0.06, jitter=0.10,
-                radius=(0.0011, 0.0021), bend=(0.0, 0.0, -0.006), curl=0.008,
-                lift=0.30, dark=0.92)
+    scatter_fur(hfur, random.Random(305), (0, 0, 0), (HEAD_A, HEAD_B, HEAD_C), 3200, head_coat,
+                keep=face_keep, length=(0.014, 0.030),
+                flow=lambda p, d, n: (0.02, 0.42 * d[1], -0.58), flare=0.045, jitter=0.05,
+                radius=(0.0018, 0.0032), bend=(0.0, 0.0, -0.008), curl=0.012,
+                lift=0.24, dark=0.86, clump_f=40.0, sway=0.36, droop=0.006)
 
     for side in (-1, 1):
         c = (cheek_c[0], side * cheek_c[1], cheek_c[2])
 
         def cheek_keep(d, s=side, cc=c):
             p = (cc[0] + d[0] * cheek_r[0], cc[1] + d[1] * cheek_r[1], cc[2] + d[2] * cheek_r[2])
-            if p[0] > 0.02 and near_eye(p, 0.066):
+            if p[0] > 0.02 and near_eye(p, 0.070):
                 return False
             return d[0] > -0.45 and d[2] < 0.72 and d[1] * s > -0.35
 
         scatter_fur(
-            hfur, random.Random(310 + side), c, cheek_r, 1600, head_coat, keep=cheek_keep,
-            length=lambda p, d, n, s=side: 0.044 + 0.040 * softstep(0.10, 0.95, d[1] * s) + 0.030 * softstep(0.25, -0.65, d[2]),
-            flow=lambda p, d, n, s=side: (0.10, s * 0.75, -0.50),
-            flare=0.10, jitter=0.16, radius=(0.0018, 0.0036), bend=(0.008, side * 0.018, -0.045),
-            curl=0.034, lift=0.34, dark=0.90,
+            hfur, random.Random(310 + side), c, cheek_r, 2800, head_coat, keep=cheek_keep,
+            length=lambda p, d, n, s=side: 0.048 + 0.052 * softstep(0.10, 0.95, d[1] * s) + 0.036 * softstep(0.25, -0.65, d[2]),
+            flow=lambda p, d, n, s=side: (0.20, s * 0.52, -0.82),
+            flare=0.05, jitter=0.055, radius=(0.0030, 0.0056), bend=(0.010, side * 0.010, -0.050),
+            curl=0.038, lift=0.31, dark=0.85, clump_f=24.0, sway=0.44, droop=0.022,
         )
         pc = (0.230, side * 0.042, -0.076)
         scatter_fur(
-            hfur, random.Random(320 + side), pc, (0.0264, 0.040, 0.032), 26, muzzle_coat,
+            hfur, random.Random(320 + side), pc, (0.0264, 0.040, 0.032), 60, muzzle_coat,
             keep=lambda d: d[0] > -0.2,
             length=(0.012, 0.024), flow=lambda p, d, n, s=side: (0.20, s * 0.55, -0.40),
-            flare=0.08, jitter=0.14, radius=(0.0012, 0.0024), bend=(0.0, 0.0, -0.010),
-            curl=0.014, lift=0.34, dark=0.90,
+            flare=0.06, jitter=0.05, radius=(0.0016, 0.0028), bend=(0.0, 0.0, -0.010),
+            curl=0.014, lift=0.28, dark=0.86, clump_f=40.0, sway=0.30, droop=0.005,
         )
 
     # velvet fuzz over the muzzle and nose bridge
     scatter_fur(
-        hfur, random.Random(325), muz_c, (muz_s[0] * 0.08, muz_s[1] * 0.08, muz_s[2] * 0.08), 160, muzzle_coat,
+        hfur, random.Random(325), muz_c, (muz_s[0] * 0.08, muz_s[1] * 0.08, muz_s[2] * 0.08), 240, muzzle_coat,
         keep=lambda d: d[0] > -0.1 and d[2] > -0.35,
-        length=(0.007, 0.015), flow=lambda p, d, n: (0.10, 0.45 * d[1], -0.55),
-        flare=0.08, jitter=0.12, radius=(0.0009, 0.0018), bend=(0.0, 0.0, -0.006),
-        curl=0.010, lift=0.36, dark=0.92,
+        length=(0.008, 0.018), flow=lambda p, d, n: (0.10, 0.45 * d[1], -0.55),
+        flare=0.06, jitter=0.05, radius=(0.0014, 0.0026), bend=(0.0, 0.0, -0.006),
+        curl=0.010, lift=0.28, dark=0.86, clump_f=44.0, sway=0.28, droop=0.004,
     )
 
     scatter_fur(
-        hfur, random.Random(330), chin_c, (0.032, 0.036, 0.027), 36, muzzle_coat,
+        hfur, random.Random(330), chin_c, (0.032, 0.036, 0.027), 80, muzzle_coat,
         keep=lambda d: d[2] < 0.55,
-        length=(0.020, 0.036), flow=lambda p, d, n: (0.15, 0.10 * d[1], -0.75),
-        flare=0.10, jitter=0.14, radius=(0.0013, 0.0026), bend=(0.0, 0.0, -0.012),
-        curl=0.018, lift=0.34, dark=0.90,
+        length=(0.022, 0.044), flow=lambda p, d, n: (0.15, 0.10 * d[1], -0.75),
+        flare=0.07, jitter=0.06, radius=(0.0018, 0.0032), bend=(0.0, 0.0, -0.014),
+        curl=0.020, lift=0.30, dark=0.82, clump_f=36.0, sway=0.36, droop=0.010,
     )
 
     # whiskers (long white tapered strands)
@@ -884,12 +911,12 @@ def build(col=None, scale: float = 1.0):
         R = _Euler(erot).to_matrix()
         ec = (0.0, 0.0, 0.088)
         OR, OD, OSX = 0.098, 0.172, 0.80
-        outer = cone(col, f"EarOuter{side}", ec, OR, 0.0, OD, rot=erot, material=fur, verts=20)
+        outer = cone(col, f"EarOuter{side}", ec, OR, 0.0, OD, rot=erot, material=fur, verts=24)
         outer.scale = (OSX, 1.0, 1.0)
         attach(outer, ear)
         paint(outer, ear_coat)
-        inner = cone(col, f"EarInner{side}", (0.040, 0.0, 0.094), 0.036, 0.0, 0.082, rot=erot, material=fur, verts=16)
-        inner.scale = (0.36, 1.0, 1.0)
+        # pink inner ear: a small cone whose front face sits just proud of the outer cone's front slant
+        inner = cone(col, f"EarInner{side}", (0.036, 0.0, 0.063), 0.040, 0.004, 0.090, rot=erot, material=fur, verts=18)
         attach(inner, ear)
         paint(inner, ear_inner_coat)
 
@@ -904,25 +931,25 @@ def build(col=None, scale: float = 1.0):
             w = R @ _Vec(v)
             return (w.x, w.y, w.z)
 
-        # cream tufts lying up the pink inner ear
-        for _ in range(20):
-            zl = er.uniform(0.056, 0.112)
-            t = max(0.0, min(1.0, (zl - 0.053) / 0.082))
-            r = 0.036 * (1.0 - t)
+        # cream tufts lying up the pink inner ear toward the tip
+        for _ in range(30):
+            zl = er.uniform(0.030, 0.084)
+            t = max(0.0, min(1.0, (zl - 0.018) / 0.090))
+            r = 0.040 * (1.0 - t)
             y = er.uniform(-0.75, 0.75) * r
-            x = 0.040 + 0.36 * math.sqrt(max(0.0, r * r - y * y))
-            base = ear_pt((x, y, zl))
-            d = ear_dir((0.34 + er.uniform(-0.10, 0.10), er.uniform(-0.20, 0.20), 1.0))
-            L = er.uniform(0.018, 0.036)
-            croot, ctip = strand_cols(CREAM_SHADE, er, lift=0.34, dark=0.92)
-            efr.strand(base, d, L, croot, ctip, r0=er.uniform(0.0013, 0.0026), r1=0.0005,
-                       bend=ear_dir((-0.030, 0.0, 0.012)), sides=3, twist=er.uniform(0, 6.283))
-        # short seal fur all over the outer ear, hugging the cone up to the tip
-        for _ in range(220):
+            x = 0.036 + math.sqrt(max(0.0, r * r - y * y))
+            base = ear_pt((x + 0.001, y, zl - 0.088))
+            d = ear_dir((-0.40 + er.uniform(-0.08, 0.08), er.uniform(-0.12, 0.12), 1.0))
+            L = er.uniform(0.014, 0.024)
+            croot, ctip = strand_cols(CREAM_SHADE, er, lift=0.28, dark=0.88)
+            efr.strand(base, d, L, croot, ctip, r0=er.uniform(0.0010, 0.0018), r1=0.0004,
+                       bend=ear_dir((0.012, 0.0, 0.006)), sides=3, twist=er.uniform(0, 6.283))
+        # dense short seal velvet all over the outer ear, hugging the cone up to the tip
+        for _ in range(700):
             ang = er.uniform(0.0, 2.0 * math.pi)
-            zl = er.uniform(-0.092, 0.048)
+            zl = er.uniform(-0.090, 0.070)
             ca, sa = math.cos(ang), math.sin(ang)
-            t = (zl + OD * 0.5) / OD
+            t = max(0.0, min(1.0, (zl + OD * 0.5) / OD))
             r = OR * (1.0 - t)
             b = er.uniform(-0.10, 0.10)
             # cone surface tangent (up the slant) + a little outward normal lift
@@ -930,13 +957,14 @@ def build(col=None, scale: float = 1.0):
             nx, ny, nz = 1.25 * ca, sa, 0.57
             nl = math.sqrt(nx * nx + ny * ny + nz * nz) or 1.0
             nx, ny, nz = nx / nl, ny / nl, nz / nl
-            d = ear_dir((tx + 0.36 * nx, ty + 0.36 * ny, 1.0 + 0.36 * nz))
-            base = ear_pt((OSX * (r + 0.0015) * ca, (r + 0.0015) * sa, zl))
-            L = er.uniform(0.018, 0.034)
-            croot, ctip = strand_cols(SEAL, er, lift=0.30, dark=0.92)
-            bd = ear_dir((-0.018 * ca + er.uniform(-0.015, 0.015),
-                          -0.018 * sa + er.uniform(-0.015, 0.015), 0.008))
-            efr.strand(base, d, L, croot, ctip, r0=er.uniform(0.0014, 0.0028), r1=0.0006,
+            lift_k = 0.20 + 0.22 * max(0.0, -t)   # the base flares a little like a plush ear rim
+            d = ear_dir((tx + lift_k * nx, ty + lift_k * ny, 1.0 + lift_k * nz))
+            base = ear_pt((OSX * (r + 0.0012) * ca, (r + 0.0012) * sa, zl))
+            L = er.uniform(0.012, 0.022) * (1.25 if zl < -0.045 else 1.0)
+            croot, ctip = strand_cols(ear_coat((0.0, 0.0, zl)), er, lift=0.26, dark=0.86)
+            bd = ear_dir((-0.008 * ca + er.uniform(-0.008, 0.008),
+                          -0.008 * sa + er.uniform(-0.008, 0.008), 0.004))
+            efr.strand(base, d, L, croot, ctip, r0=er.uniform(0.0014, 0.0028), r1=0.0005,
                        bend=bd, sides=3, twist=er.uniform(0, 6.283))
         efr.emit(col, f"EarFur{side}", fur, parent=ear)
 
@@ -946,94 +974,208 @@ def build(col=None, scale: float = 1.0):
         hip = empty(col, f"Leg{name}", (lx, ly, 0.26), root)
         parts["legs"][name] = hip
         leg = capsule(col, f"LegMesh{name}", (0, 0, -0.12), 0.088, 0.17, axis="Z", material=fur)
-        fluff(leg, 0.030, 0.055)
+        fluff(leg, 0.010, 0.06)
         attach(leg, hip)
-        paint_part(leg, _shade(leg_coat, 0.86), scale=(1.0, 1.0, 1.0), loc=(0.0, 0.0, -0.12))
+        paint_part(leg, _shade(leg_coat, 0.78), scale=(1.0, 1.0, 1.0), loc=(0.0, 0.0, -0.12))
 
         paw_c = (0.06, 0.0, -0.23)
         paw_s = (1.30, 0.95, 0.60)
+        paw_r = (0.095 * paw_s[0], 0.095 * paw_s[1], 0.095 * paw_s[2])
         paw = sphere(col, f"Paw{name}", paw_c, 0.095, scale=paw_s, segs=28, rings=18, material=fur)
         attach(paw, hip)
-        paint_part(paw, _shade(paw_coat, 0.88), scale=paw_s, loc=paw_c)
+        paint_part(paw, _shade(paw_coat, 0.78), scale=paw_s, loc=paw_c)
         for k in (-1, 0, 1):
             tc = (0.150, k * 0.050, -0.240)
             ts = (1.05, 0.82, 0.74)
             toe = sphere(col, f"Toe{name}{k + 1}", tc, 0.033, scale=ts, segs=18, rings=12, material=fur)
             attach(toe, hip)
-            paint_part(toe, _shade(paw_coat, 0.88), scale=ts, loc=tc)
+            paint_part(toe, _shade(paw_coat, 0.78), scale=ts, loc=tc)
 
         lfr = Fur(random.Random(350 + len(name) * 7 + len(name)))
         lr = random.Random(352 + len(name) * 7 + sum(ord(ch) for ch in name))
-        for _ in range(300):
+        def leg_r(z):
+            # capsule radius at height z: cylinder wall, then the rounded hip cap
+            if z > -0.035:
+                return math.sqrt(max(0.0, 0.088 * 0.088 - (z + 0.035) ** 2))
+            return 0.088
+
+        # short underfur hugging the leg
+        for _ in range(420):
             a = lr.uniform(0.0, 2.0 * math.pi)
-            z = lr.uniform(-0.255, 0.015)
+            z = lr.uniform(-0.24, 0.050)
             ca, sa = math.cos(a), math.sin(a)
-            p = (0.090 * ca, 0.090 * sa, z)
+            r0z = leg_r(z)
+            p = (r0z * ca, r0z * sa, z)
             c = leg_coat(p)
-            sw = _clump(p, 22.0)
-            d = (ca * 0.24 + (-sa) * 0.20 * sw, sa * 0.24 + ca * 0.20 * sw, -0.90 + lr.uniform(-0.10, 0.10))
-            L = lr.uniform(0.035, 0.070)
-            croot, ctip = strand_cols(c, lr, lift=0.30, dark=0.90)
-            lfr.strand((p[0] - ca * 0.004, p[1] - sa * 0.004, p[2]), d, L + 0.006, croot, ctip,
-                       r0=lr.uniform(0.0016, 0.0032), r1=0.0006,
-                       bend=(-sa * 0.018 * sw, ca * 0.018 * sw, -0.016), sides=3, twist=lr.uniform(0, 6.283))
-        # a few seal tufts on the paws
-        for _ in range(40):
-            a = lr.uniform(0.0, 2.0 * math.pi)
-            z = lr.uniform(-0.275, -0.20)
-            ca, sa = math.cos(a), math.sin(a)
-            p = (0.06 + 0.112 * ca, 0.082 * sa, z)
-            croot, ctip = strand_cols(paw_coat(p), lr, lift=0.26, dark=0.92)
-            lfr.strand(p, (ca * 0.40, sa * 0.40, -0.80), lr.uniform(0.016, 0.032), croot, ctip,
-                       r0=lr.uniform(0.0015, 0.0028), r1=0.0005, bend=(0.0, 0.0, -0.008),
+            L = lr.uniform(0.024, 0.038)
+            croot, ctip = strand_cols(c, lr, lift=0.22, dark=0.90)
+            lfr.strand((p[0] - ca * 0.004, p[1] - sa * 0.004, p[2]), (ca * 0.14, sa * 0.14, -0.92), L + 0.005, croot, ctip,
+                       r0=lr.uniform(0.0036, 0.0062), r1=0.0012, bend=(-ca * 0.008, -sa * 0.008, -0.010),
                        sides=3, twist=lr.uniform(0, 6.283))
+        # long soft locks brushed down the leg in clumps
+        for _ in range(620):
+            a = lr.uniform(0.0, 2.0 * math.pi)
+            z = lr.uniform(-0.26, 0.050)
+            ca, sa = math.cos(a), math.sin(a)
+            r0z = leg_r(z) + 0.001
+            p = (r0z * ca, r0z * sa, z)
+            c = leg_coat(p)
+            sw = _clump(p, 34.0)
+            swc = max(-1.0, min(1.0, sw))
+            d = (ca * 0.14 + (-sa) * 0.24 * swc, sa * 0.14 + ca * 0.24 * swc, -0.92 + lr.uniform(-0.06, 0.06))
+            L = lr.uniform(0.038, 0.066) * (0.86 + 0.24 * (0.5 + 0.5 * swc))
+            croot, ctip = strand_cols(c, lr, lift=0.28, dark=0.86)
+            lfr.strand((p[0] - ca * 0.004, p[1] - sa * 0.004, p[2]), d, L + 0.005, croot, ctip,
+                       r0=lr.uniform(0.0028, 0.0054), r1=0.0010,
+                       bend=(-sa * 0.020 * swc - ca * 0.010, ca * 0.020 * swc - sa * 0.010, -0.020),
+                       sides=3, twist=lr.uniform(0, 6.283))
+        # hip tuft over the rounded top of the leg so its dome is never bare
+        for _ in range(180):
+            zz = lr.uniform(0.02, 1.0)
+            aa = lr.uniform(0.0, 2.0 * math.pi)
+            rr = math.sqrt(max(0.0, 1.0 - zz * zz))
+            dv = (rr * math.cos(aa), rr * math.sin(aa), zz)
+            nv = (dv[0], dv[1], dv[2])
+            p = (0.088 * dv[0], 0.088 * dv[1], -0.035 + 0.088 * dv[2])
+            c = leg_coat(p)
+            sw = _clump(p, 34.0)
+            swc = max(-1.0, min(1.0, sw))
+            d = (dv[0] * 0.45 - dv[1] * 0.22 * swc, dv[1] * 0.45 + dv[0] * 0.22 * swc, -0.72 + lr.uniform(-0.08, 0.08))
+            L = lr.uniform(0.040, 0.062) * (0.88 + 0.22 * (0.5 + 0.5 * swc))
+            croot, ctip = strand_cols(c, lr, lift=0.28, dark=0.86)
+            lfr.strand((p[0] - nv[0] * 0.004, p[1] - nv[1] * 0.004, p[2] - nv[2] * 0.004), d, L + 0.004,
+                       croot, ctip, r0=lr.uniform(0.0030, 0.0055), r1=0.0010,
+                       bend=(dv[0] * 0.010 - dv[1] * 0.014 * swc, dv[1] * 0.010 + dv[0] * 0.014 * swc, -0.018),
+                       sides=3, twist=lr.uniform(0, 6.283))
+        # velvet fuzz over the dark mitten paw
+        made = 0
+        while made < 220:
+            zz = lr.uniform(-0.15, 1.0)
+            aa = lr.uniform(0.0, 2.0 * math.pi)
+            rr = math.sqrt(max(0.0, 1.0 - zz * zz))
+            dv = (rr * math.cos(aa), rr * math.sin(aa), zz)
+            nv = (dv[0] / paw_r[0], dv[1] / paw_r[1], dv[2] / paw_r[2])
+            nl = math.sqrt(nv[0] ** 2 + nv[1] ** 2 + nv[2] ** 2) or 1.0
+            nv = (nv[0] / nl, nv[1] / nl, nv[2] / nl)
+            p = (paw_c[0] + dv[0] * paw_r[0], paw_c[1] + dv[1] * paw_r[1], paw_c[2] + dv[2] * paw_r[2])
+            c = paw_coat(p)
+            swp = _clump(p, 42.0)
+            croot, ctip = strand_cols(c, lr, lift=0.24, dark=0.86)
+            fx, fy, fz = 0.65, 0.18 * dv[1] - 0.25 * swp, -0.30
+            fn = fx * nv[0] + fy * nv[1] + fz * nv[2]
+            tx, ty, tz = fx - nv[0] * fn, fy - nv[1] * fn, fz - nv[2] * fn
+            tl = math.sqrt(tx * tx + ty * ty + tz * tz) or 1.0
+            d = (nv[0] * 0.15 + tx / tl, nv[1] * 0.15 + ty / tl, nv[2] * 0.15 + tz / tl)
+            L = lr.uniform(0.014, 0.028)
+            lfr.strand((p[0] - nv[0] * 0.003, p[1] - nv[1] * 0.003, p[2] - nv[2] * 0.003), d, L + 0.003,
+                       croot, ctip, r0=lr.uniform(0.0022, 0.0040), r1=0.0008,
+                       bend=(-nv[0] * 0.012, -nv[1] * 0.012, -0.010), sides=3, twist=lr.uniform(0, 6.283))
+            made += 1
+        # soft fuzz on the toes too
+        for k in (-1, 0, 1):
+            tc = (0.150, k * 0.050, -0.240)
+            ts = (1.05, 0.82, 0.74)
+            tr = (0.033 * ts[0], 0.033 * ts[1], 0.033 * ts[2])
+            made = 0
+            while made < 36:
+                zz = lr.uniform(-0.10, 1.0)
+                aa = lr.uniform(0.0, 2.0 * math.pi)
+                rr = math.sqrt(max(0.0, 1.0 - zz * zz))
+                dv = (rr * math.cos(aa), rr * math.sin(aa), zz)
+                nv = (dv[0] / tr[0], dv[1] / tr[1], dv[2] / tr[2])
+                nl = math.sqrt(nv[0] ** 2 + nv[1] ** 2 + nv[2] ** 2) or 1.0
+                nv = (nv[0] / nl, nv[1] / nl, nv[2] / nl)
+                p = (tc[0] + dv[0] * tr[0], tc[1] + dv[1] * tr[1], tc[2] + dv[2] * tr[2])
+                c = paw_coat(p)
+                croot, ctip = strand_cols(c, lr, lift=0.24, dark=0.86)
+                L = lr.uniform(0.010, 0.020)
+                lfr.strand((p[0] - nv[0] * 0.002, p[1] - nv[1] * 0.002, p[2] - nv[2] * 0.002),
+                           (nv[0] * 0.22 + 0.66, nv[1] * 0.22 + 0.12 * dv[1], nv[2] * 0.22 - 0.35),
+                           L + 0.002, croot, ctip, r0=lr.uniform(0.0016, 0.0028), r1=0.0006,
+                           bend=(-nv[0] * 0.006, -nv[1] * 0.006, -0.006), sides=3, twist=lr.uniform(0, 6.283))
+                made += 1
         lfr.emit(col, f"LegFur{name}", fur, parent=hip)
 
-    # ---- tail: a chain of joints carrying a dark fluffy plume
+    # ---- tail: a chain of joints carrying a big dark fluffy plume
     tail_joints = []
     prev = empty(col, "Tail0", (-0.40, 0, 0.02), body)
     tail_joints.append(prev)
-    tb_s = (1.50, 1.0, 1.0)
-    tbase = sphere(col, "TailBase", (0, 0, 0), 0.10, scale=tb_s, segs=28, rings=18, material=fur)
+    tb_r = 0.115
+    tb_s = (1.55, 1.0, 1.0)
+    tbase = sphere(col, "TailBase", (0, 0, 0), tb_r, scale=tb_s, segs=28, rings=18, material=fur)
     attach(tbase, prev)
-    paint_part(tbase, _shade(lambda p, n: tail_coat(p, 0.05), 0.80), scale=tb_s)
+    fluff(tbase, 0.010, 0.09)
+    paint_part(tbase, _shade(lambda p, n: tail_coat(p, 0.05), 0.78), scale=tb_s)
+    t0f = Fur(random.Random(405))
+    tb_r3 = (tb_r * tb_s[0], tb_r * tb_s[1], tb_r * tb_s[2])
+    tb_coat = lambda p, n: tail_coat(p, 0.0)
+    scatter_fur(
+        t0f, random.Random(406), (0, 0, 0), tb_r3, 220, tb_coat, keep=lambda d: d[0] < 0.82,
+        length=(0.040, 0.064), flow=lambda p, d, n: (-0.55, 0.14 * d[1], 0.02),
+        flare=0.06, jitter=0.06, radius=(0.0034, 0.0058), bend=(0.0, 0.0, -0.030),
+        curl=0.028, lift=0.24, dark=0.88, clump_f=30.0, sway=0.40, droop=0.012,
+        target=mixc(SEAL_LIGHT, FAWN, 0.45),
+    )
+    scatter_fur(
+        t0f, random.Random(407), (0, 0, 0), tb_r3, 300, tb_coat, keep=lambda d: d[0] < 0.82,
+        length=(0.070, 0.110), flow=lambda p, d, n: (-0.55, 0.16 * d[1], 0.03),
+        flare=0.07, jitter=0.06, radius=(0.0028, 0.0052), bend=(0.0, 0.0, -0.050),
+        curl=0.044, lift=0.30, dark=0.82, clump_f=24.0, sway=0.46, droop=0.014,
+        target=mixc(SEAL_LIGHT, FAWN, 0.45),
+    )
+    t0f.emit(col, "TailFur0", fur, parent=prev)
     for i in range(1, 6):
         nxt = empty(col, f"Tail{i}", (-0.15, 0, 0.04), prev)
         tail_joints.append(nxt)
-        rr = 0.108 - 0.006 * i
-        s = (1.60, 1.08, 1.08)
+        rr = 0.122 - 0.0065 * i
+        s = (1.50, 1.10, 1.10)
         radii = (rr * s[0], rr * s[1], rr * s[2])
-        seg = sphere(col, f"TailSeg{i}", (0, 0, 0), rr, scale=s, segs=30, rings=20, material=fur)
+        seg = sphere(col, f"TailSeg{i}", (0, 0, 0), rr, scale=s, segs=32, rings=20, material=fur)
         attach(seg, nxt)
-        fluff(seg, 0.042, 0.07)
+        fluff(seg, 0.012, 0.09)
         kk = ((i - 1) / 4.0) ** 1.1
-        paint_part(seg, _shade(lambda p, n, k=kk: tail_coat(p, k), 0.86), scale=s)
+        paint_part(seg, _shade(lambda p, n, k=kk: tail_coat(p, k), 0.84), scale=s)
         tf = Fur(random.Random(410 + i))
+        tf_keep = lambda d: d[0] < 0.86
+        tf_coat = lambda p, n, k=kk: tail_coat(p, k)
         scatter_fur(
-            tf, random.Random(420 + i), (0, 0, 0), radii, 420,
-            lambda p, n, k=kk: tail_coat(p, k),
-            keep=lambda d: d[0] < 0.86,
-            length=(0.055, 0.092),
-            flow=lambda p, d, n: (-0.55, 0.15 * d[1], 0.03),
-            flare=0.10, jitter=0.16, radius=(0.0018, 0.0036), bend=(0.0, 0.0, -0.045),
-            curl=0.034, lift=0.28, dark=0.90, target=mixc(SEAL_LIGHT, CREAM_SHADE, 0.35),
+            tf, random.Random(420 + i), (0, 0, 0), radii, 280, tf_coat, keep=tf_keep,
+            length=(0.034, 0.056), flow=lambda p, d, n: (-0.55, 0.14 * d[1], 0.02),
+            flare=0.06, jitter=0.06, radius=(0.0030, 0.0052), bend=(0.0, 0.0, -0.028),
+            curl=0.026, lift=0.24, dark=0.90, clump_f=30.0, sway=0.40, droop=0.012,
+            target=mixc(SEAL_LIGHT, FAWN, 0.40),
+        )
+        scatter_fur(
+            tf, random.Random(430 + i), (0, 0, 0), radii, 520, tf_coat, keep=tf_keep,
+            length=(0.072, 0.120), flow=lambda p, d, n: (-0.55, 0.16 * d[1], 0.03),
+            flare=0.07, jitter=0.06, radius=(0.0024, 0.0048), bend=(0.0, 0.0, -0.050),
+            curl=0.046, lift=0.30, dark=0.86, clump_f=24.0, sway=0.46, droop=0.014,
+            target=mixc(SEAL_LIGHT, FAWN, 0.40),
         )
         tf.emit(col, f"TailFur{i}", fur, parent=nxt)
         prev = nxt
-    tip_s = (1.55, 1.05, 1.05)
+    tip_s = (1.45, 1.15, 1.15)
     tip_c = (-0.15, 0.0, 0.04)
-    tip = sphere(col, "TailTip", tip_c, 0.055, scale=tip_s, segs=24, rings=16, material=fur)
+    tip = sphere(col, "TailTip", tip_c, 0.058, scale=tip_s, segs=24, rings=16, material=fur)
     attach(tip, tail_joints[-1])
-    paint_part(tip, _shade(lambda p, n: tail_coat(p, 1.0), 0.86), scale=tip_s, loc=tip_c)
+    fluff(tip, 0.010, 0.08)
+    paint_part(tip, _shade(lambda p, n: tail_coat(p, 1.0), 0.84), scale=tip_s, loc=tip_c)
     tfr = Fur(random.Random(431))
+    tip_r = (0.058 * tip_s[0], 0.058 * tip_s[1], 0.058 * tip_s[2])
+    tip_coat = lambda p, n: tail_coat(p, 1.0)
     scatter_fur(
-        tfr, random.Random(432), tip_c, (0.055 * tip_s[0], 0.055 * tip_s[1], 0.055 * tip_s[2]), 150,
-        lambda p, n: tail_coat(p, 1.0),
-        keep=lambda d: d[0] < 0.8,
-        length=(0.050, 0.085),
-        flow=lambda p, d, n: (-0.55, 0.12 * d[1], 0.0),
-        flare=0.10, jitter=0.16, radius=(0.0018, 0.0034), bend=(0.0, 0.0, -0.040),
-        curl=0.032, lift=0.26, dark=0.90, target=SEAL_LIGHT,
+        tfr, random.Random(432), tip_c, tip_r, 160, tip_coat, keep=lambda d: d[0] < 0.8,
+        length=(0.032, 0.050), flow=lambda p, d, n: (-0.55, 0.12 * d[1], 0.0),
+        flare=0.06, jitter=0.06, radius=(0.0028, 0.0048), bend=(0.0, 0.0, -0.026),
+        curl=0.024, lift=0.24, dark=0.90, clump_f=30.0, sway=0.40, droop=0.010,
+        target=mixc(SEAL_LIGHT, FAWN, 0.40),
+    )
+    scatter_fur(
+        tfr, random.Random(433), tip_c, tip_r, 400, tip_coat, keep=lambda d: d[0] < 0.8,
+        length=(0.068, 0.115), flow=lambda p, d, n: (-0.55, 0.14 * d[1], 0.0),
+        flare=0.07, jitter=0.06, radius=(0.0022, 0.0044), bend=(0.0, 0.0, -0.046),
+        curl=0.044, lift=0.30, dark=0.86, clump_f=24.0, sway=0.46, droop=0.012,
+        target=SEAL_LIGHT,
     )
     tfr.emit(col, "TailTipFur", fur, parent=tail_joints[-1])
     parts["tail"] = tail_joints
