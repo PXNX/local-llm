@@ -367,11 +367,12 @@ def cat_pose(t):
         tail.append([0.0, ry, rz])
 
     # eyes / pupils / mouth
-    lid = 0.015 + 0.12 * eyes
+    lid_eyes = eyes
     if blink and eyes > 0.35:
-        lid = 0.015
+        lid_eyes = 0.0
     if curl > 0.9 and t > 97.0:
-        lid = 0.015
+        lid_eyes = 0.0
+    lid_z, lid_k = lc.lid_pose(lid_eyes)
 
     return {
         "root_loc": (loc[0], loc[1], loc[2]), "root_rz": heading,
@@ -379,7 +380,7 @@ def cat_pose(t):
         "neck_rot": (0.0, neck_y, neck_z), "head_rot": (head_x, head_y, head_z),
         "ear_rot": (-0.35 * tw + 0.06 * math.sin(t * 1.3), ear_y, 0.0),
         "legs": legs, "tail": tail,
-        "lid_z": lid,
+        "lid_z": lid_z, "lid_k": lid_k,
         "pupil_scale": (0.30, 0.45 + 0.42 * dilate, 1.65 + 0.15 * dilate),
         "mouth_scale": (0.5, 2.0 - 0.55 * yawn, 1.0 + 2.3 * yawn),
         "mouth_z": -0.10 - 0.02 * yawn,
@@ -442,9 +443,11 @@ def bake(cat, props, fps=FPS):
         # lids are meshes: find by object name
         for lid in bpy.data.objects:
             if lid.name.startswith("Lid"):
-                base_y = -0.12 if lid.name == "Lid-1" else 0.12
-                lid.location = (0.15, base_y, P["lid_z"])
+                base_y = -lc.EYE_Y if lid.name == "Lid-1" else lc.EYE_Y
+                lid.location = (lc.EYE_X, base_y, P["lid_z"])
+                lid.scale = (lc.LID_SCALE[0], lc.LID_SCALE[1], lc.LID_SCALE[2] * P["lid_k"])
                 _insert(lid, "location", f)
+                _insert(lid, "scale", f)
             elif lid.name.startswith("Pupil"):
                 lid.scale = P["pupil_scale"]
                 _insert(lid, "scale", f)

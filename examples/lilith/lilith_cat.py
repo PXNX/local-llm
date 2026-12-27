@@ -29,9 +29,28 @@ MASK = _lin((0.33, 0.31, 0.31))
 MASK_SOFT = _lin((0.46, 0.42, 0.40))
 EAR_PINK = _lin((0.94, 0.66, 0.66))
 NOSE_PINK = _lin((0.93, 0.55, 0.58))
-EYE_BLUE = _lin((0.52, 0.70, 0.85))
+EYE_BLUE = _lin((0.26, 0.54, 0.94))
 EYE_DARK = _lin((0.05, 0.05, 0.06))
 WHITE = (1.0, 1.0, 1.0)
+
+# ---- eye rig (head-local): big blue eyes with lids that open wide
+EYE_X, EYE_Y, EYE_Z = 0.155, 0.132, 0.025
+EYE_R = 0.130
+EYE_SCALE = (0.58, 1.0, 1.04)
+LID_R = 0.132
+LID_SCALE = (0.60, 1.04, 0.44)
+LID_OPEN_EDGE = 0.086     # lower lid edge above the eye centre when wide open
+LID_CLOSED_EDGE = -0.140  # ... when shut (covers the whole eye)
+LID_OPEN_K = 1.0          # lid z-stretch when open
+LID_CLOSED_K = 2.40       # ... when shut (tall enough to cover the eye)
+
+
+def lid_pose(eyes: float):
+    """Eyelid (z, z_scale) for an openness value: 0 = shut, 1 = wide open."""
+    e = max(0.0, min(1.0, eyes * 1.18))  # alert values snap to fully open
+    k = LID_OPEN_K + (LID_CLOSED_K - LID_OPEN_K) * (1.0 - e)
+    edge = LID_OPEN_EDGE + (LID_CLOSED_EDGE - LID_OPEN_EDGE) * (1.0 - e)
+    return EYE_Z + edge + LID_R * LID_SCALE[2] * k, k
 
 
 # ------------------------------------------------------------------ helpers
@@ -212,7 +231,7 @@ def build(col=None, scale: float = 1.0):
     fur = fur_material()
     pink = mat("LilithPink", EAR_PINK, rough=0.6)
     nose_m = mat("LilithNose", NOSE_PINK, rough=0.45)
-    eye_m = mat("LilithEye", EYE_BLUE, rough=0.15, spec=0.6)
+    eye_m = mat("LilithEye", EYE_BLUE, rough=0.12, spec=0.7, emit=0.08)
     eye_dark = mat("LilithPupil", EYE_DARK, rough=0.1, spec=0.8)
     glint = mat("LilithGlint", WHITE, rough=0.1, emit=2.0)
     whisker = mat("LilithWhisker", _lin((0.96, 0.94, 0.9)), rough=0.4)
@@ -272,20 +291,25 @@ def build(col=None, scale: float = 1.0):
     attach(mouth, head)
     parts["mouth"] = mouth
 
-    # eyes - big pale-blue almonds with slit pupils and a glint
+    # eyes - big blue eyes with slit pupils and a glint
+    lid_open_z, lid_open_k = lid_pose(1.0)
     for side in (-1, 1):
-        eye = sphere(col, f"Eye{side}", (0.15, side * 0.12, 0.02), 0.10, scale=(0.6, 1.0, 1.15), material=eye_m)
+        eye = sphere(col, f"Eye{side}", (EYE_X, side * EYE_Y, EYE_Z), EYE_R, scale=EYE_SCALE, material=eye_m)
         attach(eye, head)
-        pupil = sphere(col, f"Pupil{side}", (0.216, side * 0.12, 0.02), 0.036, scale=(0.3, 0.45, 1.65), material=eye_dark)
+        pupil_x = EYE_X + EYE_R * EYE_SCALE[0] + 0.006
+        pupil = sphere(col, f"Pupil{side}", (pupil_x, side * EYE_Y, EYE_Z), 0.042, scale=(0.30, 0.45, 1.65),
+                       material=eye_dark)
         attach(pupil, head)
         parts[f"pupil{side}"] = pupil
-        g = sphere(col, f"Glint{side}", (0.232, side * 0.098, 0.07), 0.017, material=glint, segs=12, rings=8)
+        g = sphere(col, f"Glint{side}", (EYE_X + 0.067, side * (EYE_Y - 0.030), EYE_Z + 0.060), 0.020,
+                   material=glint, segs=12, rings=8)
         attach(g, head)
-        lid = sphere(col, f"Lid{side}", (0.15, side * 0.12, 0.135), 0.10, scale=(0.62, 1.02, 1.0), material=fur)
+        lid = sphere(col, f"Lid{side}", (EYE_X, side * EYE_Y, lid_open_z), LID_R,
+                     scale=(LID_SCALE[0], LID_SCALE[1], LID_SCALE[2] * lid_open_k), material=fur)
         attach(lid, head)
         paint(lid, lambda co, n: coat_color(co, n, mask_center=(0.18, 0, 0), mask_r=0.3))
         parts[f"lid{side}"] = lid
-        brow = sphere(col, f"Brow{side}", (0.14, side * 0.12, 0.14), 0.045, scale=(0.5, 1.4, 0.42), material=fur)
+        brow = sphere(col, f"Brow{side}", (0.14, side * EYE_Y, 0.172), 0.045, scale=(0.5, 1.4, 0.42), material=fur)
         attach(brow, head)
         paint(brow, lambda co, n: MASK)
 
