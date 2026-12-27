@@ -1,7 +1,8 @@
 # LILITH — a 120 second short film (Blender + Three.js)
 
-Lilith is a fluffy cream Persian-Siamese cat with a dark seal mask and pale blue
-eyes. The film is one continuous 120 s timeline split across three renderers:
+Lilith is a fluffy cream seal-point cat with a dark seal mask over the eyes
+and nose bridge, dark ears and mitten paws, a big ivory chest ruff, and round
+sky-blue eyes. The film is one continuous 120 s timeline split across three renderers:
 
 | Time | Part | Made with | Frames |
 |---|---|---|---|
@@ -17,7 +18,7 @@ same timeline, so picture and sound line up by construction.
 
 | File | Role |
 |---|---|
-| `lilith_cat.py` | Procedural cat puppet (body, Persian face mask, ears, big blue eyes with a stretching eyelid rig, paws, tail, fur vertex colours, fluff) and render helpers |
+| `lilith_cat.py` | Procedural cat puppet (plush cream seal-point: seal mask, ears, round sky-blue eyes with a concentric eyelid shell, paws, plume tail, soft clumped strand fur, fluff, vertex colours) and render helpers |
 | `lilith_sets.py` | The apartment set (sofa, rug, coffee table, window wall, curtains, lamp, plant, night sky + moon) and day/night lighting |
 | `lilith_film.py` | Film script: keyed acting (sit, crouch, leap, sprawl, stalk, swat, curl), ball/moth motion, cameras, day→night, `--stills`, `--frames`, `--export-glb` |
 | `lilith_audio.py` | Soundtrack: narration via `cartoon_audio.speech_track`, mood score via `compose`, SFX/`stings` → `lilith_audio.wav` |
@@ -26,10 +27,12 @@ same timeline, so picture and sound line up by construction.
 | `assemble.py` | Concatenates the three frame sets, muxes the soundtrack, verifies with ffprobe, extracts check stills |
 
 Lilith's eyes are rigged in `lilith_cat.py`: `EYE_*` sets the eyeball size and
-blue colour, and `lid_pose(eyes)` drives the eyelids (0 = shut, 1 = wide open)
-by moving and stretching the lid ellipsoids; `lilith_film.py` bakes lids,
-pupils and glints per frame, and the open pose is what `lilith.glb` exports
-for Three.js.
+blue colour, and `lid_pose(eyes)` drives the eyelids (0 = shut, 1 = wide open).
+Each eyelid is a shell concentric with its eyeball: at the open pose it is
+scaled right down and tucked inside the eyeball (`LID_OPEN_K`), while shutting
+swells it evenly over the eyeball (`LID_CLOSED_K`). `lilith_film.py` bakes the
+lid pose and the per-frame visibility of lids, pupils and glints; the open pose
+is what `lilith.glb` exports for Three.js.
 
 ## Rebuilding the film
 

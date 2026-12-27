@@ -381,15 +381,15 @@ def cat_pose(t):
         "ear_rot": (-0.35 * tw + 0.06 * math.sin(t * 1.3), ear_y, 0.0),
         "legs": legs, "tail": tail,
         "lid_z": lid_z, "lid_k": lid_k,
-        "pupil_scale": (0.30, 0.45 + 0.42 * dilate, 1.65 + 0.15 * dilate),
-        "mouth_scale": (0.5, 2.0 - 0.55 * yawn, 1.0 + 2.3 * yawn),
-        "mouth_z": -0.10 - 0.02 * yawn,
+        "pupil_scale": (0.30, 0.68 + 0.26 * dilate, 0.68 + 0.26 * dilate),
+        "mouth_scale": (0.32, 1.6 + 0.5 * yawn, 0.50 + 2.8 * yawn),
+        "mouth_z": lc.MOUTH_Z - 0.022 * yawn,
         "ear_side": 0.12 * tw,
     }
 
 
-def _insert(ob, path, frame, index=-1):
-    ob.keyframe_insert(data_path=path, frame=frame, index=index)
+def _insert(ob, path, frame, index=-1, options=set()):
+    ob.keyframe_insert(data_path=path, frame=frame, index=index, options=options)
 
 
 def bake(cat, props, fps=FPS):
@@ -441,19 +441,28 @@ def bake(cat, props, fps=FPS):
         for nm in ("lid-1", "lid1"):
             pass
         # lids are meshes: find by object name
-        for lid in bpy.data.objects:
-            if lid.name.startswith("Lid"):
-                base_y = -lc.EYE_Y if lid.name == "Lid-1" else lc.EYE_Y
-                lid.location = (lc.EYE_X, base_y, P["lid_z"])
-                lid.scale = (lc.LID_SCALE[0], lc.LID_SCALE[1], lc.LID_SCALE[2] * P["lid_k"])
-                _insert(lid, "location", f)
-                _insert(lid, "scale", f)
-            elif lid.name.startswith("Pupil"):
-                lid.scale = P["pupil_scale"]
-                _insert(lid, "scale", f)
+        for part in bpy.data.objects:
+            nm = part.name
+            if nm.startswith("Lid"):
+                base_y = -lc.EYE_Y if nm == "Lid-1" else lc.EYE_Y
+                k = P["lid_k"]
+                part.location = (lc.EYE_X, base_y, P["lid_z"])
+                part.scale = (lc.LID_SCALE[0] * k, lc.LID_SCALE[1] * k, lc.LID_SCALE[2] * k)
+                # the lid shell stays tucked inside the eyeball until it has swelled past its surface
+                part.hide_render = k < 1.03
+                _insert(part, "location", f)
+                _insert(part, "scale", f)
+                _insert(part, "hide_render", f, options={"INSERTKEY_NEEDED"})
+            elif nm.startswith("Pupil") or nm.startswith("Glint"):
+                if nm.startswith("Pupil"):
+                    part.scale = P["pupil_scale"]
+                    _insert(part, "scale", f)
+                # pupils and glints live on the eyeball surface; hide them under a shut lid
+                part.hide_render = P["lid_k"] >= 1.03
+                _insert(part, "hide_render", f, options={"INSERTKEY_NEEDED"})
 
         mouth.scale = P["mouth_scale"]
-        mouth.location = (0.245, 0.0, P["mouth_z"])
+        mouth.location = (lc.MOUTH_X, 0.0, P["mouth_z"])
         _insert(mouth, "scale", f)
         _insert(mouth, "location", f)
 
@@ -487,6 +496,15 @@ def bake(cat, props, fps=FPS):
         for pivot, side in wings:
             pivot.rotation_euler = (side * flap, 0.0, 0.0)
             pivot.keyframe_insert("rotation_euler", frame=f)
+
+    # visibility switches snap rather than blend
+    for ob in bpy.data.objects:
+        ad = ob.animation_data
+        if ad and ad.action:
+            for fc in ad.action.fcurves:
+                if fc.data_path == "hide_render":
+                    for kp in fc.keyframe_points:
+                        kp.interpolation = "CONSTANT"
 
     # cameras & their targets
     for idx, (name, t0, t1, pk, lk, lens) in enumerate(SHOTS):
