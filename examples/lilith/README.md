@@ -34,6 +34,14 @@ swells it evenly over the eyeball (`LID_CLOSED_K`). `lilith_film.py` bakes the
 lid pose and the per-frame visibility of lids, pupils and glints; the open pose
 is what `lilith.glb` exports for Three.js.
 
+## Fur/look notes (current)
+
+- Coat is built from clumped strand locks (`scatter_fur` in `lilith_cat.py`): per-clump sway/length/curl with droop so locks read as soft plush instead of spiky tips; roots sit slightly outside the base mesh so the dark coat doesn't get buried.
+- Seal-point palette/markings: pale ivory muzzle/chest/ruff/belly, grey-fawn saddle/back and haunches, broad dark seal mask over forehead/bridge/temples/eye patches, dark seal ears (pink inner + pale tufts), seal mittens fading up the legs, and a bushy grey-brown plume tail.
+- Eyes: large round sky-blue irises with round pupils/glints (rig unchanged, slightly larger/brighter in the latest pass).
+- Three.js viewer (`web/main.js`) restores the fur sheen weight (0.22) after glTF export, because the exported sheen tint otherwise washes the dark seal coat pale.
+- The current `lilith.mp4` was rendered from the plush-fur pass; the latest mask/eye/ruff tweak is in the studio renders (`cat_test.png`/side/back) and can be baked into the film by re-running the frame render + `assemble.py`.
+
 ## Rebuilding the film
 
 Run everything from `examples/lilith/` unless noted. Python is always
