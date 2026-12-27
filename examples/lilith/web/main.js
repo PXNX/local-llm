@@ -275,6 +275,11 @@ function buildAtmosphere(gltf) {
           m.emissiveIntensity = 1.2;
         } else if (m.name === "MothWing") {
           m.emissiveIntensity = 0.9;
+        } else if (m.name === "LilithFur" && "sheen" in m) {
+          // Blender's KHR_materials_sheen export drops the sheen weight, so set it
+          // back to the Blender value or the dark seal fur washes out to beige.
+          m.sheen = 0.22;
+          m.sheenRoughness = 0.6;
         }
         if (m.isMeshStandardMaterial) {
           m.envMapIntensity = 0.5;
